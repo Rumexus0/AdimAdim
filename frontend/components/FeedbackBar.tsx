@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Check, ThumbsDown, ThumbsUp } from "lucide-react";
 
 export function FeedbackBar({ solutionId }: { solutionId: string }) {
   const t = useTranslations("feedback");
@@ -25,7 +26,8 @@ export function FeedbackBar({ solutionId }: { solutionId: string }) {
 
   if (done) {
     return (
-      <div className="card p-3 text-sm text-center" style={{ color: "var(--ok)" }}>
+      <div className="card p-3.5 text-sm flex items-center justify-center gap-2" style={{ color: "var(--ok)" }}>
+        <Check className="h-4 w-4" strokeWidth={1.7} />
         {t("thanks")}
       </div>
     );
@@ -34,13 +36,15 @@ export function FeedbackBar({ solutionId }: { solutionId: string }) {
   return (
     <div className="card p-4 space-y-3 no-print">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-medium">{t("prompt")}</span>
+        <span style={{ color: "var(--text-secondary)" }}>{t("prompt")}</span>
         <div className="flex gap-2">
-          <button type="button" className="btn-secondary text-xs" onClick={() => send("up")}>
-            👍 {t("yes")}
+          <button type="button" className="btn-secondary text-xs py-2" onClick={() => send("up")}>
+            <ThumbsUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+            {t("yes")}
           </button>
-          <button type="button" className="btn-secondary text-xs" onClick={() => setReporting(true)}>
-            👎 {t("no")} / {t("report")}
+          <button type="button" className="btn-secondary text-xs py-2" onClick={() => setReporting(true)}>
+            <ThumbsDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+            {t("no")} / {t("report")}
           </button>
         </div>
       </div>
@@ -49,8 +53,7 @@ export function FeedbackBar({ solutionId }: { solutionId: string }) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded border px-2 py-1.5 bg-transparent"
-            style={{ borderColor: "var(--border)" }}
+            className="input-field px-2.5 py-2"
           >
             <option value="wrong_answer">Yanlış cevap</option>
             <option value="wrong_ocr">Yanlış okuma</option>
@@ -62,11 +65,10 @@ export function FeedbackBar({ solutionId }: { solutionId: string }) {
             type="text"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Kısa açıklama (opsiyonel)"
-            className="flex-1 rounded border px-2 py-1.5 bg-transparent"
-            style={{ borderColor: "var(--border)" }}
+            placeholder="Kısa açıklama (isteğe bağlı)"
+            className="input-field flex-1 px-2.5 py-2"
           />
-          <button type="button" className="btn-primary text-xs" onClick={() => send("down", { category, comment })}>
+          <button type="button" className="btn-primary text-xs py-2" onClick={() => send("down", { category, comment })}>
             Gönder
           </button>
         </div>

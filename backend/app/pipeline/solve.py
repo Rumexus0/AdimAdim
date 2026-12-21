@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import shutil
 import time
 import uuid
@@ -34,13 +35,52 @@ from app.verify.orchestrator import verify_solution
 log = get_logger(__name__)
 
 
+_CHOICE_PATTERNS = [
+    re.compile(r"\b([A-E])\s*(?:seçeneği|şıkkı|seçeneğidir|şıkkıdır)\b", re.I),
+    re.compile(r"(?:doğru\s+(?:cevap|yanıt|seçenek|şık)|cevap|yanıt|correct\s+answer|option)\s*[:\-]?\s*\(?([A-E])\)?\b", re.I),
+]
+_BARE_CHOICE_RE = re.compile(r"^\s*\(?([A-E])\)?\s*$")
+
+
+def infer_final_choice(question_choices: list, solution: Solution) -> str | None:
+    """Ensure multiple-choice questions surface one definitive uppercase option letter."""
+    raw = (solution.final_answer.choice or "").strip().upper()
+    valid_labels = {c.label.strip().upper().rstrip(")") for c in question_choices if getattr(c, "label", "")}
+    if raw:
+        m = re.match(r"^\(?([A-E])\)?", raw)
+        if m:
+            letter = m.group(1)
+            if not valid_labels or letter in valid_labels:
+                return letter
+    # Search final answer latex first, then the last step explanation
+    if valid_labels:
+        m_bare = _BARE_CHOICE_RE.match((solution.final_answer.latex or "").strip())
+        if m_bare and m_bare.group(1) in valid_labels:
+            return m_bare.group(1)
+    candidates = [solution.final_answer.latex]
+    if solution.steps:
+        candidates.append(solution.steps[-1].explanation)
+    for text in candidates:
+        if not text:
+            continue
+        for pat in _CHOICE_PATTERNS:
+            m = pat.search(text)
+            if m:
+                letter = m.group(1).upper()
+                if not valid_labels or letter in valid_labels:
+                    return letter
+    return None
+
+
 def _build_solve_system(mode: str, lang: str, repair_feedback: str, s: Settings) -> tuple[str, str]:
     prompt = load_prompt("solve", prompts_dir=s.prompts_dir)
-    text = prompt.text.format(
-        lang=lang,
-        mode=mode,
-        constants_table=format_table_for_prompt(),
-        repair_feedback=repair_feedback,
+    # Use targeted replacements instead of str.format so LaTeX braces in prompts never crash.
+    text = (
+        prompt.text
+        .replace("{lang}", lang)
+        .replace("{mode}", mode)
+        .replace("{constants_table}", format_table_for_prompt())
+        .replace("{repair_feedback}", repair_feedback)
     )
     return text, f"{prompt.version}:{prompt.sha}"
 
@@ -323,6 +363,9 @@ async def solve_stream(
 
         # 5. Independent Python verification (ALWAYS overwrites LLM verification)
         solution.fbd_svg = sanitize_svg(solution.fbd_svg)
+        inferred = infer_final_choice(req.question.choices, solution)
+        if inferred:
+            solution.final_answer.choice = inferred
         ver = await asyncio.to_thread(
             verify_solution,
             question=req.question,
@@ -358,6 +401,9 @@ async def solve_stream(
                     use_sympy_subprocess=use_sympy_subprocess,
                 )
                 if ver2.status != "failed":
+                    inferred2 = infer_final_choice(req.question.choices, repaired)
+                    if inferred2:
+                        repaired.final_answer.choice = inferred2
                     solution = repaired
                     ver = ver2
                     yield sse("reset", {"reason": "verification_repair"})

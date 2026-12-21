@@ -3,33 +3,39 @@
 import { useTranslations } from "next-intl";
 import type { ExtractedQuestion } from "@/lib/schemas";
 
+const DOT_COLOR = {
+  math: "#1e4b8c",
+  physics: "#157347",
+  chemistry: "#8a5a00",
+} as const;
+
 const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; title: string; latex: string; plain: string; visual_data?: ExtractedQuestion["visual_data"] }> = [
   {
     key: "quad",
     subject: "math",
     title: "Matematik · Denklem",
-    latex: "x^2 - 5x + 6 = 0 \\text{ denkleminin köklerini bulunuz.}",
+    latex: "$x^2 - 5x + 6 = 0$ denkleminin köklerini bulunuz.",
     plain: "x^2 - 5x + 6 = 0 denkleminin köklerini bulunuz.",
   },
   {
     key: "kinematics",
     subject: "physics",
     title: "Fizik · Kinematik",
-    latex: "72\\ \\text{km/h} \\text{ sabit hızla giden bir araç } 5\\ \\text{saniyede kaç metre yol alır?}",
+    latex: "$72$ km/h sabit hızla giden bir araç $5$ saniyede kaç metre yol alır?",
     plain: "72 km/h sabit hızla giden bir araç 5 saniyede kaç metre yol alır?",
   },
   {
     key: "balance",
     subject: "chemistry",
     title: "Kimya · Denkleştirme",
-    latex: "\\text{C}_3\\text{H}_8 + \\text{O}_2 \\rightarrow \\text{CO}_2 + \\text{H}_2\\text{O} \\text{ tepkimesini denkleştiriniz.}",
+    latex: "$\\text{C}_3\\text{H}_8 + \\text{O}_2 \\rightarrow \\text{CO}_2 + \\text{H}_2\\text{O}$ tepkimesini denkleştiriniz.",
     plain: "C3H8 + O2 -> CO2 + H2O tepkimesini denkleştiriniz.",
   },
   {
     key: "circuit",
     subject: "physics",
     title: "Fizik · DC Devre",
-    latex: "12\\ \\text{V} \\text{ kaynak, seri bağlı } R_1=4\\ \\Omega \\text{ ve } R_2=2\\ \\Omega \\text{ devresinde akımı bulunuz.}",
+    latex: "$12$ V kaynak, seri bağlı $R_1 = 4\\,\\Omega$ ve $R_2 = 2\\,\\Omega$ devresinde akımı bulunuz.",
     plain: "12 V kaynak, seri bağlı R1=4 ohm ve R2=2 ohm devresinde akımı bulunuz.",
     visual_data: {
       visual_type: "circuit",
@@ -46,15 +52,15 @@ const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; 
   {
     key: "conceptual",
     subject: "physics",
-    title: "Fizik · Kavramsal (Doğrulanamadı)",
-    latex: "\\text{Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız.}",
+    title: "Fizik · Kavramsal",
+    latex: "Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız.",
     plain: "Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız. kavramsal",
   },
   {
     key: "offtopic",
     subject: "math",
-    title: "Görsel · Tanımsız Şekil",
-    latex: "x^2 - 5x + 6 = 0",
+    title: "Görsel · Tanımsız şekil",
+    latex: "$x^2 - 5x + 6 = 0$",
     plain: "x^2 - 5x + 6 = 0",
     visual_data: {
       visual_type: "unknown",
@@ -69,9 +75,9 @@ export function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => v
   const t = useTranslations("examples");
   return (
     <section className="space-y-3" aria-label={t("title")}>
-      <div>
-        <h2 className="text-base font-bold">{t("title")}</h2>
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-medium">{t("title")}</h2>
+        <p className="text-xs hidden sm:block" style={{ color: "var(--text-muted)" }}>
           {t("subtitle")}
         </p>
       </div>
@@ -96,12 +102,17 @@ export function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => v
                 visual_data: ex.visual_data ?? null,
               })
             }
-            className="card p-3.5 text-left hover:border-blue-500 transition-colors space-y-1.5"
+            className="card p-4 text-left hover:border-[var(--border-strong)] hover:bg-[var(--surface-muted)]/40 transition-colors space-y-2"
           >
-            <div className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-              {ex.title}
+            <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: DOT_COLOR[ex.subject] }}
+              />
+              <span>{ex.title}</span>
             </div>
-            <div className="text-sm line-clamp-2" style={{ color: "var(--text)" }}>
+            <div className="text-sm leading-snug line-clamp-2" style={{ color: "var(--text)" }}>
               {ex.plain}
             </div>
           </button>

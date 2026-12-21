@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
+import { Monitor, Moon, Settings2, Sun } from "lucide-react";
 
 interface SettingsMenuProps {
   decimals: number | null;
   onDecimalsChange: (val: number | null) => void;
 }
+
+const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor } as const;
 
 export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) {
   const t = useTranslations("settings");
@@ -34,73 +37,86 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
     <div className="relative">
       <button
         type="button"
-        className="btn-secondary text-sm"
+        className="btn-secondary p-2"
+        aria-label={t("theme")}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
       >
-        ⚙
+        <Settings2 className="h-4 w-4" strokeWidth={1.6} />
       </button>
       {open && (
         <div
           role="menu"
-          className="card absolute right-0 mt-2 w-64 p-4 shadow-lg z-40 space-y-4 text-sm"
+          className="card absolute right-0 mt-2 w-64 p-4 z-40 space-y-4 text-sm enter-rise"
+          style={{ boxShadow: "var(--shadow-md)" }}
         >
           <div>
-            <div className="font-semibold mb-1.5">{t("theme")}</div>
+            <div className="text-xs font-medium mb-2" style={{ color: "var(--text-muted)" }}>
+              {t("theme")}
+            </div>
             <div className="grid grid-cols-3 gap-1.5">
-              {(["light", "dark", "system"] as const).map((th) => (
-                <button
-                  key={th}
-                  type="button"
-                  onClick={() => setTheme(th)}
-                  className={`rounded-md px-2 py-1 border text-xs ${
-                    mounted && theme === th ? "font-bold" : ""
-                  }`}
-                  style={{
-                    borderColor: mounted && theme === th ? "var(--accent)" : "var(--border)",
-                    backgroundColor: mounted && theme === th ? "var(--accent-soft)" : "transparent",
-                  }}
-                >
-                  {t(th)}
-                </button>
-              ))}
+              {(["light", "dark", "system"] as const).map((th) => {
+                const Icon = THEME_ICONS[th];
+                const active = mounted && theme === th;
+                return (
+                  <button
+                    key={th}
+                    type="button"
+                    onClick={() => setTheme(th)}
+                    className="inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 border text-xs font-medium transition-colors"
+                    style={{
+                      borderColor: active ? "var(--accent)" : "var(--border)",
+                      backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                      color: active ? "var(--accent)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>{t(th)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
-            <div className="font-semibold mb-1.5">{t("language")}</div>
+            <div className="text-xs font-medium mb-2" style={{ color: "var(--text-muted)" }}>
+              {t("language")}
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {(["tr", "en"] as const).map((lng) => (
-                <button
-                  key={lng}
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    switchLocale(lng);
-                  }}
-                  className="rounded-md px-2 py-1 border text-xs"
-                  style={{
-                    borderColor: locale === lng ? "var(--accent)" : "var(--border)",
-                    backgroundColor: locale === lng ? "var(--accent-soft)" : "transparent",
-                  }}
-                >
-                  {lng === "tr" ? "Türkçe" : "English"}
-                </button>
-              ))}
+              {(["tr", "en"] as const).map((lng) => {
+                const active = locale === lng;
+                return (
+                  <button
+                    key={lng}
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      switchLocale(lng);
+                    }}
+                    className="rounded-lg px-2 py-1.5 border text-xs font-medium transition-colors"
+                    style={{
+                      borderColor: active ? "var(--accent)" : "var(--border)",
+                      backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                      color: active ? "var(--accent)" : "var(--text-secondary)",
+                    }}
+                  >
+                    {lng === "tr" ? "Türkçe" : "English"}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
-            <label htmlFor="decimals-select" className="font-semibold block mb-1.5">
+            <label htmlFor="decimals-select" className="text-xs font-medium block mb-2" style={{ color: "var(--text-muted)" }}>
               {t("decimals")}
             </label>
             <select
               id="decimals-select"
               value={decimals === null ? "auto" : String(decimals)}
               onChange={(e) => onDecimalsChange(e.target.value === "auto" ? null : Number(e.target.value))}
-              className="w-full rounded-md border px-2 py-1.5 bg-transparent"
-              style={{ borderColor: "var(--border)" }}
+              className="input-field w-full px-2.5 py-1.5 text-xs"
             >
               <option value="auto">{t("sigFigs")}</option>
               {[0, 1, 2, 3, 4, 5].map((n) => (

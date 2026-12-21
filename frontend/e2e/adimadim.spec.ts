@@ -11,17 +11,24 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("solve quadratic example end-to-end with verification badge and follow-up chat", async ({ page }, testInfo) => {
+  const themeBtn = page.getByRole("button", { name: /^(Tema|Theme)$/i });
   await page.goto("/");
   if (testInfo.project.name === "chromium") {
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-home-light.png"), fullPage: true });
-  } else {
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "mobile-home-light.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-home-light.png"), fullPage: true, animations: "disabled" });
+    await themeBtn.click();
+    await page.getByRole("button", { name: /^(Koyu|Dark)$/i }).click();
+    await themeBtn.click();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-home-dark.png"), fullPage: true, animations: "disabled" });
+    await themeBtn.click();
+    await page.getByRole("button", { name: /^(Açık|Light)$/i }).click();
+    await themeBtn.click();
   }
 
   await page.getByTestId("example-quad").click();
   await expect(page.getByTestId("solve-btn")).toBeVisible();
   if (testInfo.project.name === "chromium") {
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-review.png"), fullPage: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-review-light.png"), fullPage: true, animations: "disabled" });
   }
   await page.getByTestId("solve-btn").click();
 
@@ -33,15 +40,16 @@ test("solve quadratic example end-to-end with verification badge and follow-up c
   await page.getByTestId("chat-send").click();
   await expect(page.getByTestId("chat-msg-assistant").first()).toContainText("adım", { timeout: 10_000 });
 
+  await page.evaluate(() => window.scrollTo(0, 0));
   if (testInfo.project.name === "chromium") {
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-result-light.png"), fullPage: true });
-    // Dark theme screenshot
-    await page.getByRole("button", { name: "⚙" }).click();
-    await page.getByRole("button", { name: /Koyu|Dark/i }).click();
-    await page.getByRole("button", { name: "⚙" }).click();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-result-dark.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-result-light.png"), fullPage: true, animations: "disabled" });
+    await themeBtn.click();
+    await page.getByRole("button", { name: /^(Koyu|Dark)$/i }).click();
+    await themeBtn.click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-result-dark.png"), fullPage: true, animations: "disabled" });
   } else {
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "mobile-result-light.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-mobile-result-light.png"), fullPage: true, animations: "disabled" });
   }
 });
 
@@ -88,4 +96,16 @@ test("home page passes WCAG AA automated accessibility scan", async ({ page }) =
   await page.goto("/");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+});
+
+test("circuit review screen renders visual data panel cleanly and solves", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.getByTestId("example-circuit").click();
+  await expect(page.getByTestId("visual-data-panel")).toBeVisible();
+  if (testInfo.project.name === "chromium") {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "v2-desktop-review-circuit.png"), fullPage: true, animations: "disabled" });
+  }
+  await page.getByTestId("solve-btn").click();
+  await expect(page.getByTestId("verification-badge")).toHaveAttribute("data-status", "verified", { timeout: 15_000 });
 });

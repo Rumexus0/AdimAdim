@@ -3,6 +3,8 @@ import { flowReducer, initialFlowState } from "./flow";
 import { createSSEParser, type SSEEvent } from "./sse";
 import { formatNumber, formatValueWithUnit, confidenceLevel } from "./format";
 import { ExtractionResultSchema, VisualDataSchema } from "./schemas";
+import { parseRichMath } from "@/components/RichMathText";
+import { difficultyLabel, geomKindLabel, subjectLabel, visualTypeLabel } from "./labels";
 
 describe("flowReducer", () => {
   it("transitions idle -> uploading -> crop -> extracting -> review -> solving -> result", () => {
@@ -122,5 +124,33 @@ describe("schemas", () => {
       confidence: 0.9,
     });
     expect(vd.circuit[0].value).toBe(4);
+  });
+});
+
+describe("parseRichMath and labels", () => {
+  it("keeps plain Turkish sentences as wrapping prose", () => {
+    const segs = parseRichMath("Basit sarkaçta genlik noktasından serbest bırakılan cismin ivmesi en büyüktür.");
+    expect(segs).toEqual([
+      { kind: "text", value: "Basit sarkaçta genlik noktasından serbest bırakılan cismin ivmesi en büyüktür." },
+    ]);
+  });
+
+  it("splits mixed prose and inline LaTeX delimiters cleanly", () => {
+    const segs = parseRichMath("Sürat sırasıyla $v_K, v_L$ ve $v_M$ arasındadır.");
+    expect(segs.filter((s) => s.kind === "inline")).toHaveLength(2);
+    expect(segs[0].kind).toBe("text");
+    expect(segs[segs.length - 1].kind).toBe("text");
+  });
+
+  it("unwraps accidental \\text{...} prose blocks into wrappable segments", () => {
+    const segs = parseRichMath("\\text{Şekilde grafiği verilen doğrusal } f(x) \\text{ fonksiyonunun eğimini bulunuz.}");
+    expect(segs.some((s) => s.kind === "text")).toBe(true);
+  });
+
+  it("localizes subject, difficulty, and visual enums in Turkish", () => {
+    expect(subjectLabel("physics", "tr")).toBe("Fizik");
+    expect(difficultyLabel("easy", "tr")).toBe("Kolay");
+    expect(visualTypeLabel("geometry", "tr")).toBe("Geometri şekli");
+    expect(geomKindLabel("point", "tr")).toBe("Nokta");
   });
 });

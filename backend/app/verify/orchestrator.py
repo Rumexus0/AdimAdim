@@ -146,6 +146,23 @@ def verify_solution(
         if vd and vd.chemistry_structures:
             checks.extend(check_chemistry(FormalProblem(), solution.final_answer, vd))
 
+    # 4b. Multiple-choice consistency check (info only — never upgrades unverified to verified)
+    if question.choices and solution.final_answer.choice:
+        valid_labels = {c.label.strip().upper().rstrip(")") for c in question.choices if c.label}
+        ch = solution.final_answer.choice.strip().upper().rstrip(")")
+        checks.append(
+            CheckResult(
+                name="choice:label_present",
+                kind="info",
+                passed=(ch in valid_labels) if valid_labels else None,
+                detail=(
+                    f"Seçilen şık ({ch}) verilen seçenekler içinde mevcut."
+                    if ch in valid_labels
+                    else f"Seçilen şık ({ch}) seçenek listesinde bulunamadı ({sorted(valid_labels)})."
+                ),
+            )
+        )
+
     # 5. Aggregate status using the strict verification truth table
     auth = [c for c in checks if c.kind == "authoritative"]
     weak = [c for c in checks if c.kind == "weak"]

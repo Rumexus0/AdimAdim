@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ArrowRight, Camera, Upload } from "lucide-react";
 
 interface UploaderProps {
   onFileSelected: (file: File) => void;
@@ -39,7 +40,16 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
   const shownErr = localError || error;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 enter-rise">
+      <div className="space-y-2.5 max-w-2xl">
+        <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-tight leading-[1.08]">
+          {t("title")}
+        </h1>
+        <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          {t("subtitle")}
+        </p>
+      </div>
+
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -51,25 +61,27 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
           setDragging(false);
           handleFile(e.dataTransfer.files?.[0]);
         }}
-        className="card border-2 border-dashed p-6 sm:p-10 text-center space-y-4 transition-colors"
+        className="card border border-dashed p-8 sm:p-12 text-center space-y-5 transition-colors"
         style={{
-          borderColor: dragging ? "var(--accent)" : "var(--border)",
+          borderColor: dragging ? "var(--accent)" : "var(--border-strong)",
           backgroundColor: dragging ? "var(--accent-soft)" : "var(--surface)",
         }}
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl text-2xl" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }} aria-hidden="true">
-          ∑
-        </div>
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold">{t("title")}</h1>
-          <p className="text-sm max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
-            {t("subtitle")}
-          </p>
+        <div
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border"
+          style={{
+            backgroundColor: "var(--surface-muted)",
+            borderColor: "var(--border)",
+            color: "var(--accent)",
+          }}
+          aria-hidden="true"
+        >
+          <Upload className="h-5 w-5" strokeWidth={1.6} />
         </div>
 
         <p className="text-sm font-medium">{t("drop")}</p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <input
             ref={fileRef}
             type="file"
@@ -87,9 +99,11 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
           <button type="button" className="btn-primary" disabled={uploading} onClick={() => fileRef.current?.click()}>
+            <Upload className="h-4 w-4" strokeWidth={1.6} />
             {uploading ? t("uploading") : t("choose")}
           </button>
           <button type="button" className="btn-secondary" disabled={uploading} onClick={() => camRef.current?.click()}>
+            <Camera className="h-4 w-4" strokeWidth={1.6} />
             {t("camera")}
           </button>
         </div>
@@ -101,8 +115,8 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
         {shownErr && (
           <div
             role="alert"
-            className="mx-auto max-w-lg rounded-lg p-3 text-sm font-medium"
-            style={{ backgroundColor: "var(--bad-soft)", color: "var(--bad)" }}
+            className="mx-auto max-w-lg rounded-lg p-3 text-sm font-medium border"
+            style={{ backgroundColor: "var(--bad-soft)", color: "var(--bad)", borderColor: "var(--bad)" }}
           >
             {shownErr}
           </div>
@@ -110,16 +124,16 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
       </div>
 
       <form
-        className="card p-4 sm:p-5 space-y-3"
+        className="card p-4 sm:p-5 space-y-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (typed.trim()) onTextSubmit(typed.trim());
         }}
       >
-        <label htmlFor="direct-question" className="text-sm font-semibold block">
+        <label htmlFor="direct-question" className="text-xs font-medium block" style={{ color: "var(--text-muted)" }}>
           {t("orText")}
         </label>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row gap-2.5">
           <input
             id="direct-question"
             data-testid="direct-question-input"
@@ -127,11 +141,11 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder={t("textPlaceholder")}
-            className="flex-1 rounded-lg border px-3 py-2 text-sm bg-transparent"
-            style={{ borderColor: "var(--border)" }}
+            className="input-field flex-1 px-3.5 py-2.5 text-sm"
           />
           <button type="submit" className="btn-secondary whitespace-nowrap" disabled={!typed.trim()}>
-            {t("textSubmit")}
+            <span>{t("textSubmit")}</span>
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
       </form>

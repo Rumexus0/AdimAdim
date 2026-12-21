@@ -3,8 +3,10 @@
 import { useReducer, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { flowReducer, initialFlowState } from "@/lib/flow";
+import { subjectLabel, type Locale } from "@/lib/labels";
 import { consumeSSE } from "@/lib/sse";
 import type { ExtractedQuestion, ExtractionResult, FinalPayload, Mode, Step, Verification } from "@/lib/schemas";
 import { ChatPanel } from "./ChatPanel";
@@ -13,8 +15,8 @@ import { CropStep } from "./CropStep";
 import { ExampleGallery } from "./ExampleGallery";
 import { ExtractionReview } from "./ExtractionReview";
 import { FeedbackBar } from "./FeedbackBar";
-import { MathBlock } from "./MathBlock";
 import { ResultView } from "./ResultView";
+import { RichMathText } from "./RichMathText";
 import { SettingsMenu } from "./SettingsMenu";
 import { StepSkeleton } from "./Skeletons";
 import { Uploader } from "./Uploader";
@@ -23,13 +25,13 @@ function inferSubject(text: string): "math" | "physics" | "chemistry" | "other" 
   const l = text.toLowerCase();
   if (/(tarih|osmanlı|roman|şiir|yemek tarifi|futbol|siyaset|history|literature|recipe)/.test(l)) return "other";
   if (/(mol|ph|poh|tepkime|denkleştir|c3h8|h2o|molarite|asit|baz|co2)/.test(l)) return "chemistry";
-  if (/(hız|ivme|kuvvet|km\/h|newton|direnç|ohm|devre|volt|joule|enerji|eylemsizlik)/.test(l)) return "physics";
+  if (/(hız|ivme|kuvvet|km\/h|newton|direnç|ohm|devre|volt|joule|enerji|eylemsizlik|sarkaç)/.test(l)) return "physics";
   return "math";
 }
 
 export function SolverApp() {
   const t = useTranslations();
-  const locale = (useLocale() === "en" ? "en" : "tr") as "tr" | "en";
+  const locale = (useLocale() === "en" ? "en" : "tr") as Locale;
   const prefix = locale === "en" ? "/en" : "";
   const { data: session } = authClient.useSession();
 
@@ -162,39 +164,54 @@ export function SolverApp() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b sticky top-0 z-30 backdrop-blur bg-[var(--surface)]/90" style={{ borderColor: "var(--border)" }}>
-        <div className="mx-auto max-w-4xl px-4 h-14 flex items-center justify-between gap-2">
+      <header
+        className="sticky top-0 z-30 border-b"
+        style={{
+          borderColor: "var(--border)",
+          backgroundColor: "color-mix(in srgb, var(--bg) 92%, transparent)",
+          backdropFilter: "blur(10px)",
+        }}
+      >
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => dispatch({ type: "RESET" })}
-            className="font-extrabold text-base sm:text-lg tracking-tight flex items-center gap-2"
+            className="flex items-center gap-2.5 group"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-sm font-black" style={{ backgroundColor: "var(--accent)", color: "#fff" }}>
-              A
-            </span>
-            <span>{t("brand")}</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+              <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--primary-bg)" />
+              <path
+                d="M7 16.5L10.5 13L13.5 13L17 7.5"
+                stroke="var(--primary-fg)"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="17" cy="7.5" r="1.4" fill="var(--primary-fg)" />
+            </svg>
+            <span className="font-display text-lg font-semibold tracking-tight whitespace-nowrap">{t("brand")}</span>
           </button>
 
-          <nav className="flex items-center gap-2 text-sm" aria-label="Main navigation">
-            <Link href={`${prefix}/history`} className="hidden sm:inline px-2 py-1 hover:underline">
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
+            <Link href={`${prefix}/history`} className="btn-ghost hidden sm:inline-flex">
               {t("nav.history")}
             </Link>
-            <Link href={`${prefix}/privacy`} className="hidden sm:inline px-2 py-1 hover:underline">
+            <Link href={`${prefix}/privacy`} className="btn-ghost hidden sm:inline-flex">
               {t("nav.privacy")}
             </Link>
-            <Link href={`${prefix}/admin`} className="hidden md:inline px-2 py-1 hover:underline">
+            <Link href={`${prefix}/admin`} className="btn-ghost hidden md:inline-flex">
               {t("nav.admin")}
             </Link>
             {session?.user ? (
               <button
                 type="button"
-                className="btn-secondary text-xs"
+                className="btn-secondary text-xs py-2"
                 onClick={() => authClient.signOut()}
               >
                 {t("nav.logout")}
               </button>
             ) : (
-              <Link href={`${prefix}/login`} className="btn-secondary text-xs">
+              <Link href={`${prefix}/login`} className="btn-secondary text-xs py-2">
                 {t("nav.login")}
               </Link>
             )}
@@ -203,7 +220,7 @@ export function SolverApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl w-full flex-1 px-4 py-6 sm:py-8 space-y-8">
+      <main className="mx-auto max-w-5xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-8">
         {(state.phase === "idle" || state.phase === "uploading") && (
           <>
             <Uploader
@@ -225,16 +242,18 @@ export function SolverApp() {
         )}
 
         {state.phase === "extracting" && (
-          <div className="space-y-3">
-            <p className="text-sm font-medium animate-pulse">{t("upload.uploading")}</p>
+          <div className="space-y-4">
+            <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+              {t("upload.uploading")}
+            </p>
             <StepSkeleton count={2} />
           </div>
         )}
 
         {state.phase === "pick" && state.extraction && (
-          <div className="card p-5 space-y-4">
-            <div>
-              <h2 className="text-lg font-bold">{t("pick.title")}</h2>
+          <div className="card p-6 space-y-4 enter-rise">
+            <div className="space-y-1">
+              <h2 className="font-display text-2xl font-medium tracking-tight">{t("pick.title")}</h2>
               <p className="text-sm" style={{ color: "var(--text-muted)" }}>
                 {t("pick.subtitle")}
               </p>
@@ -245,12 +264,14 @@ export function SolverApp() {
                   key={q.id}
                   type="button"
                   onClick={() => dispatch({ type: "PICK_QUESTION", question: q })}
-                  className="card p-4 text-left hover:border-blue-500 space-y-1"
+                  className="card p-4 text-left hover:border-[var(--accent)] transition-colors space-y-1.5"
                 >
-                  <div className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-                    {q.subject} · %{Math.round(q.confidence * 100)}
+                  <div className="font-mono-num text-xs font-medium" style={{ color: "var(--accent)" }}>
+                    {subjectLabel(q.subject, locale)} · %{Math.round(q.confidence * 100)}
                   </div>
-                  <MathBlock latex={q.latex} display={false} />
+                  <div className="text-sm">
+                    <RichMathText text={q.latex || q.plain_text} />
+                  </div>
                 </button>
               ))}
             </div>
@@ -261,6 +282,7 @@ export function SolverApp() {
           <ExtractionReview
             extraction={state.extraction}
             question={state.selectedQuestion}
+            previewUrl={state.upload?.preview_url ?? null}
             mode={mode}
             onModeChange={setMode}
             variableSolve={variableSolve}
@@ -275,9 +297,34 @@ export function SolverApp() {
         )}
 
         {(state.phase === "solving" || state.phase === "result") && state.selectedQuestion && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            <div className="flex items-start justify-between gap-4 pb-3 border-b" style={{ borderColor: "var(--border)" }}>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                  {(() => {
+                    const subj = subjectLabel(state.selectedQuestion.subject, locale);
+                    const topic = (state.selectedQuestion.topic || "").trim();
+                    if (!topic) return subj;
+                    return topic.toLowerCase().startsWith(subj.toLowerCase()) ? topic : `${subj} · ${topic}`;
+                  })()}
+                </div>
+                <div className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  <RichMathText text={state.selectedQuestion.latex || state.selectedQuestion.plain_text} />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost text-xs shrink-0 no-print"
+                onClick={() => dispatch({ type: "RESET" })}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">{t("solution.newQuestion")}</span>
+              </button>
+            </div>
+
             <ResultView
               questionLatex={state.selectedQuestion.latex}
+              choices={state.selectedQuestion.choices}
               assumptions={state.assumptions}
               steps={state.steps}
               verification={state.verification}
@@ -298,11 +345,12 @@ export function SolverApp() {
         )}
 
         {state.phase === "error" && (
-          <div className="space-y-4">
+          <div className="space-y-4 enter-rise">
             {state.steps.length > 0 && (
               <div className="space-y-2 opacity-80">
                 <ResultView
                   questionLatex={state.selectedQuestion?.latex || ""}
+                  choices={state.selectedQuestion?.choices}
                   assumptions={state.assumptions}
                   steps={state.steps}
                   verification={null}
@@ -318,15 +366,19 @@ export function SolverApp() {
             <div
               role="alert"
               data-testid="error-banner"
-              className="card p-5 space-y-3"
+              className="card p-5 space-y-3 border"
               style={{ backgroundColor: "var(--bad-soft)", borderColor: "var(--bad)" }}
             >
-              <p className="font-semibold text-sm" style={{ color: "var(--bad)" }}>
-                {state.error?.message || "Beklenmeyen bir hata oluştu."}
-              </p>
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "var(--bad)" }} strokeWidth={1.7} />
+                <p className="font-medium text-sm" style={{ color: "var(--bad)" }}>
+                  {state.error?.message || "Beklenmeyen bir hata oluştu."}
+                </p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {state.error?.retryable !== false && state.selectedQuestion && (
                   <button type="button" className="btn-primary text-sm" onClick={() => handleSolve(true)}>
+                    <RotateCcw className="h-4 w-4" strokeWidth={1.6} />
                     {t("solution.retry")}
                   </button>
                 )}
@@ -339,9 +391,12 @@ export function SolverApp() {
         )}
       </main>
 
-      <footer className="border-t py-4 text-center text-xs no-print" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+      <footer
+        className="border-t py-5 text-center text-xs no-print"
+        style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+      >
         {t("brand")} — {t("tagline")} ·{" "}
-        <Link href={`${prefix}/privacy`} className="underline">
+        <Link href={`${prefix}/privacy`} className="underline underline-offset-2 hover:text-[var(--text)]">
           {t("nav.privacy")}
         </Link>
       </footer>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { ShieldCheck } from "lucide-react";
 
 const CONSENT_KEY = "adimadim_consent_v1";
 
@@ -48,19 +49,27 @@ export function ConsentDialog() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="consent-title"
-      className="fixed inset-x-0 bottom-0 z-50 p-4 no-print"
+      className="fixed inset-x-0 bottom-0 z-50 p-4 no-print enter-rise"
     >
-      <div className="card mx-auto max-w-3xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="space-y-1 text-sm flex-1">
-          <h2 id="consent-title" className="font-bold">
-            {t("title")}
-          </h2>
-          <p style={{ color: "var(--text-muted)" }}>{t("body")}</p>
-          <Link href={privacyHref} className="underline text-xs" style={{ color: "var(--accent)" }}>
-            {t("link")}
-          </Link>
+      <div
+        className="card mx-auto max-w-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4"
+        style={{ boxShadow: "var(--shadow-md)" }}
+      >
+        <div className="flex items-start gap-3 flex-1">
+          <ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} strokeWidth={1.6} />
+          <div className="space-y-1 text-sm">
+            <h2 id="consent-title" className="font-medium">
+              {t("title")}
+            </h2>
+            <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              {t("body")}
+            </p>
+            <Link href={privacyHref} className="underline underline-offset-2 text-xs" style={{ color: "var(--accent)" }}>
+              {t("link")}
+            </Link>
+          </div>
         </div>
-        <button type="button" className="btn-primary whitespace-nowrap" onClick={accept}>
+        <button type="button" className="btn-primary text-sm whitespace-nowrap" onClick={accept}>
           {t("accept")}
         </button>
       </div>

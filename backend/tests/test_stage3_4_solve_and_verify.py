@@ -250,3 +250,32 @@ def test_verification_status_truth_table():
     sol_multi.final_answer.parts = [PartAnswer(label="a", latex="4", value=4.0)]
     v7 = verify_solution(question=q, solution=sol_multi, formal=fp_multi, use_sympy_subprocess=False)
     assert v7.status == "partial"
+
+
+def test_infer_final_choice_and_never_upgrades_unverified():
+    from app.pipeline.solve import infer_final_choice
+    from app.schemas.extraction import Choice
+
+    choices = [Choice(label="A", latex="v_K > v_L"), Choice(label="D", latex="v_M > v_L > v_K > v_N")]
+    sol = Solution(
+        topic="Sarkaç",
+        steps=[Step(index=1, title="Analiz", explanation="Verilen seçenekler arasında doğru ilişki D seçeneğidir.", latex=r"v_M > v_L > v_K > v_N", rule_used="Enerji")],
+        final_answer=FinalAnswer(latex=r"v_M > v_L > v_K > v_N", value=None, unit="", sig_figs=1),
+    )
+    inferred = infer_final_choice(choices, sol)
+    assert inferred == "D"
+    sol.final_answer.choice = inferred
+
+    q = ExtractedQuestion(id="q1", latex="Sarkaç", plain_text="Sarkaç", subject="physics", confidence=0.95, choices=choices)
+    ver = verify_solution(question=q, solution=sol, formal=None, use_sympy_subprocess=False)
+    # Info check records choice presence, but conceptual question MUST stay unverified
+    assert ver.status == "unverified"
+    assert any(c.name == "choice:label_present" and c.passed is True for c in ver.checks)
+
+    # Pure math variable "a" or "e" must NOT falsely trigger a choice letter when no choices exist
+    sol_math = Solution(
+        topic="Cebir",
+        steps=[Step(index=1, title="Sonuç", explanation="Sabit e elde edilir.", latex="e", rule_used="Log")],
+        final_answer=FinalAnswer(latex="e", value=None, unit="", sig_figs=1),
+    )
+    assert infer_final_choice([], sol_math) is None
