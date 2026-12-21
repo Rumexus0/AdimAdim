@@ -1,0 +1,129 @@
+{
+  "brand": "AdimAdim AI",
+  "tagline": "Step-by-step photo solver for math, physics, and chemistry",
+  "nav": {
+    "solve": "Solve",
+    "history": "History",
+    "privacy": "Privacy",
+    "admin": "Admin",
+    "login": "Sign In",
+    "logout": "Sign Out",
+    "settings": "Settings"
+  },
+  "upload": {
+    "title": "Upload a photo of your question",
+    "subtitle": "Printed or handwritten math, physics, and chemistry questions (including graphs, geometry, circuits, and molecules)",
+    "drop": "Drag and drop a photo here, or choose a file",
+    "choose": "Choose File",
+    "camera": "Take Photo",
+    "formats": "JPG, PNG, WEBP, HEIC • Max 10 MB • Guest photos are automatically deleted within 1 hour",
+    "tooLarge": "File exceeds the 10 MB limit. Please choose a smaller image.",
+    "badType": "Unsupported file type. Only JPG, PNG, WEBP, or HEIC are accepted.",
+    "uploading": "Preparing image...",
+    "orText": "Or type the question directly",
+    "textPlaceholder": "e.g. Find the roots of x^2 - 5x + 6 = 0.",
+    "textSubmit": "Continue to Review"
+  },
+  "crop": {
+    "title": "Crop & Rotate",
+    "subtitle": "Frame only the question you want solved; crop out personal data (names, faces, IDs).",
+    "rotate": "Rotate 90°",
+    "skipCrop": "Continue without Cropping",
+    "confirm": "Read Question",
+    "back": "New Photo",
+    "faceWarn": "A face was detected in the photo. We recommend cropping it out before continuing."
+  },
+  "pick": {
+    "title": "Multiple questions detected",
+    "subtitle": "Select the question you want to solve:"
+  },
+  "review": {
+    "title": "Should I solve this question?",
+    "confidence": "Reading confidence",
+    "lowConfWarn": "Confidence is below 80%. Please inspect and edit the question if needed.",
+    "retakeWarn": "Image quality looks low. You can take a clearer photo or edit the text below.",
+    "latexLabel": "Question (LaTeX — editable)",
+    "previewLabel": "Preview",
+    "visualTitle": "Structured Visual Data (editable)",
+    "seenSummaryTitle": "Summary of what I see",
+    "seenSummaryCheck": "This summary accurately describes the visual; proceed to solve.",
+    "unreadableTitle": "Unreadable values",
+    "unreadableHint": "We could not read these values clearly. Enter them below or solve symbolically.",
+    "variableSolve": "Solve symbolically for unreadable values",
+    "conflictTitle": "Text vs. visual conflict",
+    "notToScale": "Figure is not to scale — proportions are schematic; only given measurements are used.",
+    "solveBtn": "Solve Step by Step",
+    "backCrop": "Back to Crop",
+    "saveHistory": "Save solution to my history (stores image)"
+  },
+  "modes": {
+    "label": "Solution Mode",
+    "short": "Short",
+    "detailed": "Detailed",
+    "tutor": "Tutor"
+  },
+  "solution": {
+    "assumptions": "Assumptions",
+    "steps": "Solution Steps",
+    "rule": "Rule / Theorem",
+    "unitConv": "Unit Conversion",
+    "hint": "Hint",
+    "showNextStep": "Show next step",
+    "showAnswer": "Show final answer",
+    "finalAnswer": "Final Answer",
+    "constants": "Physical Constants Used",
+    "variableCases": "Illustrative Variable Cases",
+    "commonMistakes": "Common Mistakes",
+    "similar": "Similar Practice Problem",
+    "solveSimilar": "Solve Similar",
+    "alternative": "Alternative Method",
+    "copyLatex": "Copy LaTeX",
+    "copyText": "Copy Plain Text",
+    "copied": "Copied",
+    "pdf": "Download PDF",
+    "share": "Share",
+    "newQuestion": "New Question",
+    "retry": "Retry",
+    "streaming": "Generating steps...",
+    "verifying": "Independently verifying answer...",
+    "failedBanner": "Independent verification found a contradiction. Do not trust this answer without checking the steps."
+  },
+  "verification": {
+    "verified": "Verified",
+    "partial": "Partially verified",
+    "unverified": "Unverified",
+    "failed": "Verification failed"
+  },
+  "chat": {
+    "title": "Ask a Follow-up",
+    "placeholder": "e.g. Why did we factor in step 2?",
+    "send": "Send",
+    "empty": "Ask about any step you would like explained further."
+  },
+  "feedback": {
+    "prompt": "Was this solution helpful?",
+    "yes": "Yes",
+    "no": "No",
+    "report": "Report issue",
+    "thanks": "Thanks for your feedback!"
+  },
+  "examples": {
+    "title": "Try with Sample Problems",
+    "subtitle": "See how the step-by-step solver works right away"
+  },
+  "settings": {
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "language": "Language",
+    "decimals": "Decimal Places",
+    "sigFigs": "Significant figures (auto)"
+  },
+  "consent": {
+    "title": "Privacy & Explicit Consent",
+    "body": "Uploaded photos are processed solely to read and solve your STEM question. Unless you opt in to save history, images are automatically deleted within 1 hour and logs never store personal data.",
+    "link": "Read Privacy & GDPR/KVKK Notice",
+    "accept": "I understand and consent"
+  }
+}

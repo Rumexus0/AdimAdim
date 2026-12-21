@@ -1,0 +1,129 @@
+{
+  "brand": "AdimAdim AI",
+  "tagline": "Fotoğraftan adım adım matematik, fizik ve kimya çözücü",
+  "nav": {
+    "solve": "Soru Çöz",
+    "history": "Geçmiş",
+    "privacy": "Gizlilik",
+    "admin": "Yönetim",
+    "login": "Giriş Yap",
+    "logout": "Çıkış",
+    "settings": "Ayarlar"
+  },
+  "upload": {
+    "title": "Sorunun fotoğrafını yükle",
+    "subtitle": "Basılı veya el yazısı matematik, fizik, kimya soruları (grafik, şekil, devre ve moleküller dahil)",
+    "drop": "Fotoğrafı buraya sürükle ya da dosya seç",
+    "choose": "Dosya Seç",
+    "camera": "Kamerayla Çek",
+    "formats": "JPG, PNG, WEBP, HEIC • En fazla 10 MB • Misafir görselleri 1 saat içinde otomatik silinir",
+    "tooLarge": "Dosya boyutu 10 MB sınırını aşıyor. Lütfen daha küçük bir görsel seçin.",
+    "badType": "Desteklenmeyen dosya türü. Yalnızca JPG, PNG, WEBP veya HEIC yükleyebilirsiniz.",
+    "uploading": "Görsel hazırlanıyor...",
+    "orText": "Veya soruyu doğrudan yaz",
+    "textPlaceholder": "Örn: x^2 - 5x + 6 = 0 denkleminin köklerini bulunuz.",
+    "textSubmit": "Onay Ekranına Geç"
+  },
+  "crop": {
+    "title": "Kırp ve Döndür",
+    "subtitle": "Yalnızca çözmek istediğin soruyu çerçevele; kişisel verileri (ad, yüz, numara) kırpabilirsin.",
+    "rotate": "90° Döndür",
+    "skipCrop": "Kırpmadan Devam Et",
+    "confirm": "Soruyu Oku",
+    "back": "Yeni Fotoğraf",
+    "faceWarn": "Görselde yüz algılandı. Devam etmeden önce yüz bölgesini kırpmanızı öneririz."
+  },
+  "pick": {
+    "title": "Fotoğrafta birden fazla soru algılandı",
+    "subtitle": "Çözmek istediğin soruyu seç:"
+  },
+  "review": {
+    "title": "Bu soruyu çözmemi istiyor musun?",
+    "confidence": "Okuma güveni",
+    "lowConfWarn": "Okuma güveni %80'in altında. Lütfen soruyu kontrol edip gerekirse düzenleyin.",
+    "retakeWarn": "Görsel yeterince net görünmüyor. Daha net bir fotoğraf çekebilir veya metni aşağıdan düzeltebilirsin.",
+    "latexLabel": "Soru (LaTeX — düzenlenebilir)",
+    "previewLabel": "Önizleme",
+    "visualTitle": "Görsel Veri Nesnesi (düzenlenebilir)",
+    "seenSummaryTitle": "Ne gördüğümün özeti",
+    "seenSummaryCheck": "Bu özet görseli doğru tanımlıyor, bu bilgiyle çöz.",
+    "unreadableTitle": "Okunamayan değerler",
+    "unreadableHint": "Bu değerleri görselden okuyamadık. Doğru değeri girebilir veya değişkenli çözüm seçebilirsin.",
+    "variableSolve": "Okunamayan değerlerle değişkenli çöz",
+    "conflictTitle": "Metin ve görsel çelişkisi",
+    "notToScale": "Şekil ölçekli değildir — çizim oranlarına güvenilmez, yalnızca verilen ölçüler kullanılır.",
+    "solveBtn": "Adım Adım Çöz",
+    "backCrop": "Kırpmaya Dön",
+    "saveHistory": "Çözümü geçmişime kaydet (görsel saklanır)"
+  },
+  "modes": {
+    "label": "Çözüm Modu",
+    "short": "Kısa",
+    "detailed": "Detaylı",
+    "tutor": "Öğretici"
+  },
+  "solution": {
+    "assumptions": "Varsayımlar",
+    "steps": "Çözüm Adımları",
+    "rule": "Kural / Teorem",
+    "unitConv": "Birim Dönüşümü",
+    "hint": "İpucu",
+    "showNextStep": "Bir sonraki adımı göster",
+    "showAnswer": "Cevabı göster",
+    "finalAnswer": "Nihai Cevap",
+    "constants": "Kullanılan Fiziksel Sabitler",
+    "variableCases": "Örnek Değerler için Sonuçlar",
+    "commonMistakes": "Sık Yapılan Hatalar",
+    "similar": "Benzer Alıştırma Sorusu",
+    "solveSimilar": "Benzer Soruyu Çöz",
+    "alternative": "Alternatif Çözüm Yolu",
+    "copyLatex": "LaTeX Kopyala",
+    "copyText": "Düz Metin Kopyala",
+    "copied": "Kopyalandı",
+    "pdf": "PDF İndir",
+    "share": "Paylaş",
+    "newQuestion": "Yeni Soru",
+    "retry": "Tekrar Dene",
+    "streaming": "Adımlar oluşturuluyor...",
+    "verifying": "Sonuç bağımsız araçlarla doğrulanıyor...",
+    "failedBanner": "Bağımsız doğrulama bu cevapta çelişki buldu. Cevaba doğrudan güvenmeyin ve adımları kontrol edin."
+  },
+  "verification": {
+    "verified": "Doğrulandı",
+    "partial": "Kısmi doğrulama",
+    "unverified": "Doğrulanamadı",
+    "failed": "Doğrulama başarısız"
+  },
+  "chat": {
+    "title": "Takip Sorusu Sor",
+    "placeholder": "Örn: 2. adımda neden çarpanlara ayırdık?",
+    "send": "Gönder",
+    "empty": "Çözümle ilgili anlamadığın bir adımı sorabilirsin."
+  },
+  "feedback": {
+    "prompt": "Bu çözüm yardımcı oldu mu?",
+    "yes": "Evet",
+    "no": "Hayır",
+    "report": "Hata bildir",
+    "thanks": "Geri bildirimin için teşekkürler!"
+  },
+  "examples": {
+    "title": "Örnek Sorularla Hemen Dene",
+    "subtitle": "Fotoğraf yüklemeden sistemin nasıl çalıştığını gör"
+  },
+  "settings": {
+    "theme": "Tema",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem",
+    "language": "Dil",
+    "decimals": "Ondalık Basamak",
+    "sigFigs": "Anlamlı basamak (otomatik)"
+  },
+  "consent": {
+    "title": "Gizlilik ve Açık Rıza",
+    "body": "Yüklediğin soru fotoğrafları yalnızca soruyu okumak ve çözmek için işlenir. 'Geçmişe kaydet' seçeneğini işaretlemediğin sürece görseller 1 saat içinde otomatik olarak silinir ve log kayıtlarında kişisel veri tutulmaz.",
+    "link": "KVKK / GDPR Aydınlatma Metnini Oku",
+    "accept": "Okudum, onaylıyorum"
+  }
+}

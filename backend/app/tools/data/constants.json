@@ -1,0 +1,19 @@
+[
+  {"symbol": "c", "name": "Işık hızı (boşlukta)", "value": 299792458, "unit": "m/s", "source": "SI 2019 tanımlı"},
+  {"symbol": "g", "name": "Standart yerçekimi ivmesi", "value": 9.80665, "unit": "m/s^2", "source": "ISO 80000-3"},
+  {"symbol": "h", "name": "Planck sabiti", "value": 6.62607015e-34, "unit": "J*s", "source": "SI 2019 tanımlı"},
+  {"symbol": "hbar", "name": "İndirgenmiş Planck sabiti", "value": 1.054571817e-34, "unit": "J*s", "source": "CODATA 2018"},
+  {"symbol": "e", "name": "Temel elektrik yükü", "value": 1.602176634e-19, "unit": "C", "source": "SI 2019 tanımlı"},
+  {"symbol": "k_B", "name": "Boltzmann sabiti", "value": 1.380649e-23, "unit": "J/K", "source": "SI 2019 tanımlı"},
+  {"symbol": "N_A", "name": "Avogadro sayısı", "value": 6.02214076e23, "unit": "1/mol", "source": "SI 2019 tanımlı"},
+  {"symbol": "R", "name": "Evrensel gaz sabiti", "value": 8.314462618, "unit": "J/(mol*K)", "source": "CODATA 2018 (N_A * k_B)"},
+  {"symbol": "eps_0", "name": "Boşluğun elektrik geçirgenliği", "value": 8.8541878128e-12, "unit": "F/m", "source": "CODATA 2018"},
+  {"symbol": "mu_0", "name": "Boşluğun manyetik geçirgenliği", "value": 1.25663706212e-6, "unit": "N/A^2", "source": "CODATA 2018"},
+  {"symbol": "k_e", "name": "Coulomb sabiti", "value": 8.9875517923e9, "unit": "N*m^2/C^2", "source": "CODATA 2018"},
+  {"symbol": "G", "name": "Evrensel kütleçekim sabiti", "value": 6.67430e-11, "unit": "m^3/(kg*s^2)", "source": "CODATA 2018"},
+  {"symbol": "m_e", "name": "Elektron kütlesi", "value": 9.1093837015e-31, "unit": "kg", "source": "CODATA 2018"},
+  {"symbol": "m_p", "name": "Proton kütlesi", "value": 1.67262192369e-27, "unit": "kg", "source": "CODATA 2018"},
+  {"symbol": "F", "name": "Faraday sabiti", "value": 96485.33212, "unit": "C/mol", "source": "CODATA 2018 (N_A * e)"},
+  {"symbol": "atm", "name": "Standart atmosfer basıncı", "value": 101325, "unit": "Pa", "source": "ISO 80000"},
+  {"symbol": "u", "name": "Atomik kütle birimi", "value": 1.66053906660e-27, "unit": "kg", "source": "CODATA 2018"}
+]

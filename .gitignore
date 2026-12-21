@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+backend/data/
+!backend/data/.gitkeep
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/data/
+frontend/playwright-report/
+frontend/test-results/
+
+# Env & secrets
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Eval reports (keep baselines)
+backend/evals/reports/
+!backend/evals/reports/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.superpowers/

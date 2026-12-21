@@ -1,0 +1,8 @@
+# Active prompt versions (read by backend/app/llm/prompts.py)
+# Changing a version invalidates cache keys automatically.
+extraction: v1
+solve: v1
+formalize: v1
+chat: v1
+refusal: v1
+combined: v1

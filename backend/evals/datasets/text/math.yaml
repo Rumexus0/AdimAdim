@@ -1,0 +1,923 @@
+- id: m001
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: easy
+  lang: tr
+  latex: $x^2 -5x +6 = 0$ denkleminin gerçel köklerini bulunuz.
+  plain_text: x^2 -5x +6 = 0 denkleminin gerçel köklerini bulunuz.
+  answer:
+    value:
+    - 2.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 1*x**2 + (-5)*x + (6) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m001_printed.png
+    handwritten: images/text/m001_hand.png
+- id: m002
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: easy
+  lang: tr
+  latex: $x^2 -7x +12 = 0$ denkleminin gerçel köklerini bulunuz.
+  plain_text: x^2 -7x +12 = 0 denkleminin gerçel köklerini bulunuz.
+  answer:
+    value:
+    - 3.0
+    - 4.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 1*x**2 + (-7)*x + (12) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m002_printed.png
+    handwritten: images/text/m002_hand.png
+- id: m003
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: medium
+  lang: tr
+  latex: $2x^2 -5x +2 = 0$ denkleminin gerçel köklerini bulunuz.
+  plain_text: 2x^2 -5x +2 = 0 denkleminin gerçel köklerini bulunuz.
+  answer:
+    value:
+    - 0.5
+    - 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 2*x**2 + (-5)*x + (2) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m003_printed.png
+    handwritten: images/text/m003_hand.png
+- id: m004
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: easy
+  lang: en
+  latex: Find the real roots of $x^2 +2x -15 = 0$.
+  plain_text: Find the real roots of x^2 +2x -15 = 0.
+  answer:
+    value:
+    - -5.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 1*x**2 + (2)*x + (-15) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m004_printed.png
+    handwritten: images/text/m004_hand.png
+- id: m005
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: medium
+  lang: tr
+  latex: $3x^2 -10x +8 = 0$ denkleminin gerçel köklerini bulunuz.
+  plain_text: 3x^2 -10x +8 = 0 denkleminin gerçel köklerini bulunuz.
+  answer:
+    value:
+    - 1.333333
+    - 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 3*x**2 + (-10)*x + (8) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m005_printed.png
+    handwritten: images/text/m005_hand.png
+- id: m006
+  subject: math
+  topic: ikinci dereceden denklem
+  difficulty: easy
+  lang: tr
+  latex: $x^2 -4x -12 = 0$ denkleminin gerçel köklerini bulunuz.
+  plain_text: x^2 -4x -12 = 0 denkleminin gerçel köklerini bulunuz.
+  answer:
+    value:
+    - -2.0
+    - 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 1*x**2 + (-4)*x + (-12) = 0
+    variables:
+    - x
+  images:
+    printed: images/text/m006_printed.png
+    handwritten: images/text/m006_hand.png
+- id: m007
+  subject: math
+  topic: lineer denklem
+  difficulty: easy
+  lang: tr
+  latex: $3x + 5 = 20$ denkleminde x değerini bulunuz.
+  plain_text: 3x + 5 = 20 denkleminde x değerini bulunuz.
+  answer:
+    value: 5.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 3*x + 5 = 20
+    variables:
+    - x
+  images:
+    printed: images/text/m007_printed.png
+    handwritten: images/text/m007_hand.png
+- id: m008
+  subject: math
+  topic: lineer denklem
+  difficulty: easy
+  lang: tr
+  latex: $5x - 7 = 2x + 11$ denkleminde x değerini bulunuz.
+  plain_text: 5x - 7 = 2x + 11 denkleminde x değerini bulunuz.
+  answer:
+    value: 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 5*x - 7 = 2*x + 11
+    variables:
+    - x
+  images:
+    printed: images/text/m008_printed.png
+    handwritten: images/text/m008_hand.png
+- id: m009
+  subject: math
+  topic: lineer denklem
+  difficulty: easy
+  lang: tr
+  latex: $4(x - 2) = 2x + 6$ denkleminde x değerini bulunuz.
+  plain_text: 4(x - 2) = 2x + 6 denkleminde x değerini bulunuz.
+  answer:
+    value: 7.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 4*(x - 2) = 2*x + 6
+    variables:
+    - x
+  images:
+    printed: images/text/m009_printed.png
+    handwritten: images/text/m009_hand.png
+- id: m010
+  subject: math
+  topic: lineer denklem
+  difficulty: easy
+  lang: tr
+  latex: $7x + 3 = 31$ denkleminde x değerini bulunuz.
+  plain_text: 7x + 3 = 31 denkleminde x değerini bulunuz.
+  answer:
+    value: 4.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 7*x + 3 = 31
+    variables:
+    - x
+  images:
+    printed: images/text/m010_printed.png
+    handwritten: images/text/m010_hand.png
+- id: m011
+  subject: math
+  topic: denklem sistemi
+  difficulty: medium
+  lang: tr
+  latex: $x+y=10, x-y=4$ denklem sistemini (x, y) için çözünüz.
+  plain_text: x+y=10, x-y=4 denklem sistemini (x, y) için çözünüz.
+  answer:
+    value:
+    - 7.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: system
+    checkable: true
+    sympy_exprs:
+    - x + y = 10
+    - x - y = 4
+    variables:
+    - x
+    - y
+  images:
+    printed: images/text/m011_printed.png
+    handwritten: images/text/m011_hand.png
+- id: m012
+  subject: math
+  topic: denklem sistemi
+  difficulty: medium
+  lang: tr
+  latex: $2x+y=11, x-y=1$ denklem sistemini (x, y) için çözünüz.
+  plain_text: 2x+y=11, x-y=1 denklem sistemini (x, y) için çözünüz.
+  answer:
+    value:
+    - 4.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: system
+    checkable: true
+    sympy_exprs:
+    - 2*x + y = 11
+    - x - y = 1
+    variables:
+    - x
+    - y
+  images:
+    printed: images/text/m012_printed.png
+    handwritten: images/text/m012_hand.png
+- id: m013
+  subject: math
+  topic: denklem sistemi
+  difficulty: medium
+  lang: tr
+  latex: $3x+2y=16, x+3y=10$ denklem sistemini (x, y) için çözünüz.
+  plain_text: 3x+2y=16, x+3y=10 denklem sistemini (x, y) için çözünüz.
+  answer:
+    value:
+    - 4.0
+    - 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: system
+    checkable: true
+    sympy_exprs:
+    - 3*x + 2*y = 16
+    - x + 3*y = 10
+    variables:
+    - x
+    - y
+  images:
+    printed: images/text/m013_printed.png
+    handwritten: images/text/m013_hand.png
+- id: m014
+  subject: math
+  topic: denklem sistemi
+  difficulty: hard
+  lang: tr
+  latex: $2x+3y=13, 4x-y=5$ denklem sistemini (x, y) için çözünüz.
+  plain_text: 2x+3y=13, 4x-y=5 denklem sistemini (x, y) için çözünüz.
+  answer:
+    value:
+    - 2.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: system
+    checkable: true
+    sympy_exprs:
+    - 2*x + 3*y = 13
+    - 4*x - y = 5
+    variables:
+    - x
+    - y
+  images:
+    printed: images/text/m014_printed.png
+    handwritten: images/text/m014_hand.png
+- id: m015
+  subject: math
+  topic: limit
+  difficulty: easy
+  lang: tr
+  latex: $\lim_{x \to 3} \frac{x^2 - 9}{x - 3}$ limitinin değerini hesaplayınız.
+  plain_text: limit x->3 of (x**2 - 9)/(x - 3)
+  answer:
+    value: 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: limit
+    checkable: true
+    target_expr: (x**2 - 9)/(x - 3)
+    wrt: x
+    limit_point: '3'
+  images:
+    printed: images/text/m015_printed.png
+    handwritten: images/text/m015_hand.png
+- id: m016
+  subject: math
+  topic: limit
+  difficulty: medium
+  lang: tr
+  latex: $\lim_{x \to 0} \frac{\sin(3x)}{x}$ limitinin değerini hesaplayınız.
+  plain_text: limit x->0 of sin(3*x)/x
+  answer:
+    value: 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: limit
+    checkable: true
+    target_expr: sin(3*x)/x
+    wrt: x
+    limit_point: '0'
+  images:
+    printed: images/text/m016_printed.png
+    handwritten: images/text/m016_hand.png
+- id: m017
+  subject: math
+  topic: limit
+  difficulty: medium
+  lang: tr
+  latex: $\lim_{x \to 1} \frac{x^2 - 4x + 3}{x - 1}$ limitinin değerini hesaplayınız.
+  plain_text: limit x->1 of (x**2 - 4*x + 3)/(x - 1)
+  answer:
+    value: -2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: limit
+    checkable: true
+    target_expr: (x**2 - 4*x + 3)/(x - 1)
+    wrt: x
+    limit_point: '1'
+  images:
+    printed: images/text/m017_printed.png
+    handwritten: images/text/m017_hand.png
+- id: m018
+  subject: math
+  topic: limit
+  difficulty: hard
+  lang: tr
+  latex: $\lim_{x \to 0} \frac{1 - \cos(x)}{x^2}$ limitinin değerini hesaplayınız.
+  plain_text: limit x->0 of (1 - cos(x))/x**2
+  answer:
+    value: 0.5
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: limit
+    checkable: true
+    target_expr: (1 - cos(x))/x**2
+    wrt: x
+    limit_point: '0'
+  images:
+    printed: images/text/m018_printed.png
+    handwritten: images/text/m018_hand.png
+- id: m019
+  subject: math
+  topic: türev
+  difficulty: easy
+  lang: tr
+  latex: $f(x) = 3x^2 + 5x - 2$ fonksiyonunun türevini bulunuz.
+  plain_text: f(x)=3*x**2 + 5*x - 2 türevi nedir?
+  answer:
+    value: null
+    expr: 6*x + 5
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: derivative
+    checkable: true
+    target_expr: 3*x**2 + 5*x - 2
+    wrt: x
+  images:
+    printed: images/text/m019_printed.png
+    handwritten: images/text/m019_hand.png
+- id: m020
+  subject: math
+  topic: türev
+  difficulty: easy
+  lang: en
+  latex: Find the derivative $f'(x)$ of $f(x) = x^3 - 4x + 7$.
+  plain_text: f(x)=x**3 - 4*x + 7 türevi nedir?
+  answer:
+    value: null
+    expr: 3*x**2 - 4
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: derivative
+    checkable: true
+    target_expr: x**3 - 4*x + 7
+    wrt: x
+  images:
+    printed: images/text/m020_printed.png
+    handwritten: images/text/m020_hand.png
+- id: m021
+  subject: math
+  topic: türev
+  difficulty: medium
+  lang: tr
+  latex: $f(x) = x^2 e^x$ fonksiyonunun türevini bulunuz.
+  plain_text: f(x)=x**2 * exp(x) türevi nedir?
+  answer:
+    value: null
+    expr: x**2*exp(x) + 2*x*exp(x)
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: derivative
+    checkable: true
+    target_expr: x**2 * exp(x)
+    wrt: x
+  images:
+    printed: images/text/m021_printed.png
+    handwritten: images/text/m021_hand.png
+- id: m022
+  subject: math
+  topic: türev
+  difficulty: medium
+  lang: tr
+  latex: $f(x) = \sin(2x) + \cos(3x)$ fonksiyonunun türevini bulunuz.
+  plain_text: f(x)=sin(2*x) + cos(3*x) türevi nedir?
+  answer:
+    value: null
+    expr: -3*sin(3*x) + 2*cos(2*x)
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: derivative
+    checkable: true
+    target_expr: sin(2*x) + cos(3*x)
+    wrt: x
+  images:
+    printed: images/text/m022_printed.png
+    handwritten: images/text/m022_hand.png
+- id: m023
+  subject: math
+  topic: türev
+  difficulty: hard
+  lang: tr
+  latex: $f(x) = \ln(x^2 + 1)$ fonksiyonunun türevini bulunuz.
+  plain_text: f(x)=log(x**2 + 1) türevi nedir?
+  answer:
+    value: null
+    expr: 2*x/(x**2 + 1)
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: derivative
+    checkable: true
+    target_expr: log(x**2 + 1)
+    wrt: x
+  images:
+    printed: images/text/m023_printed.png
+    handwritten: images/text/m023_hand.png
+- id: m024
+  subject: math
+  topic: integral
+  difficulty: easy
+  lang: tr
+  latex: $\int_0^2 3x^2\,dx$ belirli integralinin değerini bulunuz.
+  plain_text: integral from 0 to 2 of 3*x**2 dx
+  answer:
+    value: 8.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: integral
+    checkable: true
+    target_expr: 3*x**2
+    wrt: x
+    sympy_exprs:
+    - '0'
+    - '2'
+  images:
+    printed: images/text/m024_printed.png
+    handwritten: images/text/m024_hand.png
+- id: m025
+  subject: math
+  topic: integral
+  difficulty: easy
+  lang: tr
+  latex: $\int_1^4 (2x + 1)\,dx$ belirli integralinin değerini bulunuz.
+  plain_text: integral from 1 to 4 of 2*x + 1 dx
+  answer:
+    value: 18.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: integral
+    checkable: true
+    target_expr: 2*x + 1
+    wrt: x
+    sympy_exprs:
+    - '1'
+    - '4'
+  images:
+    printed: images/text/m025_printed.png
+    handwritten: images/text/m025_hand.png
+- id: m026
+  subject: math
+  topic: integral
+  difficulty: medium
+  lang: tr
+  latex: $\int_0^{\pi} \sin(x)\,dx$ belirli integralinin değerini bulunuz.
+  plain_text: integral from 0 to pi of sin(x) dx
+  answer:
+    value: 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: integral
+    checkable: true
+    target_expr: sin(x)
+    wrt: x
+    sympy_exprs:
+    - '0'
+    - pi
+  images:
+    printed: images/text/m026_printed.png
+    handwritten: images/text/m026_hand.png
+- id: m027
+  subject: math
+  topic: integral
+  difficulty: hard
+  lang: tr
+  latex: $\int_0^1 x e^{-x}\,dx$ belirli integralinin değerini bulunuz.
+  plain_text: integral from 0 to 1 of x * exp(-x) dx
+  answer:
+    value: 0.264241
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: integral
+    checkable: true
+    target_expr: x * exp(-x)
+    wrt: x
+    sympy_exprs:
+    - '0'
+    - '1'
+  images:
+    printed: images/text/m027_printed.png
+    handwritten: images/text/m027_hand.png
+- id: m028
+  subject: math
+  topic: integral
+  difficulty: hard
+  lang: tr
+  latex: $\int_0^1 \frac{1}{x^2 + 1}\,dx$ belirli integralinin değerini bulunuz.
+  plain_text: integral from 0 to 1 of 1/(x**2 + 1) dx
+  answer:
+    value: 0.785398
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: integral
+    checkable: true
+    target_expr: 1/(x**2 + 1)
+    wrt: x
+    sympy_exprs:
+    - '0'
+    - '1'
+  images:
+    printed: images/text/m028_printed.png
+    handwritten: images/text/m028_hand.png
+- id: m029
+  subject: math
+  topic: diziler ve seriler
+  difficulty: easy
+  lang: tr
+  latex: İlk terimi 2, ortak farkı 3 olan aritmetik dizinin 10. terimi kaçtır?
+  plain_text: İlk terimi 2, ortak farkı 3 olan aritmetik dizinin 10. terimi kaçtır?
+  answer:
+    value: 29.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 2 + (10 - 1)*3
+  images:
+    printed: images/text/m029_printed.png
+    handwritten: images/text/m029_hand.png
+- id: m030
+  subject: math
+  topic: diziler ve seriler
+  difficulty: medium
+  lang: tr
+  latex: İlk terimi 3, ortak farkı 4 olan aritmetik dizinin ilk 10 terim toplamı kaçtır?
+  plain_text: İlk terimi 3, ortak farkı 4 olan aritmetik dizinin ilk 10 terim toplamı
+    kaçtır?
+  answer:
+    value: 210.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 10*(2*3 + (10 - 1)*4)/2
+  images:
+    printed: images/text/m030_printed.png
+    handwritten: images/text/m030_hand.png
+- id: m031
+  subject: math
+  topic: diziler ve seriler
+  difficulty: hard
+  lang: tr
+  latex: İlk terimi 3, ortak oranı 1/2 olan sonsuz geometrik serinin toplamı kaçtır?
+  plain_text: İlk terimi 3, ortak oranı 1/2 olan sonsuz geometrik serinin toplamı
+    kaçtır?
+  answer:
+    value: 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 3 / (1 - 1/2)
+  images:
+    printed: images/text/m031_printed.png
+    handwritten: images/text/m031_hand.png
+- id: m032
+  subject: math
+  topic: olasılık
+  difficulty: easy
+  lang: tr
+  latex: Hileli olmayan bir zar atıldığında çift sayı gelme olasılığı kaçtır? (A)
+    1/3 (B) 1/2 (C) 2/3 (D) 1/6
+  plain_text: Hileli olmayan bir zar atıldığında çift sayı gelme olasılığı kaçtır?
+    (A) 1/3 (B) 1/2 (C) 2/3 (D) 1/6
+  answer:
+    value: 0.5
+    expr: null
+    unit: ''
+    choice: B
+  tolerance_rel: 0.01
+  formal:
+    kind: probability
+    checkable: true
+    target_expr: 3/6
+  images:
+    printed: images/text/m032_printed.png
+    handwritten: images/text/m032_hand.png
+- id: m033
+  subject: math
+  topic: olasılık
+  difficulty: medium
+  lang: tr
+  latex: Dört kez atılan hilesiz bir parada tam olarak 2 kez yazı gelme olasılığı
+    kaçtır?
+  plain_text: Dört kez atılan hilesiz bir parada tam olarak 2 kez yazı gelme olasılığı
+    kaçtır?
+  answer:
+    value: 0.375
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: probability
+    checkable: true
+    target_expr: binomial(4, 2) * (1/2)**4
+  images:
+    printed: images/text/m033_printed.png
+    handwritten: images/text/m033_hand.png
+- id: m034
+  subject: math
+  topic: olasılık
+  difficulty: hard
+  lang: tr
+  latex: İçinde 4 kırmızı ve 6 mavi top bulunan torbadan geri koymadan çekilen 2 topun
+    ikisinin de kırmızı olma olasılığı kaçtır?
+  plain_text: İçinde 4 kırmızı ve 6 mavi top bulunan torbadan geri koymadan çekilen
+    2 topun ikisinin de kırmızı olma olasılığı kaçtır?
+  answer:
+    value: 0.133333
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: probability
+    checkable: true
+    target_expr: (4/10) * (3/9)
+  images:
+    printed: images/text/m034_printed.png
+    handwritten: images/text/m034_hand.png
+- id: m035
+  subject: math
+  topic: geometri
+  difficulty: easy
+  lang: tr
+  latex: Dik kenar uzunlukları 6 cm ve 8 cm olan bir dik üçgenin hipotenüs uzunluğu
+    kaç cm'dir?
+  plain_text: Dik kenar uzunlukları 6 cm ve 8 cm olan bir dik üçgenin hipotenüs uzunluğu
+    kaç cm'dir?
+  answer:
+    value: 10.0
+    expr: null
+    unit: cm
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: sqrt(6**2 + 8**2)
+    expected_unit: cm
+  images:
+    printed: images/text/m035_printed.png
+    handwritten: images/text/m035_hand.png
+- id: m036
+  subject: math
+  topic: geometri
+  difficulty: medium
+  lang: tr
+  latex: Yarıçapı 5 cm olan bir dairenin alanı kaç cm²'dir?
+  plain_text: Yarıçapı 5 cm olan bir dairenin alanı kaç cm²'dir?
+  answer:
+    value: 78.539816
+    expr: null
+    unit: cm**2
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: pi * 5**2
+    expected_unit: cm**2
+  images:
+    printed: images/text/m036_printed.png
+    handwritten: images/text/m036_hand.png
+- id: m037
+  subject: math
+  topic: lineer cebir
+  difficulty: medium
+  lang: tr
+  latex: A = \begin{pmatrix} 3 & 2 \\ 1 & 4 \end{pmatrix} \text{ matrisinin determinantı
+    kaçtır?}
+  plain_text: A = [[3, 2], [1, 4]] matrisinin determinantı kaçtır?
+  answer:
+    value: 10.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 3*4 - 2*1
+  images:
+    printed: images/text/m037_printed.png
+    handwritten: images/text/m037_hand.png
+- id: m038
+  subject: math
+  topic: lineer cebir
+  difficulty: hard
+  lang: tr
+  latex: B = \begin{pmatrix} 2 & 1 & 0 \\ 1 & 3 & 1 \\ 0 & 2 & 4 \end{pmatrix} \text{
+    matrisinin determinantı kaçtır?}
+  plain_text: B = [[2,1,0],[1,3,1],[0,2,4]] matrisinin determinantı kaçtır?
+  answer:
+    value: 16.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 2*(3*4 - 1*2) - 1*(1*4 - 1*0)
+  images:
+    printed: images/text/m038_printed.png
+    handwritten: images/text/m038_hand.png
+- id: m039
+  subject: math
+  topic: logaritma
+  difficulty: medium
+  lang: tr
+  latex: \log_2(x - 1) = 4 \text{ denklemini çözünüz.}
+  plain_text: log2(x - 1) = 4 denklemini çözünüz.
+  answer:
+    value: 17.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - x - 1 = 2**4
+    variables:
+    - x
+  images:
+    printed: images/text/m039_printed.png
+    handwritten: images/text/m039_hand.png
+- id: m040
+  subject: math
+  topic: üstel denklem
+  difficulty: hard
+  lang: en
+  latex: 'Solve for x: $e^{2x} = 10$.'
+  plain_text: 'Solve for x: exp(2x) = 10.'
+  answer:
+    value: 1.151293
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - exp(2*x) = 10
+    variables:
+    - x
+  images:
+    printed: images/text/m040_printed.png
+    handwritten: images/text/m040_hand.png

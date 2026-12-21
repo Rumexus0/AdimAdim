@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: adimadim
+          POSTGRES_PASSWORD: adimadim_test_password
+          POSTGRES_DB: adimadim
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Run pytest (SQLite)
+        run: uv run pytest -q
+      - name: Verify PostgreSQL model compatibility
+        env:
+          DATABASE_URL: postgresql+psycopg://adimadim:adimadim_test_password@localhost:5432/adimadim
+        run: uv run python -c "from app.db.session import init_engine; from sqlalchemy import text; e=init_engine(); c=e.connect(); print(c.execute(text('SELECT 1')).scalar())"
+      - name: Validate golden datasets
+        run: uv run python -m evals.check_answers
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run test
+      - run: npm run build
+      - name: Verify no API secrets leaked into client bundle
+        run: |
+          if grep -rnE "AIza[0-9A-Za-z_-]{20,}|GEMINI_API_KEY" .next/static/ 2>/dev/null; then
+            echo "SECRET LEAKED IN CLIENT BUNDLE!"
+            exit 1
+          fi
+          echo "Client bundle secret scan clean."

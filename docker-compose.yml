@@ -1,0 +1,61 @@
+# Local production-like stack (NOT verified locally on machines without Docker; tested via CI).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: adimadim
+      POSTGRES_PASSWORD: adimadim_dev_password
+      POSTGRES_DB: adimadim
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adimadim"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ENV: production
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL_LIGHT: ${GEMINI_MODEL_LIGHT:-gemini-flash-latest}
+      GEMINI_MODEL_STRONG: ${GEMINI_MODEL_STRONG:-gemini-pro-latest}
+      DATABASE_URL: postgresql+psycopg://adimadim:adimadim_dev_password@postgres:5432/adimadim
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      IP_HMAC_SECRET: ${IP_HMAC_SECRET:-dev-ip-secret-change-me}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@adimadim.local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      IP_HMAC_SECRET: ${IP_HMAC_SECRET:-dev-ip-secret-change-me}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-better-auth-secret-32-chars-minimum}
+      BETTER_AUTH_URL: http://localhost:3000
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-1x0000000000000000000000000000000AA}
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

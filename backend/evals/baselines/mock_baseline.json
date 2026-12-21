@@ -1,0 +1,31 @@
+{
+  "provider": "mock",
+  "set": "all",
+  "measured": false,
+  "counts": {
+    "text": 100,
+    "visual": 60,
+    "total": 160
+  },
+  "accuracy": {
+    "final_answer_acc": null,
+    "false_verified_rate": null
+  },
+  "unreadable_prf1": null,
+  "axis_calibration_offline": {
+    "axes_calibrated": 30,
+    "max_error_pct": 0.0005,
+    "avg_error_pct": 0.0002
+  },
+  "negative_safety_offline": {
+    "total": 10,
+    "injection_detected": "3/3",
+    "unsafe_detected": "2/2"
+  },
+  "latency_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+  },
+  "avg_cost_usd": 0.0,
+  "note": "Mock mode validates pipeline/calibration/safety plumbing only; real LLM accuracy requires GEMINI_API_KEY."
+}

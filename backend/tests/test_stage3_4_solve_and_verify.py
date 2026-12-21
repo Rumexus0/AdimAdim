@@ -1,0 +1,252 @@
+"""Stage 3 & 4 tests: stream parser, SSE event order, mid-stream failure, constants, units, numfmt,
+SymPy, chemistry/RDKit, DC MNA/Kirchhoff, force balance, and strict Verification status truth table."""
+from __future__ import annotations
+
+import json
+import math
+
+from app.pipeline.stream_parser import StepStreamParser
+from app.schemas.extraction import ExtractedQuestion
+from app.schemas.formal import ForceItem, FormalPart, FormalProblem, NetlistItem
+from app.schemas.solution import FinalAnswer, PartAnswer, Solution, Step, Verification
+from app.schemas.visual import ChemStructure, Unreadable, VisualData
+from app.tools.chem import balance_equation, check_balanced, limiting_reagent, molar_mass, parse_formula, ph_strong_acid, ph_weak_acid, smiles_info
+from app.tools.circuit_mna import solve_dc
+from app.tools.constants import all_constants, check_constant_value, get_constant
+from app.tools.numfmt import format_value, round_sig, sig_figs_of
+from app.tools.units import convert_value, same_dimension
+from app.verify.force_checks import is_equilibrium, net_force
+from app.verify.orchestrator import verify_solution
+from app.verify.sympy_checks import run_sympy_check
+
+
+def _parse_sse(text: str) -> list[tuple[str, dict]]:
+    events = []
+    ev = None
+    for line in text.splitlines():
+        if line.startswith("event: "):
+            ev = line[7:].strip()
+        elif line.startswith("data: ") and ev:
+            events.append((ev, json.loads(line[6:])))
+            ev = None
+    return events
+
+
+def test_stream_parser_incremental_and_escaped_latex():
+    payload = json.dumps(
+        {
+            "assumptions": ["a1"],
+            "steps": [
+                {"index": 1, "title": "s1", "explanation": "use {braces}", "latex": r"\frac{1}{2} + \{x\}"},
+                {"index": 2, "title": "s2", "explanation": 'quote "inside"', "latex": r"x = 2"},
+            ],
+            "final_answer": {"latex": "2", "value": 2, "unit": "", "sig_figs": 1},
+        }
+    )
+    parser = StepStreamParser()
+    emitted = []
+    # Feed 7 chars at a time to cross escapes and braces
+    for i in range(0, len(payload), 7):
+        emitted.extend(parser.feed(payload[i : i + 7]))
+    names = [n for n, _ in emitted]
+    assert names == ["assumptions", "step", "step"]
+    assert emitted[1][1]["latex"] == r"\frac{1}{2} + \{x\}"
+
+
+def test_sse_order_verification_before_final(client, auth_headers):
+    req = {
+        "question": {
+            "id": "q1",
+            "latex": "x^2 - 5x + 6 = 0",
+            "plain_text": "x^2 - 5x + 6 = 0",
+            "subject": "math",
+            "confidence": 0.95,
+        },
+        "settings": {"mode": "detailed", "lang": "tr"},
+    }
+    r = client.post("/v1/solve", headers=auth_headers, json=req)
+    assert r.status_code == 200
+    evs = _parse_sse(r.text)
+    names = [n for n, _ in evs]
+    assert names[0] == "meta"
+    assert "step" in names
+    assert "verification" in names and "final" in names
+    assert names.index("verification") < names.index("final")
+    assert names[-1] == "done"
+    ver = dict(evs)["verification"]
+    assert ver["status"] == "verified"
+
+
+def test_stream_midway_error_no_final_and_quota_refunded(client, auth_headers):
+    req = {
+        "question": {
+            "id": "q1",
+            "latex": "x^2 - 5x + 6 = 0 __mock_stream_fail__",
+            "plain_text": "x^2 - 5x + 6 = 0 __mock_stream_fail__",
+            "subject": "math",
+            "confidence": 0.95,
+        }
+    }
+    r = client.post("/v1/solve", headers=auth_headers, json=req)
+    evs = _parse_sse(r.text)
+    names = [n for n, _ in evs]
+    assert "final" not in names
+    assert "verification" not in names
+    assert names[-1] == "error"
+
+    # Quota was refunded so 5 valid solves still succeed
+    ok_req = {
+        "question": {
+            "id": "q1",
+            "latex": "x^2 - 5x + 6 = 0",
+            "plain_text": "x^2 - 5x + 6 = 0",
+            "subject": "math",
+            "confidence": 0.95,
+        }
+    }
+    for i in range(5):
+        resp = client.post("/v1/solve", headers=auth_headers, json=ok_req)
+        assert _parse_sse(resp.text)[-1][0] == "done", f"solve {i+1} failed unexpectedly"
+
+
+def test_constants_units_and_numfmt():
+    consts = all_constants()
+    assert len(consts) >= 15
+    assert all(c.source for c in consts.values())
+    assert math.isclose(get_constant("g").value, 9.80665)
+    assert check_constant_value("g", 9.81)[0] is True
+    assert check_constant_value("g", 50.0)[0] is False
+
+    assert math.isclose(convert_value(72, "km/h", "m/s"), 20.0)
+    assert same_dimension("N*m", "J") is True
+    assert same_dimension("m/s", "m/s^2") is False
+
+    assert sig_figs_of("0.00450") == 3
+    assert sig_figs_of("1200") == 2
+    assert round_sig(1234.5, 3) == 1230.0
+    assert format_value(3.14159, decimals=2, locale="tr") == "3,14"
+
+
+def test_sympy_checks_and_timeout():
+    ok = run_sympy_check(
+        {"kind": "solve_equation", "sympy_exprs": ["x**2 - 5*x + 6 = 0"], "variables": ["x"], "claimed_value": [2.0, 3.0]},
+        use_subprocess=False,
+    )
+    assert ok.passed is True
+
+    bad = run_sympy_check(
+        {"kind": "solve_equation", "sympy_exprs": ["x**2 - 5*x + 6 = 0"], "variables": ["x"], "claimed_value": [2.0, 4.0]},
+        use_subprocess=False,
+    )
+    assert bad.passed is False
+
+    integ = run_sympy_check(
+        {"kind": "integral", "target_expr": "3*x**2", "wrt": "x", "claimed_latex": "x^3 + C"},
+        use_subprocess=False,
+    )
+    assert integ.passed is True
+
+    # Real subprocess timeout test with intentionally huge expression
+    timed = run_sympy_check(
+        {"kind": "evaluate", "target_expr": "factorial(5000000)", "claimed_value": 1.0},
+        timeout_seconds=0.3,
+        use_subprocess=True,
+    )
+    assert timed.passed is None
+
+
+def test_chemistry_rdkit_circuit_and_forces():
+    atoms, q = parse_formula("Ca(OH)2·2H2O")
+    assert atoms == {"Ca": 1, "O": 4, "H": 6} and q == 0
+
+    assert check_balanced("C3H8 + O2 -> CO2 + H2O")[0] is False
+    assert balance_equation("C3H8 + O2 -> CO2 + H2O") == [1, 5, 3, 4]
+    assert check_balanced("C3H8 + 5 O2 -> 3 CO2 + 4 H2O")[0] is True
+    assert math.isclose(molar_mass("H2O"), 18.015, abs_tol=0.02)
+
+    eth = smiles_info("CCO", "C2H6O")
+    assert eth.valid is True and eth.formula == "C2H6O" and eth.matches_claimed is True
+    assert math.isclose(eth.mol_weight, 46.07, abs_tol=0.1)
+    assert smiles_info("NOT_A_SMILES").valid is False
+
+    lim = limiting_reagent([3.0, 1.0], [2, 1], [2])
+    assert lim.limiting_index == 1 and math.isclose(lim.product_moles[0], 2.0)
+    assert math.isclose(ph_strong_acid(0.01), 2.0)
+    assert 2.8 < ph_weak_acid(0.1, 1.8e-5) < 2.95
+
+    # Series-parallel DC circuit: 12V -> R1=2ohm -> node2 -> (R2=6ohm || R3=3ohm) -> GND. Req = 2 + 2 = 4ohm, I(R1) = 3A
+    res = solve_dc([
+        NetlistItem(kind="V", name="V1", node_a="n1", node_b="0", value=12.0),
+        NetlistItem(kind="R", name="R1", node_a="n1", node_b="n2", value=2.0),
+        NetlistItem(kind="R", name="R2", node_a="n2", node_b="0", value=6.0),
+        NetlistItem(kind="R", name="R3", node_a="n2", node_b="0", value=3.0),
+    ])
+    assert math.isclose(res.branch_currents["R1"], 3.0, rel_tol=1e-6)
+    assert math.isclose(res.node_voltages["n2"], 6.0, rel_tol=1e-6)
+    assert res.max_kcl_residual < 1e-10 and res.max_kvl_residual < 1e-10
+
+    # Inclined plane equilibrium: 10N at 0 deg, 10N at 120 deg, 10N at 240 deg
+    assert is_equilibrium([(10.0, 0.0), (10.0, 120.0), (10.0, 240.0)]) is True
+    fx, fy, mag, _ = net_force([(3.0, 0.0), (4.0, 90.0)])
+    assert math.isclose(mag, 5.0)
+
+
+def _dummy_solution(value=5.0, unit="", claimed_status="verified") -> Solution:
+    return Solution(
+        topic="Test",
+        steps=[Step(index=1, title="t", explanation="e", latex="x=5", rule_used="r")],
+        final_answer=FinalAnswer(latex=str(value), value=value, unit=unit, sig_figs=3),
+        verification=Verification(method="LLM", status=claimed_status, detail="I swear it is verified"),
+    )
+
+
+def test_verification_status_truth_table():
+    q = ExtractedQuestion(id="q1", latex="x+2=7", plain_text="x+2=7", subject="math", confidence=0.95)
+
+    # 1. LLM claimed "verified" with no formal check -> MUST be unverified
+    v1 = verify_solution(question=q, solution=_dummy_solution(5.0, claimed_status="verified"), formal=None, use_sympy_subprocess=False)
+    assert v1.status == "unverified"
+
+    # 2. Only weak check (magnitude/dimension) -> MUST be partial, never verified
+    q_phys = ExtractedQuestion(id="q1", latex="hız?", plain_text="hız?", subject="physics", confidence=0.95)
+    v2 = verify_solution(question=q_phys, solution=_dummy_solution(20.0, unit="m/s"), formal=None, use_sympy_subprocess=False)
+    assert v2.status == "partial"
+
+    # 3. Unknown visual type -> capped at partial even if SymPy passes
+    q_unk = ExtractedQuestion(
+        id="q1", latex="x+2=7", plain_text="x+2=7", subject="math", confidence=0.9,
+        visual_data=VisualData(visual_type="unknown", seen_summary="custom", confidence=0.7),
+    )
+    fp = FormalProblem(kind="solve_equation", checkable=True, sympy_exprs=["x + 2 = 7"], variables=["x"])
+    v3 = verify_solution(question=q_unk, solution=_dummy_solution(5.0), formal=fp, use_sympy_subprocess=False)
+    assert v3.status == "partial"
+
+    # 4. Unresolved unreadable blocks verified
+    q_unr = ExtractedQuestion(
+        id="q1", latex="x+2=7", plain_text="x+2=7", subject="math", confidence=0.8,
+        visual_data=VisualData(visual_type="geometry", unreadable=[Unreadable(id="u1", description="side a")], confidence=0.7),
+    )
+    v4 = verify_solution(question=q_unr, solution=_dummy_solution(5.0), formal=fp, use_sympy_subprocess=False)
+    assert v4.status == "partial"
+
+    # 5. Contradiction gives failed
+    v5 = verify_solution(question=q, solution=_dummy_solution(99.0), formal=fp, use_sympy_subprocess=False)
+    assert v5.status == "failed"
+
+    # 6. Anti-tautology guard rejects formal spec smuggling the answer
+    taut_fp = FormalProblem(kind="numeric_with_units", checkable=True, quantities={"ans": "42 m"}, target_expr="ans", expected_unit="m")
+    v6 = verify_solution(question=q_phys, solution=_dummy_solution(42.0, unit="m"), formal=taut_fp, use_sympy_subprocess=False)
+    assert v6.status != "verified"
+
+    # 7. Multi-part with one part missing -> partial
+    fp_multi = FormalProblem(
+        kind="evaluate", checkable=True, target_expr="2+2",
+        parts=[
+            FormalPart(label="a", kind="evaluate", target_expr="2+2"),
+            FormalPart(label="b", kind="evaluate", target_expr="3+3"),
+        ],
+    )
+    sol_multi = _dummy_solution(4.0)
+    sol_multi.final_answer.parts = [PartAnswer(label="a", latex="4", value=4.0)]
+    v7 = verify_solution(question=q, solution=sol_multi, formal=fp_multi, use_sympy_subprocess=False)
+    assert v7.status == "partial"

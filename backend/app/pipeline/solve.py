@@ -1,0 +1,408 @@
+"""Solve pipeline with SSE streaming, parallel independent formalization, Python verification,
+single repair pass on contradiction, caching, quotas, and privacy TTL."""
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import shutil
+import time
+import uuid
+
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.db.models import RequestLog, SolutionRecord, Upload
+from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError, Part, Usage
+from app.llm.cost import check_budget_available, record_spend
+from app.llm.prompts import load_prompt
+from app.llm.router import pick_model
+from app.llm.structured import call_validated, parse_and_validate
+from app.logging import get_logger
+from app.pipeline.cache import cache_get, cache_set, make_cache_key
+from app.pipeline.limits import check_and_consume, refund_quota
+from app.pipeline.safety import get_refusal_message, is_harmful_chemistry_text, sanitize_svg
+from app.pipeline.stream_parser import StepStreamParser
+from app.schemas.events import ERRORS, sse
+from app.schemas.formal import FormalProblem
+from app.schemas.solution import Solution, SolveRequest, Step
+from app.tools.constants import format_table_for_prompt
+from app.verify.orchestrator import verify_solution
+
+log = get_logger(__name__)
+
+
+def _build_solve_system(mode: str, lang: str, repair_feedback: str, s: Settings) -> tuple[str, str]:
+    prompt = load_prompt("solve", prompts_dir=s.prompts_dir)
+    text = prompt.text.format(
+        lang=lang,
+        mode=mode,
+        constants_table=format_table_for_prompt(),
+        repair_feedback=repair_feedback,
+    )
+    return text, f"{prompt.version}:{prompt.sha}"
+
+
+def _question_user_part(req: SolveRequest) -> Part:
+    payload = {
+        "question": req.question.model_dump(mode="json"),
+        "variable_solve": req.settings.variable_solve,
+        "decimals": req.settings.decimals,
+    }
+    return Part(
+        kind="text",
+        text=f"<question_data>\n{json.dumps(payload, ensure_ascii=False)}\n</question_data>",
+    )
+
+
+async def _formalize_independent(
+    provider: LLMProvider,
+    req: SolveRequest,
+    s: Settings,
+) -> tuple[FormalProblem | None, Usage]:
+    prompt = load_prompt("formalize", prompts_dir=s.prompts_dir)
+    model = pick_model("formalize", settings=s)
+    # Formalize receives ONLY the question + visual_data, NEVER any solution text.
+    q_only = {
+        "latex": req.question.latex,
+        "plain_text": req.question.plain_text,
+        "subject": req.question.subject,
+        "topic": req.question.topic,
+        "parts": [p.model_dump(mode="json") for p in req.question.parts],
+        "visual_data": req.question.visual_data.model_dump(mode="json") if req.question.visual_data else None,
+    }
+    try:
+        fp, usage = await call_validated(
+            provider,
+            model=model,
+            system=prompt.text,
+            parts=[Part(kind="text", text=json.dumps(q_only, ensure_ascii=False))],
+            schema=FormalProblem,
+            max_retries=1,
+        )
+        return fp, usage
+    except Exception:
+        return None, Usage(model=model)
+
+
+def _persist_solution(
+    db: Session,
+    *,
+    solution_id: str,
+    req: SolveRequest,
+    solution: Solution,
+    user_id: str | None,
+    client_key: str,
+    prompt_version: str,
+    model_used: str,
+    latency_ms: int,
+    cost_usd: float,
+    s: Settings,
+) -> None:
+    save = bool(req.settings.save_history and user_id)
+    now = datetime.now(timezone.utc)
+    expires = None if save else now + timedelta(seconds=s.upload_ttl_seconds)
+
+    if save and req.upload_id:
+        up = db.get(Upload, req.upload_id)
+        if up is not None and (up.user_id is None or up.user_id == user_id):
+            saved_dir = s.data_dir / "saved_uploads"
+            saved_dir.mkdir(parents=True, exist_ok=True)
+            src = Path(up.file_path)
+            dst = saved_dir / f"{up.id}.png"
+            if src.exists() and src != dst:
+                shutil.move(str(src), str(dst))
+                up.file_path = str(dst)
+            up.saved = True
+            up.user_id = user_id
+
+    vd = req.question.visual_data
+    has_unreadable = bool(vd and vd.unreadable)
+    rec = SolutionRecord(
+        id=solution_id,
+        user_id=user_id,
+        client_key=client_key,
+        upload_id=req.upload_id,
+        saved=save,
+        subject=req.question.subject,
+        topic=solution.topic or req.question.topic,
+        difficulty=solution.difficulty,
+        mode=req.settings.mode,
+        lang=req.settings.lang,
+        verification_status=solution.verification.status,
+        has_unreadable=has_unreadable,
+        question_json=req.question.model_dump(mode="json"),
+        solution_json=solution.model_dump(mode="json"),
+        prompt_version=prompt_version,
+        model_used=model_used,
+        latency_ms=latency_ms,
+        cost_usd=cost_usd,
+        expires_at=expires,
+    )
+    db.add(rec)
+    db.add(
+        RequestLog(
+            endpoint="/v1/solve",
+            status_code=200,
+            ok=True,
+            latency_ms=latency_ms,
+            model=model_used,
+            cost_usd=cost_usd,
+        )
+    )
+    db.commit()
+
+
+async def solve_stream(
+    *,
+    db: Session,
+    provider: LLMProvider,
+    req: SolveRequest,
+    user_id: str | None,
+    client_key: str,
+    settings: Settings | None = None,
+    use_sympy_subprocess: bool = True,
+) -> AsyncIterator[str]:
+    """Stream SSE events: meta -> assumptions -> step* -> verification -> final -> done | error.
+    `final` is NEVER emitted before verification completes."""
+    s = settings or get_settings()
+    t0 = time.perf_counter()
+    solution_id = str(uuid.uuid4())
+    lang = req.settings.lang
+
+    # 1. Scope & safety checks before consuming quota
+    if req.question.subject == "other":
+        msg = get_refusal_message("out_of_scope", lang)
+        yield sse("error", {"code": "out_of_scope", "message_tr": get_refusal_message("out_of_scope", "tr"), "message_en": get_refusal_message("out_of_scope", "en"), "detail": msg, "retryable": False})
+        return
+    if is_harmful_chemistry_text(req.question.plain_text) or is_harmful_chemistry_text(req.question.latex):
+        yield sse("error", {"code": "unsafe", "message_tr": get_refusal_message("unsafe", "tr"), "message_en": get_refusal_message("unsafe", "en"), "retryable": False})
+        return
+    if req.question.visual_data and req.question.visual_data.visual_type == "unknown" and not req.summary_confirmed:
+        yield sse("error", ERRORS["needs_confirmation"])
+        return
+
+    # 2. Daily budget & rate-limit check
+    if not check_budget_available(db, settings=s):
+        yield sse("error", ERRORS["budget_exceeded"])
+        return
+    lim = check_and_consume(db, user_id=user_id, client_key=client_key, settings=s)
+    if not lim.allowed:
+        yield sse("error", ERRORS["rate_limited"])
+        return
+
+    system_text, prompt_ver = _build_solve_system(req.settings.mode, lang, "", s)
+    vtype = req.question.visual_data.visual_type if req.question.visual_data else None
+    model = pick_model("solve", difficulty=req.question.difficulty, visual_type=vtype, settings=s)
+
+    # 3. Content cache check (never stores user metadata)
+    cache_key = make_cache_key(
+        "solve",
+        {
+            "image_sha": req.image_sha256,
+            "question": req.question.model_dump(mode="json"),
+            "mode": req.settings.mode,
+            "lang": lang,
+            "variable_solve": req.settings.variable_solve,
+            "prompt": prompt_ver,
+            "provider": provider.name,
+        },
+    )
+    cached = cache_get(db, cache_key)
+    if cached is not None:
+        sol = Solution.model_validate(cached)
+        yield sse("meta", {"solution_id": solution_id, "model": model, "mode": req.settings.mode, "cached": True, "quota_remaining": lim.remaining})
+        if sol.assumptions:
+            yield sse("assumptions", sol.assumptions)
+        for st in sol.steps:
+            yield sse("step", st)
+        yield sse("verification", sol.verification)
+        yield sse(
+            "final",
+            {
+                "solution_id": solution_id,
+                "final_answer": sol.final_answer.model_dump(mode="json"),
+                "common_mistakes": sol.common_mistakes,
+                "similar_problem": sol.similar_problem,
+                "alternative": sol.alternative.model_dump(mode="json") if sol.alternative else None,
+                "constants_used": [c.model_dump(mode="json") for c in sol.constants_used],
+                "variable_cases": [vc.model_dump(mode="json") for vc in sol.variable_cases],
+                "fbd_svg": sol.fbd_svg,
+                "topic": sol.topic,
+                "difficulty": sol.difficulty,
+            },
+        )
+        _persist_solution(
+            db, solution_id=solution_id, req=req, solution=sol, user_id=user_id, client_key=client_key,
+            prompt_version=prompt_ver, model_used=model, latency_ms=int((time.perf_counter() - t0) * 1000), cost_usd=0.0, s=s,
+        )
+        yield sse("done", {"solution_id": solution_id})
+        return
+
+    yield sse("meta", {"solution_id": solution_id, "model": model, "mode": req.settings.mode, "cached": False, "quota_remaining": lim.remaining})
+
+    # 4. Launch independent formalization concurrently with streamed solution
+    formal_task = asyncio.create_task(_formalize_independent(provider, req, s))
+    user_part = _question_user_part(req)
+    total_usage = Usage(model=model)
+    solution: Solution | None = None
+
+    try:
+        # Attempt 1: streamed
+        parser = StepStreamParser()
+        stream_usage = Usage(model=model)
+        emitted_any_step = False
+        async for chunk in provider.stream_json(
+            model=model,
+            system=system_text,
+            parts=[user_part],
+            schema=Solution,
+            usage_out=stream_usage,
+        ):
+            for ev_name, ev_val in parser.feed(chunk):
+                if ev_name == "assumptions":
+                    yield sse("assumptions", ev_val)
+                elif ev_name == "step":
+                    try:
+                        step = Step.model_validate(ev_val)
+                        emitted_any_step = True
+                        yield sse("step", step)
+                    except Exception:
+                        pass
+
+        total_usage.input_tokens += stream_usage.input_tokens
+        total_usage.output_tokens += stream_usage.output_tokens
+        total_usage.cost_usd = round(total_usage.cost_usd + stream_usage.cost_usd, 6)
+
+        try:
+            solution = parse_and_validate(parser.full_text, Solution)
+        except Exception:
+            # Retry up to 2 times via non-stream validated call
+            if emitted_any_step:
+                yield sse("reset", {"reason": "schema_retry"})
+            solution, retry_usage = await call_validated(
+                provider,
+                model=model,
+                system=system_text,
+                parts=[user_part],
+                schema=Solution,
+                max_retries=1,
+            )
+            total_usage.input_tokens += retry_usage.input_tokens
+            total_usage.output_tokens += retry_usage.output_tokens
+            total_usage.cost_usd = round(total_usage.cost_usd + retry_usage.cost_usd, 6)
+            if solution.assumptions:
+                yield sse("assumptions", solution.assumptions)
+            for st in solution.steps:
+                yield sse("step", st)
+
+        formal, formal_usage = await formal_task
+        total_usage.input_tokens += formal_usage.input_tokens
+        total_usage.output_tokens += formal_usage.output_tokens
+        total_usage.cost_usd = round(total_usage.cost_usd + formal_usage.cost_usd, 6)
+
+        # 5. Independent Python verification (ALWAYS overwrites LLM verification)
+        solution.fbd_svg = sanitize_svg(solution.fbd_svg)
+        ver = await asyncio.to_thread(
+            verify_solution,
+            question=req.question,
+            solution=solution,
+            formal=formal,
+            sympy_timeout=s.sympy_timeout_seconds,
+            use_sympy_subprocess=use_sympy_subprocess,
+        )
+
+        # 6. Single repair attempt if authoritative verification contradicts the answer
+        if ver.status == "failed":
+            repair_note = f"\nVERIFICATION FEEDBACK (fix the error and recompute carefully): {ver.detail}\n"
+            repair_sys, _ = _build_solve_system(req.settings.mode, lang, repair_note, s)
+            try:
+                repaired, rep_usage = await call_validated(
+                    provider,
+                    model=model,
+                    system=repair_sys,
+                    parts=[user_part],
+                    schema=Solution,
+                    max_retries=1,
+                )
+                total_usage.input_tokens += rep_usage.input_tokens
+                total_usage.output_tokens += rep_usage.output_tokens
+                total_usage.cost_usd = round(total_usage.cost_usd + rep_usage.cost_usd, 6)
+                repaired.fbd_svg = sanitize_svg(repaired.fbd_svg)
+                ver2 = await asyncio.to_thread(
+                    verify_solution,
+                    question=req.question,
+                    solution=repaired,
+                    formal=formal,
+                    sympy_timeout=s.sympy_timeout_seconds,
+                    use_sympy_subprocess=use_sympy_subprocess,
+                )
+                if ver2.status != "failed":
+                    solution = repaired
+                    ver = ver2
+                    yield sse("reset", {"reason": "verification_repair"})
+                    if solution.assumptions:
+                        yield sse("assumptions", solution.assumptions)
+                    for st in solution.steps:
+                        yield sse("step", st)
+            except Exception:
+                pass
+
+        solution.verification = ver
+
+        # Emit verification BEFORE final answer (strict spec rule 4)
+        yield sse("verification", solution.verification)
+        yield sse(
+            "final",
+            {
+                "solution_id": solution_id,
+                "final_answer": solution.final_answer.model_dump(mode="json"),
+                "common_mistakes": solution.common_mistakes,
+                "similar_problem": solution.similar_problem,
+                "alternative": solution.alternative.model_dump(mode="json") if solution.alternative else None,
+                "constants_used": [c.model_dump(mode="json") for c in solution.constants_used],
+                "variable_cases": [vc.model_dump(mode="json") for vc in solution.variable_cases],
+                "fbd_svg": solution.fbd_svg,
+                "topic": solution.topic,
+                "difficulty": solution.difficulty,
+            },
+        )
+
+        latency_ms = int((time.perf_counter() - t0) * 1000)
+        if total_usage.cost_usd > 0 or total_usage.input_tokens > 0:
+            record_spend(
+                db,
+                cost_usd=total_usage.cost_usd,
+                input_tokens=total_usage.input_tokens,
+                output_tokens=total_usage.output_tokens,
+                settings=s,
+            )
+
+        _persist_solution(
+            db, solution_id=solution_id, req=req, solution=solution, user_id=user_id, client_key=client_key,
+            prompt_version=prompt_ver, model_used=model, latency_ms=latency_ms, cost_usd=total_usage.cost_usd, s=s,
+        )
+        cache_set(db, cache_key, "solve", solution.model_dump(mode="json"), prompt_ver)
+        yield sse("done", {"solution_id": solution_id})
+
+    except LLMOutputError:
+        formal_task.cancel()
+        refund_quota(db, subject_key=lim.subject_key)
+        db.add(RequestLog(endpoint="/v1/solve", status_code=502, ok=False, error_code="llm_output_invalid", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
+        db.commit()
+        yield sse("error", ERRORS["llm_output_invalid"])
+    except LLMUnavailableError:
+        formal_task.cancel()
+        refund_quota(db, subject_key=lim.subject_key)
+        db.add(RequestLog(endpoint="/v1/solve", status_code=503, ok=False, error_code="llm_unavailable", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
+        db.commit()
+        yield sse("error", ERRORS["llm_unavailable"])
+    except Exception:
+        formal_task.cancel()
+        refund_quota(db, subject_key=lim.subject_key)
+        log.exception("Unexpected error in solve_stream")
+        db.add(RequestLog(endpoint="/v1/solve", status_code=500, ok=False, error_code="internal", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
+        db.commit()
+        yield sse("error", ERRORS["internal"])

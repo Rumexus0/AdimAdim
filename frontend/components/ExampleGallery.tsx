@@ -1,0 +1,112 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import type { ExtractedQuestion } from "@/lib/schemas";
+
+const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; title: string; latex: string; plain: string; visual_data?: ExtractedQuestion["visual_data"] }> = [
+  {
+    key: "quad",
+    subject: "math",
+    title: "Matematik · Denklem",
+    latex: "x^2 - 5x + 6 = 0 \\text{ denkleminin köklerini bulunuz.}",
+    plain: "x^2 - 5x + 6 = 0 denkleminin köklerini bulunuz.",
+  },
+  {
+    key: "kinematics",
+    subject: "physics",
+    title: "Fizik · Kinematik",
+    latex: "72\\ \\text{km/h} \\text{ sabit hızla giden bir araç } 5\\ \\text{saniyede kaç metre yol alır?}",
+    plain: "72 km/h sabit hızla giden bir araç 5 saniyede kaç metre yol alır?",
+  },
+  {
+    key: "balance",
+    subject: "chemistry",
+    title: "Kimya · Denkleştirme",
+    latex: "\\text{C}_3\\text{H}_8 + \\text{O}_2 \\rightarrow \\text{CO}_2 + \\text{H}_2\\text{O} \\text{ tepkimesini denkleştiriniz.}",
+    plain: "C3H8 + O2 -> CO2 + H2O tepkimesini denkleştiriniz.",
+  },
+  {
+    key: "circuit",
+    subject: "physics",
+    title: "Fizik · DC Devre",
+    latex: "12\\ \\text{V} \\text{ kaynak, seri bağlı } R_1=4\\ \\Omega \\text{ ve } R_2=2\\ \\Omega \\text{ devresinde akımı bulunuz.}",
+    plain: "12 V kaynak, seri bağlı R1=4 ohm ve R2=2 ohm devresinde akımı bulunuz.",
+    visual_data: {
+      visual_type: "circuit",
+      seen_summary: "12 V kaynak ile seri bağlı 4 Ω ve 2 Ω dirençler.",
+      axes: [], points_and_curves: [], vectors: [], geometry: [],
+      circuit: [
+        { id: "V1", kind: "voltage_source", label: "V1", value: 12, unit: "V", node_a: "n1", node_b: "0", confidence: 0.96 },
+        { id: "R1", kind: "resistor", label: "R1", value: 4, unit: "ohm", node_a: "n1", node_b: "n2", confidence: 0.95 },
+        { id: "R2", kind: "resistor", label: "R2", value: 2, unit: "ohm", node_a: "n2", node_b: "0", confidence: 0.95 },
+      ],
+      chemistry_structures: [], tables: [], unreadable: [], conflicts: [], confidence: 0.95,
+    },
+  },
+  {
+    key: "conceptual",
+    subject: "physics",
+    title: "Fizik · Kavramsal (Doğrulanamadı)",
+    latex: "\\text{Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız.}",
+    plain: "Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız. kavramsal",
+  },
+  {
+    key: "offtopic",
+    subject: "math",
+    title: "Görsel · Tanımsız Şekil",
+    latex: "x^2 - 5x + 6 = 0",
+    plain: "x^2 - 5x + 6 = 0",
+    visual_data: {
+      visual_type: "unknown",
+      seen_summary: "Üzerinde harfler ve yön okları bulunan özel bir diyagram görüyorum.",
+      axes: [], points_and_curves: [], vectors: [], geometry: [], circuit: [],
+      chemistry_structures: [], tables: [], unreadable: [], conflicts: [], confidence: 0.62,
+    },
+  },
+];
+
+export function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => void }) {
+  const t = useTranslations("examples");
+  return (
+    <section className="space-y-3" aria-label={t("title")}>
+      <div>
+        <h2 className="text-base font-bold">{t("title")}</h2>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          {t("subtitle")}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {EXAMPLES.map((ex) => (
+          <button
+            key={ex.key}
+            type="button"
+            data-testid={`example-${ex.key}`}
+            onClick={() =>
+              onPick({
+                id: `ex-${ex.key}`,
+                latex: ex.latex,
+                plain_text: ex.plain,
+                subject: ex.subject,
+                topic: ex.title,
+                difficulty: "easy",
+                confidence: ex.visual_data?.visual_type === "unknown" ? 0.62 : 0.96,
+                warnings: [],
+                parts: [],
+                choices: [],
+                visual_data: ex.visual_data ?? null,
+              })
+            }
+            className="card p-3.5 text-left hover:border-blue-500 transition-colors space-y-1.5"
+          >
+            <div className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+              {ex.title}
+            </div>
+            <div className="text-sm line-clamp-2" style={{ color: "var(--text)" }}>
+              {ex.plain}
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

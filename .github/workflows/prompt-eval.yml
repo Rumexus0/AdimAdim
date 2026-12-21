@@ -1,0 +1,32 @@
+name: Prompt Evaluation
+
+on:
+  push:
+    paths:
+      - "prompts/**"
+  pull_request:
+    paths:
+      - "prompts/**"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Run golden eval (gemini if secret set, else mock)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          PROVIDER=mock
+          if [ -n "$GEMINI_API_KEY" ]; then PROVIDER=gemini; fi
+          uv run python -m evals.run_eval --set all --provider "$PROVIDER" --out evals/reports/ci_eval.json
+      - name: Compare against baseline
+        run: |
+          if [ -f evals/reports/mock_baseline.json ]; then
+            uv run python -m evals.compare evals/reports/mock_baseline.json evals/reports/ci_eval.json
+          fi

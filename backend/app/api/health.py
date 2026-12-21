@@ -1,0 +1,21 @@
+"""Health and readiness endpoints."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.db.session import get_db
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/health")
+def health(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)) -> dict:
+    db.execute(text("SELECT 1"))
+    return {
+        "status": "ok",
+        "provider": settings.llm_provider,
+        "env": settings.env,
+    }

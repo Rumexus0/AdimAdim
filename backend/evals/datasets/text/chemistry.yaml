@@ -1,0 +1,707 @@
+- id: c001
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: easy
+  lang: tr
+  latex: C3H8 + O2 -> CO2 + H2O tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  plain_text: C3H8 + O2 -> CO2 + H2O tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  answer:
+    value:
+    - 1.0
+    - 5.0
+    - 3.0
+    - 4.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: C3H8 + O2 -> CO2 + H2O
+  images:
+    printed: images/text/c001_printed.png
+    handwritten: images/text/c001_hand.png
+- id: c002
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: easy
+  lang: tr
+  latex: Fe + O2 -> Fe2O3 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  plain_text: Fe + O2 -> Fe2O3 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  answer:
+    value:
+    - 4.0
+    - 3.0
+    - 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: Fe + O2 -> Fe2O3
+  images:
+    printed: images/text/c002_printed.png
+    handwritten: images/text/c002_hand.png
+- id: c003
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: medium
+  lang: tr
+  latex: Al + HCl -> AlCl3 + H2 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  plain_text: Al + HCl -> AlCl3 + H2 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  answer:
+    value:
+    - 2.0
+    - 6.0
+    - 2.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: Al + HCl -> AlCl3 + H2
+  images:
+    printed: images/text/c003_printed.png
+    handwritten: images/text/c003_hand.png
+- id: c004
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: hard
+  lang: tr
+  latex: NH3 + O2 -> NO + H2O tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  plain_text: NH3 + O2 -> NO + H2O tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  answer:
+    value:
+    - 4.0
+    - 5.0
+    - 4.0
+    - 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: NH3 + O2 -> NO + H2O
+  images:
+    printed: images/text/c004_printed.png
+    handwritten: images/text/c004_hand.png
+- id: c005
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: medium
+  lang: en
+  latex: 'Balance the equation: C2H6 + O2 -> CO2 + H2O'
+  plain_text: 'Balance the equation: C2H6 + O2 -> CO2 + H2O'
+  answer:
+    value:
+    - 2.0
+    - 7.0
+    - 4.0
+    - 6.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: C2H6 + O2 -> CO2 + H2O
+  images:
+    printed: images/text/c005_printed.png
+    handwritten: images/text/c005_hand.png
+- id: c006
+  subject: chemistry
+  topic: tepkime denkleştirme
+  difficulty: easy
+  lang: tr
+  latex: KClO3 -> KCl + O2 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  plain_text: KClO3 -> KCl + O2 tepkimesini en küçük tam sayı katsayılarla denkleştiriniz.
+  answer:
+    value:
+    - 2.0
+    - 2.0
+    - 3.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: chem_balance
+    checkable: true
+    chem_equation: KClO3 -> KCl + O2
+  images:
+    printed: images/text/c006_printed.png
+    handwritten: images/text/c006_hand.png
+- id: c007
+  subject: chemistry
+  topic: mol kütlesi
+  difficulty: easy
+  lang: tr
+  latex: H2O bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  plain_text: H2O bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  answer:
+    value: 18.015
+    expr: null
+    unit: g/mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: '18.015'
+    expected_unit: g/mol
+  images:
+    printed: images/text/c007_printed.png
+    handwritten: images/text/c007_hand.png
+- id: c008
+  subject: chemistry
+  topic: mol kütlesi
+  difficulty: easy
+  lang: tr
+  latex: H2SO4 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  plain_text: H2SO4 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  answer:
+    value: 98.079
+    expr: null
+    unit: g/mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: '98.079'
+    expected_unit: g/mol
+  images:
+    printed: images/text/c008_printed.png
+    handwritten: images/text/c008_hand.png
+- id: c009
+  subject: chemistry
+  topic: mol kütlesi
+  difficulty: medium
+  lang: tr
+  latex: CaCO3 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  plain_text: CaCO3 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  answer:
+    value: 100.086
+    expr: null
+    unit: g/mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: '100.086'
+    expected_unit: g/mol
+  images:
+    printed: images/text/c009_printed.png
+    handwritten: images/text/c009_hand.png
+- id: c010
+  subject: chemistry
+  topic: mol kütlesi
+  difficulty: medium
+  lang: tr
+  latex: C6H12O6 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  plain_text: C6H12O6 bileşiğinin mol kütlesini (g/mol) hesaplayınız.
+  answer:
+    value: 180.156
+    expr: null
+    unit: g/mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: '180.156'
+    expected_unit: g/mol
+  images:
+    printed: images/text/c010_printed.png
+    handwritten: images/text/c010_hand.png
+- id: c011
+  subject: chemistry
+  topic: mol hesabı
+  difficulty: easy
+  lang: tr
+  latex: 36 g H2O (M ≈ 18.015 g/mol) kaç moldür?
+  plain_text: 36 g H2O kaç moldür?
+  answer:
+    value: 1.9983
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 36 g
+      M: 18.015 g/mol
+    target_expr: m/M
+    expected_unit: mol
+  images:
+    printed: images/text/c011_printed.png
+    handwritten: images/text/c011_hand.png
+- id: c012
+  subject: chemistry
+  topic: mol hesabı
+  difficulty: easy
+  lang: tr
+  latex: 2 mol CO2 gazı kaç gramdır? (M ≈ 44.01 g/mol)
+  plain_text: 2 mol CO2 gazı kaç gramdır?
+  answer:
+    value: 88.018
+    expr: null
+    unit: g
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      n: 2 mol
+      M: 44.009 g/mol
+    target_expr: n*M
+    expected_unit: g
+  images:
+    printed: images/text/c012_printed.png
+    handwritten: images/text/c012_hand.png
+- id: c013
+  subject: chemistry
+  topic: mol hesabı
+  difficulty: medium
+  lang: tr
+  latex: 0.5 mol NaCl (M ≈ 58.44 g/mol) kaç gramdır?
+  plain_text: 0.5 mol NaCl kaç gramdır?
+  answer:
+    value: 29.221
+    expr: null
+    unit: g
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      n: 0.5 mol
+      M: 58.443 g/mol
+    target_expr: n*M
+    expected_unit: g
+  images:
+    printed: images/text/c013_printed.png
+    handwritten: images/text/c013_hand.png
+- id: c014
+  subject: chemistry
+  topic: mol hesabı
+  difficulty: medium
+  lang: tr
+  latex: 0.25 mol madde kaç tane tanecik içerir? (N_A = 6.02214076e23)
+  plain_text: 0.25 mol madde kaç tanecik içerir?
+  answer:
+    value: 1.50553519e+23
+    expr: null
+    unit: '1'
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      n: 0.25 mol
+      NA: 6.02214076e+23 1/mol
+    target_expr: n*NA
+    expected_unit: ''
+  images:
+    printed: images/text/c014_printed.png
+    handwritten: images/text/c014_hand.png
+- id: c015
+  subject: chemistry
+  topic: sınırlayıcı reaktif
+  difficulty: medium
+  lang: tr
+  latex: 2 H2 + O2 -> 2 H2O tepkimesinde 4 mol H2 ve 1.5 mol O2'den en fazla kaç mol
+    H2O oluşur?
+  plain_text: 2 H2 + O2 -> 2 H2O tepkimesinde 4 mol H2 ve 1.5 mol O2'den kaç mol H2O
+    oluşur?
+  answer:
+    value: 3.0
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: stoichiometry
+    checkable: true
+    chem_equation: 2 H2 + O2 -> 2 H2O
+    quantities:
+      n_O2: 1.5 mol
+    target_expr: 2 * n_O2
+    expected_unit: mol
+  images:
+    printed: images/text/c015_printed.png
+    handwritten: images/text/c015_hand.png
+- id: c016
+  subject: chemistry
+  topic: sınırlayıcı reaktif
+  difficulty: hard
+  lang: tr
+  latex: N2 + 3 H2 -> 2 NH3 tepkimesinde 3 mol N2 ve 6 mol H2 tepkimeye girerse kaç
+    mol NH3 oluşur?
+  plain_text: N2 + 3 H2 -> 2 NH3 tepkimesinde 3 mol N2 ve 6 mol H2 ile kaç mol NH3
+    oluşur?
+  answer:
+    value: 4.0
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: stoichiometry
+    checkable: true
+    chem_equation: N2 + 3 H2 -> 2 NH3
+    quantities:
+      n_H2: 6 mol
+    target_expr: (2/3) * n_H2
+    expected_unit: mol
+  images:
+    printed: images/text/c016_printed.png
+    handwritten: images/text/c016_hand.png
+- id: c017
+  subject: chemistry
+  topic: stokiyometri
+  difficulty: medium
+  lang: tr
+  latex: C + O2 -> CO2 tepkimesinde 2 mol C tamamen yanarsa kaç mol CO2 oluşur?
+  plain_text: C + O2 -> CO2 tepkimesinde 2 mol C yanarsa kaç mol CO2 oluşur?
+  answer:
+    value: 2.0
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: stoichiometry
+    checkable: true
+    chem_equation: C + O2 -> CO2
+    quantities:
+      n_C: 2 mol
+    target_expr: n_C
+    expected_unit: mol
+  images:
+    printed: images/text/c017_printed.png
+    handwritten: images/text/c017_hand.png
+- id: c018
+  subject: chemistry
+  topic: molarite
+  difficulty: easy
+  lang: tr
+  latex: 0.5 mol çözünen madde 2 L çözeltide çözülürse molarite (mol/L) kaç olur?
+  plain_text: 0.5 mol madde 2 L çözeltide molarite kaçtır?
+  answer:
+    value: 0.25
+    expr: null
+    unit: mol/L
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      n: 0.5 mol
+      V: 2 L
+    target_expr: n/V
+    expected_unit: mol/L
+  images:
+    printed: images/text/c018_printed.png
+    handwritten: images/text/c018_hand.png
+- id: c019
+  subject: chemistry
+  topic: seyreltme
+  difficulty: medium
+  lang: tr
+  latex: 2 M 100 mL çözelti 500 mL'ye seyreltilirse yeni derişim kaç M olur?
+  plain_text: 2 M 100 mL çözelti 500 mL'ye seyreltilirse derişim kaç M olur?
+  answer:
+    value: 0.4
+    expr: null
+    unit: mol/L
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      M1: 2 mol/L
+      V1: 0.1 L
+      V2: 0.5 L
+    target_expr: M1*V1/V2
+    expected_unit: mol/L
+  images:
+    printed: images/text/c019_printed.png
+    handwritten: images/text/c019_hand.png
+- id: c020
+  subject: chemistry
+  topic: molarite
+  difficulty: easy
+  lang: tr
+  latex: 0.2 M 3 L çözeltide kaç mol çözünen vardır?
+  plain_text: 0.2 M 3 L çözeltide kaç mol madde vardır?
+  answer:
+    value: 0.6
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      M: 0.2 mol/L
+      V: 3 L
+    target_expr: M*V
+    expected_unit: mol
+  images:
+    printed: images/text/c020_printed.png
+    handwritten: images/text/c020_hand.png
+- id: c021
+  subject: chemistry
+  topic: pH
+  difficulty: easy
+  lang: tr
+  latex: 0.01 M HCl kuvvetli asit çözeltisinin pH değeri kaçtır?
+  plain_text: 0.01 M HCl çözeltisinin pH değeri kaçtır?
+  answer:
+    value: 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: ph
+    checkable: true
+    quantities:
+      C: '0.01'
+    target_expr: -log10(C)
+  images:
+    printed: images/text/c021_printed.png
+    handwritten: images/text/c021_hand.png
+- id: c022
+  subject: chemistry
+  topic: pOH
+  difficulty: easy
+  lang: tr
+  latex: 25 °C'de 0.001 M NaOH çözeltisinin pH değeri kaçtır?
+  plain_text: 0.001 M NaOH çözeltisinin pH değeri kaçtır?
+  answer:
+    value: 11.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: ph
+    checkable: true
+    quantities:
+      C: '0.001'
+    target_expr: 14 + log10(C)
+  images:
+    printed: images/text/c022_printed.png
+    handwritten: images/text/c022_hand.png
+- id: c023
+  subject: chemistry
+  topic: zayıf asit pH
+  difficulty: hard
+  lang: tr
+  latex: 0.1 M asetik asit (Ka = 1.8e-5) çözeltisinin pH değerini hesaplayınız.
+  plain_text: 0.1 M asetik asit Ka=1.8e-5 pH kaçtır?
+  answer:
+    value: 2.875
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: ph
+    checkable: true
+    quantities:
+      C: '0.1'
+      Ka: '1.8e-5'
+    target_expr: -log10((-Ka + sqrt(Ka**2 + 4*Ka*C))/2)
+  images:
+    printed: images/text/c023_printed.png
+    handwritten: images/text/c023_hand.png
+- id: c024
+  subject: chemistry
+  topic: pH
+  difficulty: medium
+  lang: en
+  latex: What is the pH of a 0.005 M H2SO4 solution (assume complete dissociation)?
+  plain_text: pH of 0.005 M H2SO4?
+  answer:
+    value: 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: ph
+    checkable: true
+    quantities:
+      C: '0.005'
+    target_expr: -log10(2*C)
+  images:
+    printed: images/text/c024_printed.png
+    handwritten: images/text/c024_hand.png
+- id: c025
+  subject: chemistry
+  topic: denge sabiti
+  difficulty: medium
+  lang: tr
+  latex: A <-> 2B tepkimesinde dengede [A] = 0.5 M ve [B] = 1.0 M ise Kc kaçtır?
+  plain_text: A <-> 2B dengede [A]=0.5 M, [B]=1.0 M ise Kc kaçtır?
+  answer:
+    value: 2.0
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      A: '0.5'
+      B: '1.0'
+    target_expr: B**2 / A
+    expected_unit: ''
+  images:
+    printed: images/text/c025_printed.png
+    handwritten: images/text/c025_hand.png
+- id: c026
+  subject: chemistry
+  topic: denge sabiti
+  difficulty: hard
+  lang: tr
+  latex: N2 + 3H2 <-> 2NH3 dengesinde [N2]=0.2 M, [H2]=0.5 M, [NH3]=0.4 M ise Kc kaçtır?
+  plain_text: N2 + 3H2 <-> 2NH3 dengesinde [N2]=0.2, [H2]=0.5, [NH3]=0.4 ise Kc kaçtır?
+  answer:
+    value: 6.4
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      N2: '0.2'
+      H2: '0.5'
+      NH3: '0.4'
+    target_expr: NH3**2 / (N2 * H2**3)
+    expected_unit: ''
+  images:
+    printed: images/text/c026_printed.png
+    handwritten: images/text/c026_hand.png
+- id: c027
+  subject: chemistry
+  topic: termokimya
+  difficulty: easy
+  lang: tr
+  latex: 200 g suyun sıcaklığını 15 °C artırmak için gereken ısı kaç Joule'dür? (c
+    = 4.184 J/(g·°C))
+  plain_text: 200 g suyu 15 C ısıtmak için gereken ısı kaç J?
+  answer:
+    value: 12552.0
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 200 g
+      c: 4.184 J/(g*K)
+      dT: 15 K
+    target_expr: m*c*dT
+    expected_unit: J
+  images:
+    printed: images/text/c027_printed.png
+    handwritten: images/text/c027_hand.png
+- id: c028
+  subject: chemistry
+  topic: Hess yasası
+  difficulty: hard
+  lang: tr
+  latex: ΔH1 = -110.5 kJ ve ΔH2 = -283.0 kJ ise toplam tepkime entalpisi ΔH1 + ΔH2
+    kaç kJ'dir?
+  plain_text: dH1 = -110.5 kJ, dH2 = -283.0 kJ ise toplam entalpi kaç kJ?
+  answer:
+    value: -393.5
+    expr: null
+    unit: kJ
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      dH1: -110.5 kJ
+      dH2: -283.0 kJ
+    target_expr: dH1 + dH2
+    expected_unit: kJ
+  images:
+    printed: images/text/c028_printed.png
+    handwritten: images/text/c028_hand.png
+- id: c029
+  subject: chemistry
+  topic: ideal gaz
+  difficulty: medium
+  lang: tr
+  latex: 101325 Pa basınç ve 273.15 K sıcaklıkta 0.0224 m³ ideal gaz kaç moldür? (R
+    = 8.314462618 J/(mol·K))
+  plain_text: 101325 Pa, 273.15 K, 0.0224 m3 ideal gaz kaç moldür?
+  answer:
+    value: 0.9994
+    expr: null
+    unit: mol
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      P: 101325 Pa
+      V: 0.0224 m**3
+      R: 8.314462618 J/(mol*K)
+      T: 273.15 K
+    target_expr: P*V/(R*T)
+    expected_unit: mol
+  images:
+    printed: images/text/c029_printed.png
+    handwritten: images/text/c029_hand.png
+- id: c030
+  subject: chemistry
+  topic: kütlece yüzde
+  difficulty: medium
+  lang: tr
+  latex: H2O molekülünde oksijenin kütlece yüzdesi yaklaşık kaçtır?
+  plain_text: H2O içinde O'nun kütlece yüzdesi kaçtır?
+  answer:
+    value: 88.81
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.01
+  formal:
+    kind: evaluate
+    checkable: true
+    target_expr: 100 * 15.999 / 18.015
+  images:
+    printed: images/text/c030_printed.png
+    handwritten: images/text/c030_hand.png

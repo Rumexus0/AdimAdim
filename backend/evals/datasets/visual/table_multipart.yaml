@@ -1,0 +1,1166 @@
+- id: vt01
+  category: table_multipart
+  visual_type: table
+  subject: physics
+  topic: Hooke yasası ve yay enerjisi
+  difficulty: medium
+  lang: tr
+  image: images/visual/vt01.png
+  handdrawn: false
+  latex: '\text{Yay ölçüm tablosuna göre: (a) } k\text{ (N/m), (b) } m=1{,}5\text{ kg için } \Delta x\text{ (m), (c) } E_p\text{
+    (J) bulunuz.}'
+  plain_text: Bir yayın ucuna asılan kütleler (m) ve yayın uzama miktarları (Δx) aşağıdaki deney tablosunda verilmiştir (g
+    = 10 m/s²). (a) Tablodaki verilere göre yay sabitini k (N/m) hesaplayınız. (b) (a) şıkkında bulduğunuz k değerini kullanarak
+    yaya 1,5 kg kütle asıldığında uzama miktarını (m) bulunuz. (c) (b) şıkkındaki uzama durumunda yayda depolanan esneklik
+    potansiyel enerjisini (J) hesaplayınız.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Kütle (0.2–0.8 kg) ve yay uzama (4.0–16.0 cm) deney ölçüm tablosu.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 1: Yay Uzama Ölçümleri'
+      headers:
+      - Deney
+      - Kütle, m (kg)
+      - Uzama, Δx (cm)
+      rows:
+      - - '1'
+        - '0.2'
+        - '4.0'
+      - - '2'
+        - '0.4'
+        - '8.0'
+      - - '3'
+        - '0.6'
+        - '12.0'
+      - - '4'
+        - '0.8'
+        - '16.0'
+      units:
+      - null
+      - kg
+      - cm
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 50.0
+      unit: N/m
+    - label: b
+      value: 0.3
+      unit: m
+    - label: c
+      value: 2.25
+      unit: J
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      g: 10 m/s**2
+      m1: 0.2 kg
+      dx1: 4 cm
+      m_new: 1.5 kg
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: m1 * g / dx1
+      expected_unit: N/m
+    - label: b
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: m_new * g / 50
+      expected_unit: m
+    - label: c
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: 0.5 * 50 * 0.3**2
+      expected_unit: J
+    note: ''
+- id: vt02
+  category: table_multipart
+  visual_type: table
+  subject: chemistry
+  topic: molarite ve nötralleşme
+  difficulty: medium
+  lang: tr
+  image: images/visual/vt02.png
+  handdrawn: false
+  latex: '\text{Tablodaki NaOH çözeltisi için: (a) molar derişimi (mol/L), (b) } 250\text{ mL örneği nötralleştirmek için
+    gereken HCl mol sayısını bulunuz.}'
+  plain_text: Laboratuvarda hazırlanan üç sulu çözeltiye ait kütle, mol kütlesi ve hacim değerleri tabloda verilmiştir. (a)
+    NaOH çözeltisinin molar derişimini (mol/L) hesaplayınız. (b) (a) şıkkında bulduğunuz derişimdeki NaOH çözeltisinden 250
+    mL alınıp tamamen nötralleştirilmek istenirse kaç mol HCl gerekir?
+  gold_visual_data:
+    visual_type: table
+    seen_summary: NaOH, KOH ve HCl çözeltilerinin kütle, mol kütlesi ve hacim değerlerini içeren karşılaştırma tablosu.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 2: Sulu Çözeltiler'
+      headers:
+      - Çözelti
+      - Çözünen Kütlesi (g)
+      - Mol Kütlesi (g/mol)
+      - Çözelti Hacmi (L)
+      rows:
+      - - NaOH
+        - '16.0'
+        - '40.0'
+        - '0.5'
+      - - KOH
+        - '28.0'
+        - '56.0'
+        - '1.0'
+      - - HCl
+        - '7.3'
+        - '36.5'
+        - '0.4'
+      units:
+      - null
+      - g
+      - g/mol
+      - L
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 0.8
+      unit: mol/L
+    - label: b
+      value: 0.2
+      unit: mol
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: stoichiometry
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      m_NaOH: 16.0 g
+      M_NaOH: 40.0 g/mol
+      V_NaOH: 0.5 L
+      V_sample: 0.25 L
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: (m_NaOH / M_NaOH) / V_NaOH
+      expected_unit: mol/L
+    - label: b
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: 0.8 * 0.25
+      expected_unit: mol
+    note: ''
+- id: vt03
+  category: table_multipart
+  visual_type: table
+  subject: math
+  topic: sıklık tablosu ve aritmetik ortalama
+  difficulty: easy
+  lang: tr
+  image: images/visual/vt03.png
+  handdrawn: false
+  latex: '\text{Sıklık tablosuna göre: (a) toplam öğrenci sayısı, (b) aritmetik ortalama, (c) ortalama üstü yüzdeyi bulunuz.}'
+  plain_text: Bir sınıftaki öğrencilerin günde okudukları sayfa sayılarının dağılımı aşağıdaki sıklık tablosunda verilmiştir.
+    (a) Sınıftaki toplam öğrenci sayısını bulunuz. (b) (a) şıkkındaki sonucu kullanarak günlük okunan sayfa sayısının aritmetik
+    ortalamasını bulunuz. (c) Ortalamanın üzerinde sayfa okuyan öğrencilerin sınıfın yüzde kaçını (%) oluşturduğunu hesaplayınız.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Günlük sayfa sayısı (10–50) ve öğrenci frekanslarını (3, 5, 6, 4, 2) içeren tablo.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 3: Günlük Kitap Okuma Dağılımı'
+      headers:
+      - Günlük Sayfa Sayısı
+      - Öğrenci Sayısı
+      rows:
+      - - '10'
+        - '3'
+      - - '20'
+        - '5'
+      - - '30'
+        - '6'
+      - - '40'
+        - '4'
+      - - '50'
+        - '2'
+      units:
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 20.0
+      unit: ''
+    - label: b
+      value: 28.5
+      unit: ''
+    - label: c
+      value: 60.0
+      unit: percent
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: 3 + 5 + 6 + 4 + 2
+      expected_unit: ''
+    - label: b
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: (10*3 + 20*5 + 30*6 + 40*4 + 50*2) / 20
+      expected_unit: ''
+    - label: c
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: (6 + 4 + 2) / 20 * 100
+      expected_unit: percent
+    note: ''
+- id: vt04
+  category: table_multipart
+  visual_type: table
+  subject: physics
+  topic: Ohm yasası ve elektriksel güç
+  difficulty: easy
+  lang: tr
+  image: images/visual/vt04.png
+  handdrawn: false
+  latex: \text{Tablodaki verilere göre en büyük direnç hangisidir ve elektriksel gücü kaç W'tır?}
+  plain_text: Dört farklı direncin uçları arasındaki gerilim (V) ve üzerlerinden geçen akım (I) değerleri tabloda verilmiştir.
+    En büyük dirence sahip eleman ve harcadığı elektriksel güç kaç W'tır? A) R₁, 36 W B) R₂, 36 W C) R₃, 96 W D) R₂, 18 W
+    E) R₄, 75 W
+  gold_visual_data:
+    visual_type: table
+    seen_summary: R1–R4 dirençlerinin gerilim (V) ve akım (A) değerlerini gösteren ölçüm tablosu ve A–E şıkları.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 4: Direnç Ölçüm Değerleri'
+      headers:
+      - Direnç
+      - Gerilim, V (V)
+      - Akım, I (A)
+      rows:
+      - - R₁
+        - '12'
+        - '3'
+      - - R₂
+        - '18'
+        - '2'
+      - - R₃
+        - '24'
+        - '4'
+      - - R₄
+        - '15'
+        - '5'
+      units:
+      - null
+      - V
+      - A
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 36.0
+    expr: null
+    unit: W
+    choice: B
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: V2 * I2
+    wrt: ''
+    limit_point: ''
+    quantities:
+      V2: 18 V
+      I2: 2 A
+    expected_unit: W
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vt05
+  category: table_multipart
+  visual_type: table
+  subject: chemistry
+  topic: öz ısı ve kalorimetri
+  difficulty: medium
+  lang: tr
+  image: images/visual/vt05.png
+  handdrawn: false
+  latex: '\text{Tablodaki verilere göre: (a) Alüminyumun aldığı ısı (J), (b) Alüminyum ve Bakırın aldığı toplam ısı (kJ) nedir?}'
+  plain_text: Üç farklı maddenin kütlesi (m), öz ısısı (c) ve sıcaklık değişimi (ΔT) aşağıdaki ısıtma deneyinde ölçülmüştür.
+    (a) Alüminyum örneğinin aldığı ısı enerjisini (Q = m·c·ΔT) Joule (J) cinsinden hesaplayınız. (b) (a) şıkkında bulduğunuz
+    ısıyı kilojoule (kJ) cinsine çevirip Bakır örneğinin aldığı ısı ile toplayınız (kJ).
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Su, Alüminyum ve Bakır için kütle, öz ısı ve ΔT tablosu; Alüminyum satırındaki ΔT hücresi lekeli.
+    axes: []
+    points_and_curves:
+    - id: cell_group_al
+      confidence: 0.5
+      bbox: null
+      kind: point
+      label: Alüminyum ΔT
+      x: null
+      y: null
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values:
+      - id: cell_r1_c3
+        confidence: 0.0
+        bbox: null
+        label: Alüminyum ΔT
+        value: 40.0
+        uncertainty: null
+        unit: delta_degC
+      source: llm
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 0.8
+      bbox: null
+      title: 'Tablo 5: Kalorimetri Ölçümleri'
+      headers:
+      - Madde
+      - Kütle, m (g)
+      - Öz Isı, c (J/g·°C)
+      - ΔT (°C)
+      rows:
+      - - Su
+        - '200'
+        - '4.2'
+        - '25'
+      - - Alüminyum
+        - '500'
+        - '0.9'
+        - '40'
+      - - Bakır
+        - '400'
+        - '0.4'
+        - '50'
+      units:
+      - null
+      - g
+      - J/(g*delta_degC)
+      - delta_degC
+    scale_reliable: true
+    unreadable:
+    - id: cell_r1_c3
+      description: Alüminyum satırındaki sıcaklık değişimi (ΔT) hücresi mürekkep lekesi nedeniyle okunamıyor.
+      location_hint: Tablo 2. satır (Alüminyum), 4. sütun (ΔT)
+      user_value: null
+    conflicts: []
+    confidence: 0.65
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 18000.0
+      unit: J
+    - label: b
+      value: 26.0
+      unit: kJ
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable:
+  - cell_r1_c3
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      m_Al: 500 g
+      c_Al: 0.9 J/(g*delta_degC)
+      dT_Al: 40 delta_degC
+      m_Cu: 400 g
+      c_Cu: 0.4 J/(g*delta_degC)
+      dT_Cu: 50 delta_degC
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: m_Al * c_Al * dT_Al
+      expected_unit: J
+    - label: b
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: (18000 + m_Cu * c_Cu * dT_Cu) / 1000
+      expected_unit: kJ
+    note: ''
+- id: vt06
+  category: table_multipart
+  visual_type: table
+  subject: math
+  topic: tablodan doğrusal fonksiyon bulma
+  difficulty: easy
+  lang: tr
+  image: images/visual/vt06.png
+  handdrawn: false
+  latex: \text{Tabloda değerleri verilen doğrusal } f(x) \text{ fonksiyonu için } f(10) \text{ kaçtır?}
+  plain_text: Aşağıdaki tabloda doğrusal bir f(x) fonksiyonunun bazı x değerlerine karşılık gelen görüntüleri verilmiştir.
+    Buna göre f(10) değeri kaçtır? A) 25 B) 26 C) 28 D) 30 E) 32
+  gold_visual_data:
+    visual_type: table
+    seen_summary: x = -1, 1, 3, 5 için f(x) = -5, 1, 7, 13 değerlerini içeren tablo ve A–E şıkları.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 6: Doğrusal Fonksiyon Değerleri'
+      headers:
+      - x
+      - '-1'
+      - '1'
+      - '3'
+      - '5'
+      rows:
+      - - f(x)
+        - '-5'
+        - '1'
+        - '7'
+        - '13'
+      units:
+      - null
+      - null
+      - null
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 28.0
+    expr: null
+    unit: ''
+    choice: C
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 3 * 10 - 2
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: ''
+- id: vt07
+  category: table_multipart
+  visual_type: table
+  subject: chemistry
+  topic: kütle numarası ve izotop kavramı
+  difficulty: easy
+  lang: tr
+  image: images/visual/vt07.png
+  handdrawn: false
+  latex: \text{Tablodaki taneciklere göre kütle numarası en büyük olan tanecik ile X'in izotopu sırasıyla hangileridir?}
+  plain_text: Tabloda X, Y, Z ve T taneciklerinin proton, nötron ve elektron sayıları verilmiştir. Kütle numarası en büyük
+    olan tanecik ile X'in izotopu olan tanecik sırasıyla hangileridir? A) Z ve Y B) Z ve T C) Y ve T D) T ve X E) Z ve X
+  gold_visual_data:
+    visual_type: table
+    seen_summary: X, Y, Z, T taneciklerinin proton, nötron ve elektron sayıları tablosu ve A–E şıkları.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 7: Atomaltı Tanecik Sayıları'
+      headers:
+      - Tanecik
+      - Proton (p⁺)
+      - Nötron (n⁰)
+      - Elektron (e⁻)
+      rows:
+      - - X
+        - '11'
+        - '12'
+        - '10'
+      - - Y
+        - '12'
+        - '12'
+        - '12'
+      - - Z
+        - '17'
+        - '18'
+        - '18'
+      - - T
+        - '11'
+        - '13'
+        - '11'
+      units:
+      - null
+      - null
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: B
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 17 + 18
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: Kütle numarası en büyük Z (A=35), X ile aynı proton sayısına (p=11) sahip izotop T -> B şıkkı.
+- id: vt08
+  category: table_multipart
+  visual_type: table
+  subject: physics
+  topic: düzgün hızlanan doğrusal hareket
+  difficulty: medium
+  lang: tr
+  image: images/visual/vt08.png
+  handdrawn: false
+  latex: '\text{Hız ölçüm tablosuna göre: (a) ivme } a\text{ (m/s}^2\text{), (b) } v(10)\text{ (m/s), (c) } 0\text{--}10\text{
+    s toplam yol (m) nedir?}'
+  plain_text: Doğrusal bir yolda sabit ivmeyle hızlanan bir aracın belirli anlardaki hız ölçümleri aşağıdaki tabloda verilmiştir.
+    (a) Aracın sabit ivmesini a (m/s²) hesaplayınız. (b) (a) şıkkında bulduğunuz ivmeyi kullanarak aracın t = 10 s anındaki
+    hızını (m/s) bulunuz. (c) Aracın 0–10 s zaman aralığında aldığı toplam yolu (m) hesaplayınız.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: t = 0, 2, 4, 6 s anlarında v = 4, 10, 16, 22 m/s hız değerlerini gösteren hareket tablosu.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 8: Hareketli Hız Ölçümleri'
+      headers:
+      - Zaman, t (s)
+      - '0'
+      - '2'
+      - '4'
+      - '6'
+      rows:
+      - - Hız, v (m/s)
+        - '4'
+        - '10'
+        - '16'
+        - '22'
+      units:
+      - s
+      - null
+      - null
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 3.0
+      unit: m/s**2
+    - label: b
+      value: 34.0
+      unit: m/s
+    - label: c
+      value: 190.0
+      unit: m
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      v0: 4 m/s
+      v1: 10 m/s
+      dt: 2 s
+      t_end: 10 s
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: (v1 - v0) / dt
+      expected_unit: m/s**2
+    - label: b
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: v0 + 3 * t_end
+      expected_unit: m/s
+    - label: c
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: v0 * t_end + 0.5 * 3 * t_end**2
+      expected_unit: m
+    note: ''
+- id: vt09
+  category: table_multipart
+  visual_type: table
+  subject: math
+  topic: karşılaştırma tablosu ve problem çözme
+  difficulty: easy
+  lang: tr
+  image: images/visual/vt09.png
+  handdrawn: false
+  latex: '\text{Alışveriş tablosuna göre: (a) Ayşe''nin toplam harcaması (TL), (b) Ayşe ile Berk''in harcama farkı (TL) kaçtır?}'
+  plain_text: Bir kırtasiyedeki ürünlerin birim fiyatları ile Ayşe ve Berk'in aldıkları adetler aşağıdaki tabloda verilmiştir.
+    (a) Ayşe'nin kırtasiyeye ödediği toplam tutarı (TL) hesaplayınız. (b) (a) şıkkındaki sonucu kullanarak Ayşe'nin Berk'ten
+    kaç TL fazla ödediğini bulunuz.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Defter (45 TL), Kalem (18 TL), Silgi (12 TL) birim fiyatları ile Ayşe ve Berk'in aldığı adetler tablosu.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 9: Kırtasiye Alışveriş Listesi'
+      headers:
+      - Ürün
+      - Birim Fiyat (TL)
+      - Ayşe (Adet)
+      - Berk (Adet)
+      rows:
+      - - Defter
+        - '45'
+        - '4'
+        - '2'
+      - - Kalem
+        - '18'
+        - '5'
+        - '8'
+      - - Silgi
+        - '12'
+        - '3'
+        - '4'
+      units:
+      - null
+      - TL
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 306.0
+      unit: ''
+    - label: b
+      value: 24.0
+      unit: ''
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts:
+    - label: a
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: 45*4 + 18*5 + 12*3
+      expected_unit: ''
+    - label: b
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: 306 - (45*2 + 18*8 + 12*4)
+      expected_unit: ''
+    note: ''
+- id: vt10
+  category: table_multipart
+  visual_type: table
+  subject: chemistry
+  topic: kuvvetli asitlerde pH hesabı
+  difficulty: hard
+  lang: tr
+  image: images/visual/vt10.png
+  handdrawn: false
+  latex: '\text{HCl çözelti tablosuna göre: (a) Çözelti 2 için } [\text{H}^+]\text{ (mol/L), (b) }\text{pH}_2\text{, (c) }|\text{pH}_2
+    - \text{pH}_1|\text{ nedir?}'
+  plain_text: 25 °C sıcaklıkta hazırlanan üç kuvvetli HCl (hidroklorik asit) çözeltisinin hacmi ve çözünen HCl mol sayısı
+    tabloda verilmiştir. (a) Çözelti 2'nin hidrojen iyonu derişimini [H⁺] (mol/L) hesaplayınız. (b) (a) şıkkında bulduğunuz
+    [H⁺] değerini kullanarak Çözelti 2'nin pH değerini bulunuz. (c) Çözelti 1 ve Çözelti 2'nin pH değerleri arasındaki farkı
+    (|pH₂ − pH₁|) hesaplayınız.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Üç HCl çözeltisinin hacim (L) ve mol sayısı (mol) verilerini içeren tablo.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 10: HCl Çözeltileri'
+      headers:
+      - Çözelti
+      - Hacim, V (L)
+      - Mol Sayısı, n(HCl) (mol)
+      rows:
+      - - Çözelti 1
+        - '0.2'
+        - '0.020'
+      - - Çözelti 2
+        - '0.5'
+        - '0.005'
+      - - Çözelti 3
+        - '1.0'
+        - '0.001'
+      units:
+      - null
+      - L
+      - mol
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 0.01
+      unit: mol/L
+    - label: b
+      value: 2.0
+      unit: ''
+    - label: c
+      value: 1.0
+      unit: ''
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: ph
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      V1: 0.2 L
+      n1: 0.02 mol
+      V2: 0.5 L
+      n2: 0.005 mol
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: n2 / V2
+      expected_unit: mol/L
+    - label: b
+      kind: ph
+      sympy_exprs: []
+      variables: []
+      target_expr: -log(0.01, 10)
+      expected_unit: ''
+    - label: c
+      kind: evaluate
+      sympy_exprs: []
+      variables: []
+      target_expr: abs(2 - (-log(0.02/0.2, 10)))
+      expected_unit: ''
+    note: ''
+- id: vt11
+  category: table_multipart
+  visual_type: table
+  subject: physics
+  topic: density and mass calculation
+  difficulty: easy
+  lang: en
+  image: images/visual/vt11.png
+  handdrawn: false
+  latex: '\text{From the metal block table: (a) find the density of Block A (g/cm}^3\text{), (b) find the mass (g) of a }
+    120\text{ cm}^3\text{ block of the same metal.}'
+  plain_text: A student measured the mass and volume of three solid metal blocks in the laboratory. The results are shown
+    in the table below. (a) Calculate the density of Block A in g/cm³. (b) Using your result from (a), find the mass (in g)
+    of a 120 cm³ solid block made of the same metal as Block A.
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Measurement table listing mass (g) and volume (cm^3) for metal Blocks A, B, and C.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Table 11: Metal Block Measurements'
+      headers:
+      - Block
+      - Mass, m (g)
+      - Volume, V (cm³)
+      rows:
+      - - Block A
+        - '54.0'
+        - '20.0'
+      - - Block B
+        - '135.0'
+        - '50.0'
+      - - Block C
+        - '156.0'
+        - '20.0'
+      units:
+      - null
+      - g
+      - cm**3
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: null
+    parts:
+    - label: a
+      value: 2.7
+      unit: g/cm**3
+    - label: b
+      value: 324.0
+      unit: g
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities:
+      m_A: 54.0 g
+      V_A: 20.0 cm**3
+      V_new: 120 cm**3
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts:
+    - label: a
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: m_A / V_A
+      expected_unit: g/cm**3
+    - label: b
+      kind: numeric_with_units
+      sympy_exprs: []
+      variables: []
+      target_expr: 2.7 * V_new
+      expected_unit: g
+    note: ''
+- id: vt12
+  category: table_multipart
+  visual_type: table
+  subject: math
+  topic: koşullu olasılık tablosu
+  difficulty: medium
+  lang: tr
+  image: images/visual/vt12.png
+  handdrawn: false
+  latex: \text{Tablodan rastgele seçilen öğrencinin Spor kulübünde olduğu bilindiğine göre kız olma olasılığı kaçtır?}
+  plain_text: Bir okuldaki öğrencilerin seçtikleri kulüplere ve cinsiyete göre dağılımı tabloda verilmiştir. Rastgele seçilen
+    bir öğrencinin Spor kulübünde olduğu bilindiğine göre kız öğrenci olma olasılığı kaçtır? A) 1/6 B) 1/3 C) 5/12 D) 7/12
+    E) 1/2
+  gold_visual_data:
+    visual_type: table
+    seen_summary: Kız/Erkek ve Müzik/Spor/Satranç çapraz olasılık tablosu ile A–E şıkları.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: table_1
+      confidence: 1.0
+      bbox: null
+      title: 'Tablo 12: Öğrenci Kulüp Dağılımı'
+      headers:
+      - Cinsiyet
+      - Müzik
+      - Spor
+      - Satranç
+      rows:
+      - - Kız
+        - '12'
+        - '10'
+        - '8'
+      - - Erkek
+        - '6'
+        - '14'
+        - '10'
+      units:
+      - null
+      - null
+      - null
+      - null
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 0.416667
+    expr: 5/12
+    unit: ''
+    choice: C
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: probability
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 10 / (10 + 14)
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: ''

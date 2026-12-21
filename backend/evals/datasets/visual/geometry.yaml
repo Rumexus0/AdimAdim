@@ -1,0 +1,1202 @@
+- id: vgeo01
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: Pisagor teoremi
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo01.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABC \text{ dik üçgeninde } m(\widehat{B}) = 90^\circ,\ |AB| = 6\text{ cm},\ |BC| = 8\text{ cm olduğuna
+    göre } |AC| \text{ kaç cm'dir?}
+  plain_text: Şekildeki ABC dik üçgeninde m(∠B) = 90°, |AB| = 6 cm ve |BC| = 8 cm olduğuna göre |AC| hipotenüs uzunluğu kaç
+    cm'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: B açısı dik, AB=6 cm ve BC=8 cm olan ABC dik üçgeni; AC kenarı soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: v_A
+      confidence: 1.0
+      bbox: null
+      kind: vertex
+      label: A
+      value: null
+      unit: null
+      refs: []
+    - id: v_B
+      confidence: 1.0
+      bbox: null
+      kind: vertex
+      label: B
+      value: null
+      unit: null
+      refs: []
+    - id: v_C
+      confidence: 1.0
+      bbox: null
+      kind: vertex
+      label: C
+      value: null
+      unit: null
+      refs: []
+    - id: rt_B
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠B
+      value: 90.0
+      unit: deg
+      refs:
+      - A
+      - B
+      - C
+    - id: side_AB
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: AB
+      value: 6.0
+      unit: cm
+      refs:
+      - A
+      - B
+    - id: side_BC
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: BC
+      value: 8.0
+      unit: cm
+      refs:
+      - B
+      - C
+    - id: side_AC
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: AC
+      value: null
+      unit: null
+      refs:
+      - A
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 10.0
+    expr: null
+    unit: cm
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - x**2 = 6**2 + 8**2
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo02
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: ikizkenar üçgende açılar
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo02.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABC \text{ üçgeninde } |AB| = |AC| \text{ ve } m(\widehat{A}) = 40^\circ \text{ olduğuna göre }
+    m(\widehat{B}) \text{ kaç derecedir?}
+  plain_text: Şekildeki ABC üçgeninde |AB| = |AC| ve m(∠A) = 40° olduğuna göre m(∠B) açısı kaç derecedir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: Ölçekli olmayan ABC ikizkenar üçgeni; AB ve AC üzerinde çift eşitlik çizgisi, ∠A = 40°.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: eq_AB_AC
+      confidence: 1.0
+      bbox: null
+      kind: equal_mark
+      label: '|AB|=|AC|'
+      value: null
+      unit: null
+      refs:
+      - AB
+      - AC
+    - id: angle_A
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠A
+      value: 40.0
+      unit: deg
+      refs:
+      - B
+      - A
+      - C
+    - id: angle_B
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠B
+      value: null
+      unit: null
+      refs:
+      - A
+      - B
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: false
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 70.0
+    expr: null
+    unit: deg
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 40 + 2*x = 180
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: deg
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo03
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: üçgenlerde benzerlik (Thales)
+  difficulty: medium
+  lang: tr
+  image: images/visual/vgeo03.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABC \text{ üçgeninde } DE \parallel BC,\ |AD|=4\text{ cm},\ |DB|=6\text{ cm},\ |DE|=5\text{ cm
+    olduğuna göre } |BC| \text{ kaç cm'dir?}
+  plain_text: Şekildeki ABC üçgeninde DE ∥ BC, |AD| = 4 cm, |DB| = 6 cm ve |DE| = 5 cm olduğuna göre |BC| uzunluğu kaç cm'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: DE || BC paralel işaretli ABC üçgeni; AD=4 cm, DB=6 cm, DE=5 cm, BC soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: par_DE_BC
+      confidence: 1.0
+      bbox: null
+      kind: parallel_mark
+      label: DE ∥ BC
+      value: null
+      unit: null
+      refs:
+      - DE
+      - BC
+    - id: side_AD
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: AD
+      value: 4.0
+      unit: cm
+      refs:
+      - A
+      - D
+    - id: side_DB
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: DB
+      value: 6.0
+      unit: cm
+      refs:
+      - D
+      - B
+    - id: side_DE
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: DE
+      value: 5.0
+      unit: cm
+      refs:
+      - D
+      - E
+    - id: side_BC
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: BC
+      value: null
+      unit: null
+      refs:
+      - B
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 12.5
+    expr: null
+    unit: cm
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 4 / (4 + 6) = 5 / x
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo04
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: üçgende alan
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo04.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABC \text{ üçgeninde } AH \perp BC \text{ ve } |AH| = 9\text{ cm olduğuna göre } A(ABC) \text{
+    kaç cm}^2\text{'dir?}
+  plain_text: Şekildeki ABC üçgeninde AH ⊥ BC ve |AH| = 9 cm olduğuna göre ABC üçgeninin alanı kaç cm²'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: AH ⊥ BC yüksekliği 9 cm olan ABC üçgeni; BC taban uzunluğu etiketi lekeli.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: rt_H
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠AHC
+      value: 90.0
+      unit: deg
+      refs:
+      - A
+      - H
+      - C
+    - id: side_AH
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: AH
+      value: 9.0
+      unit: cm
+      refs:
+      - A
+      - H
+    - id: side_BC
+      confidence: 0.0
+      bbox: null
+      kind: length
+      label: BC
+      value: 14.0
+      unit: cm
+      refs:
+      - B
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable:
+    - id: side_BC
+      description: BC taban uzunluğu etiketi mürekkep lekesi nedeniyle okunamıyor.
+      location_hint: BC tabanının altındaki uzunluk etiketi
+      user_value: null
+    conflicts: []
+    confidence: 0.65
+  answer:
+    value: 63.0
+    expr: null
+    unit: cm**2
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable:
+  - side_BC
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 14 * 9 / 2
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm**2
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo05
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: dik üçgende Pisagor (el çizimi)
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo05.png
+  handdrawn: true
+  latex: \text{KLM dik üçgeninde } m(\widehat{L}) = 90^\circ,\ |KL|=5\text{ cm},\ |KM|=13\text{ cm olduğuna göre } |LM| \text{
+    kaç cm'dir?}
+  plain_text: KLM dik üçgeninde L açısı 90°, |KL| = 5 cm ve |KM| = 13 cm olduğuna göre |LM| kenarı kaç cm'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: El çizimi ve ölçekli olmayan KLM dik üçgeni; ∠L=90°, KL=5 cm, KM=13 cm, LM soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: rt_L
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠L
+      value: 90.0
+      unit: deg
+      refs:
+      - K
+      - L
+      - M
+    - id: side_KL
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: KL
+      value: 5.0
+      unit: cm
+      refs:
+      - K
+      - L
+    - id: side_KM
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: KM
+      value: 13.0
+      unit: cm
+      refs:
+      - K
+      - M
+    - id: side_LM
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: LM
+      value: null
+      unit: null
+      refs:
+      - L
+      - M
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: false
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 12.0
+    expr: null
+    unit: cm
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 5**2 + x**2 = 13**2
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo06
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: yamuğun alanı
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo06.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABCD \text{ yamuğunda } DC \parallel AB,\ |DC|=7\text{ cm},\ |AB|=13\text{ cm},\ |DH|=6\text{ cm
+    olduğuna göre alan kaç cm}^2\text{'dir?}
+  plain_text: Şekildeki ABCD yamuğunda DC ∥ AB, |DC| = 7 cm, |AB| = 13 cm ve yükseklik |DH| = 6 cm olduğuna göre yamuğun alanı
+    kaç cm²'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: DC || AB yamuğu; üst taban 7 cm, alt taban 13 cm, yükseklik DH=6 cm (dik açı işaretli).
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: par_DC_AB
+      confidence: 1.0
+      bbox: null
+      kind: parallel_mark
+      label: DC ∥ AB
+      value: null
+      unit: null
+      refs:
+      - DC
+      - AB
+    - id: rt_H
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠DHB
+      value: 90.0
+      unit: deg
+      refs:
+      - D
+      - H
+      - B
+    - id: side_DC
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: DC
+      value: 7.0
+      unit: cm
+      refs:
+      - D
+      - C
+    - id: side_AB
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: AB
+      value: 13.0
+      unit: cm
+      refs:
+      - A
+      - B
+    - id: side_DH
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: DH
+      value: 6.0
+      unit: cm
+      refs:
+      - D
+      - H
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 60.0
+    expr: null
+    unit: cm**2
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: (13 + 7) * 6 / 2
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm**2
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo07
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: paralelkenarda açılar
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo07.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABCD \text{ paralelkenarında } m(\widehat{A}) = 68^\circ \text{ olduğuna göre } m(\widehat{B})
+    \text{ kaç derecedir?}
+  plain_text: Şekildeki ABCD paralelkenarında m(∠A) = 68° olduğuna göre m(∠B) açısı kaç derecedir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: Karşılıklı kenarları paralel işaretli ABCD paralelkenarı; ∠A = 68°, ∠B soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: par_AB_DC
+      confidence: 1.0
+      bbox: null
+      kind: parallel_mark
+      label: AB ∥ DC
+      value: null
+      unit: null
+      refs:
+      - AB
+      - DC
+    - id: par_AD_BC
+      confidence: 1.0
+      bbox: null
+      kind: parallel_mark
+      label: AD ∥ BC
+      value: null
+      unit: null
+      refs:
+      - AD
+      - BC
+    - id: angle_A
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠A
+      value: 68.0
+      unit: deg
+      refs:
+      - D
+      - A
+      - B
+    - id: angle_B
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠B
+      value: null
+      unit: null
+      refs:
+      - A
+      - B
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 112.0
+    expr: null
+    unit: deg
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 68 + x = 180
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: deg
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo08
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: çemberde merkez ve çevre açı
+  difficulty: easy
+  lang: tr
+  image: images/visual/vgeo08.png
+  handdrawn: false
+  latex: \text{O merkezli çemberde } m(\widehat{AOB}) = 116^\circ \text{ olduğuna göre } m(\widehat{ACB}) \text{ kaç derecedir?}
+  plain_text: O merkezli çemberde merkez açı m(∠AOB) = 116° olduğuna göre aynı yayı gören çevre açı m(∠ACB) kaç derecedir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: O merkezli çemberde merkez açı ∠AOB = 116° ve aynı AB yayını gören çevre açı ∠ACB = x.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: circle_O
+      confidence: 1.0
+      bbox: null
+      kind: circle
+      label: O merkezli çember
+      value: null
+      unit: null
+      refs:
+      - O
+    - id: angle_AOB
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠AOB
+      value: 116.0
+      unit: deg
+      refs:
+      - A
+      - O
+      - B
+    - id: angle_ACB
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠ACB
+      value: null
+      unit: null
+      refs:
+      - A
+      - C
+      - B
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 58.0
+    expr: null
+    unit: deg
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 116 / 2
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: deg
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo09
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: çemberde teğet-yarıçap dikliği
+  difficulty: medium
+  lang: tr
+  image: images/visual/vgeo09.png
+  handdrawn: false
+  latex: \text{O merkezli çembere } PT \text{ doğrusu } T \text{ noktasında teğettir. } |OT|=7\text{ cm},\ |PT|=24\text{ cm
+    ise } |OP| \text{ kaç cm'dir?}
+  plain_text: Şekildeki O merkezli çembere PT doğrusu T noktasında teğettir. Yarıçap |OT| = 7 cm ve |PT| = 24 cm olduğuna
+    göre |OP| uzunluğu kaç cm'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: Ölçekli olmayan O merkezli çember ve T noktasındaki PT teğeti; OT ⊥ PT, OT=7 cm, PT=24 cm, OP soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: circle_O
+      confidence: 1.0
+      bbox: null
+      kind: circle
+      label: O merkezli çember
+      value: null
+      unit: null
+      refs:
+      - O
+    - id: rt_T
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠OTP
+      value: 90.0
+      unit: deg
+      refs:
+      - O
+      - T
+      - P
+    - id: side_OT
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: OT
+      value: 7.0
+      unit: cm
+      refs:
+      - O
+      - T
+    - id: side_PT
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: PT
+      value: 24.0
+      unit: cm
+      refs:
+      - P
+      - T
+    - id: side_OP
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: OP
+      value: null
+      unit: null
+      refs:
+      - O
+      - P
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: false
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 25.0
+    expr: null
+    unit: cm
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - x**2 = 7**2 + 24**2
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo10
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: paralel doğrular ve kesen
+  difficulty: medium
+  lang: tr
+  image: images/visual/vgeo10.png
+  handdrawn: false
+  latex: \text{Şekilde } d_1 \parallel d_2 \text{ paralel doğrularını kesen } t \text{ doğrusu verilmiştir. } x \text{ kaç
+    derecedir?}
+  plain_text: Şekilde d₁ ∥ d₂ paralel doğrularını kesen t doğrusu verilmiştir. Verilen açıya göre x açısı kaç derecedir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: d1 || d2 paralel doğruları ve kesen t doğrusu; karşı durumlu iç açılardan biri lekeli, diğeri x.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: par_d1_d2
+      confidence: 1.0
+      bbox: null
+      kind: parallel_mark
+      label: d1 ∥ d2
+      value: null
+      unit: null
+      refs:
+      - d1
+      - d2
+    - id: angle_1
+      confidence: 0.0
+      bbox: null
+      kind: angle
+      label: iç açı 1
+      value: 64.0
+      unit: deg
+      refs:
+      - d2
+      - t
+    - id: angle_x
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: x
+      value: null
+      unit: null
+      refs:
+      - d1
+      - t
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable:
+    - id: angle_1
+      description: d2 ile t arasındaki iç açı ölçüsü mürekkep lekesi nedeniyle okunamıyor.
+      location_hint: d2 doğrusu üzerindeki açı etiketi
+      user_value: null
+    conflicts: []
+    confidence: 0.6
+  answer:
+    value: 116.0
+    expr: null
+    unit: deg
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable:
+  - angle_1
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 64 + x = 180
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: deg
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo11
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: üçgenlerde eşlik (KAK)
+  difficulty: medium
+  lang: tr
+  image: images/visual/vgeo11.png
+  handdrawn: false
+  latex: \text{Şekildeki } ABC \text{ ve } DEF \text{ üçgenlerinde } |AB|=|DE|=8\text{ cm},\ |BC|=|EF|=11\text{ cm},\ m(\widehat{B})=m(\widehat{E})=55^\circ,\
+    |AC|=3x-2,\ |DF|=13 \text{ ise } x \text{ kaçtır?}
+  plain_text: Şekildeki ABC ve DEF üçgenlerinde |AB| = |DE| = 8 cm, |BC| = |EF| = 11 cm ve m(∠B) = m(∠E) = 55°'dir. |AC| =
+    (3x − 2) cm ve |DF| = 13 cm olduğuna göre x kaçtır?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: Ölçekli olmayan iki üçgen (ABC ve DEF); KAK eşliği (8 cm, 55°, 11 cm) ile AC=3x-2 ve DF=13 cm.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: eq_AB_DE
+      confidence: 1.0
+      bbox: null
+      kind: equal_mark
+      label: AB=DE
+      value: 8.0
+      unit: cm
+      refs:
+      - AB
+      - DE
+    - id: eq_BC_EF
+      confidence: 1.0
+      bbox: null
+      kind: equal_mark
+      label: BC=EF
+      value: 11.0
+      unit: cm
+      refs:
+      - BC
+      - EF
+    - id: angle_B
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠B
+      value: 55.0
+      unit: deg
+      refs:
+      - A
+      - B
+      - C
+    - id: angle_E
+      confidence: 1.0
+      bbox: null
+      kind: angle
+      label: ∠E
+      value: 55.0
+      unit: deg
+      refs:
+      - D
+      - E
+      - F
+    - id: side_DF
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: DF
+      value: 13.0
+      unit: cm
+      refs:
+      - D
+      - F
+    - id: side_AC
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: 3x - 2
+      value: null
+      unit: null
+      refs:
+      - A
+      - C
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: false
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 5.0
+    expr: null
+    unit: ''
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - 3*x - 2 = 13
+    variables:
+    - x
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vgeo12
+  category: geometry
+  visual_type: geometry
+  subject: math
+  topic: çemberde kiriş ve dikme (el çizimi)
+  difficulty: medium
+  lang: tr
+  image: images/visual/vgeo12.png
+  handdrawn: true
+  latex: \text{O merkezli çemberde } |AB| = 16\text{ cm},\ OH \perp AB \text{ ve } |OH| = 6\text{ cm olduğuna göre yarıçap
+    } r \text{ kaç cm'dir?}
+  plain_text: O merkezli çemberde AB kirişinin uzunluğu 16 cm ve merkezden kirişe indirilen dikme |OH| = 6 cm'dir. Çemberin
+    yarıçapı r kaç cm'dir?
+  gold_visual_data:
+    visual_type: geometry
+    seen_summary: El çizimi O merkezli çemberde |AB|=16 cm kirişi, OH ⊥ AB (|OH|=6 cm), AH=HB eşitlik işaretli; yarıçap r
+      soruluyor.
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry:
+    - id: circle_O
+      confidence: 1.0
+      bbox: null
+      kind: circle
+      label: O merkezli çember
+      value: null
+      unit: null
+      refs:
+      - O
+    - id: rt_H
+      confidence: 1.0
+      bbox: null
+      kind: right_angle
+      label: ∠OHB
+      value: 90.0
+      unit: deg
+      refs:
+      - O
+      - H
+      - B
+    - id: eq_AH_HB
+      confidence: 1.0
+      bbox: null
+      kind: equal_mark
+      label: AH=HB
+      value: null
+      unit: null
+      refs:
+      - AH
+      - HB
+    - id: chord_AB
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: AB
+      value: 16.0
+      unit: cm
+      refs:
+      - A
+      - B
+    - id: side_OH
+      confidence: 1.0
+      bbox: null
+      kind: length
+      label: OH
+      value: 6.0
+      unit: cm
+      refs:
+      - O
+      - H
+    - id: radius_OA
+      confidence: 1.0
+      bbox: null
+      kind: side
+      label: r
+      value: null
+      unit: null
+      refs:
+      - O
+      - A
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 10.0
+    expr: null
+    unit: cm
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: solve_equation
+    checkable: true
+    sympy_exprs:
+    - r**2 = (16/2)**2 + 6**2
+    variables:
+    - r
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: cm
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''

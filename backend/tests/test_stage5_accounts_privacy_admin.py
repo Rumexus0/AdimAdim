@@ -1,0 +1,141 @@
+"""Stage 5 tests: rate limits, IP-HMAC cookie reset resilience, budget warning/block,
+1h privacy cleanup, saved history, no PII in logs, account deletion, chat, feedback, admin."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import io
+import json
+import logging
+from pathlib import Path
+
+from PIL import Image
+
+from app.db.models import CacheEntry, SolutionRecord, Upload
+from app.llm.cost import check_budget_available, record_spend
+from app.logging import RedactingFilter
+from app.pipeline.cleanup import run_cleanup_once
+from app.pipeline.limits import check_and_consume, compute_client_key, refund_quota
+
+
+def _png() -> bytes:
+    b = io.BytesIO()
+    Image.new("RGB", (120, 80), (250, 250, 250)).save(b, format="PNG")
+    return b.getvalue()
+
+
+def _solve_req(text: str = "x^2 - 5x + 6 = 0", save: bool = False, upload_id: str | None = None) -> dict:
+    return {
+        "question": {"id": "q1", "latex": text, "plain_text": text, "subject": "math", "confidence": 0.95},
+        "settings": {"mode": "detailed", "lang": "tr", "save_history": save},
+        "upload_id": upload_id,
+    }
+
+
+def _last_sse(text: str) -> tuple[str, dict]:
+    ev, data = "", {}
+    for line in text.splitlines():
+        if line.startswith("event: "):
+            ev = line[7:].strip()
+        elif line.startswith("data: "):
+            data = json.loads(line[6:])
+    return ev, data
+
+
+def test_guest_sixth_solve_blocked_and_survives_cookie_reset(client, auth_headers):
+    ck = compute_client_key("203.0.113.10", secret="test-ip-secret")
+    headers = {**auth_headers, "X-Client-Key": ck}
+    for i in range(5):
+        r = client.post("/v1/solve", headers=headers, json=_solve_req())
+        ev, _ = _last_sse(r.text)
+        assert ev == "done"
+
+    # 6th solve with cleared cookies (new request, same IP-HMAC) must be rate_limited
+    r6 = client.post("/v1/solve", headers=headers, json=_solve_req())
+    ev, data = _last_sse(r6.text)
+    assert ev == "error" and data["code"] == "rate_limited"
+
+
+def test_budget_warning_at_80pct_and_exceeded_blocks(db_session, test_settings):
+    assert check_budget_available(db_session, settings=test_settings) is True
+    row, warned = record_spend(db_session, cost_usd=4.1, settings=test_settings)
+    assert warned is True and row.warned is True
+    assert check_budget_available(db_session, settings=test_settings) is True
+    record_spend(db_session, cost_usd=1.0, settings=test_settings)
+    assert check_budget_available(db_session, settings=test_settings) is False
+
+
+def test_guest_upload_deleted_after_1h_and_saved_kept(client, auth_headers, db_session, test_settings):
+    # Guest upload (unsaved)
+    u_guest = client.post("/v1/uploads", headers=auth_headers, files={"file": ("g.png", _png(), "image/png")}).json()
+    guest_path = Path(db_session.get(Upload, u_guest["upload_id"]).file_path)
+    assert guest_path.exists()
+
+    # Signed-in user upload + saved solution
+    u_headers = {**auth_headers, "X-User-Id": "user-1", "X-User-Email": "u1@test.local"}
+    u_saved = client.post("/v1/uploads", headers=u_headers, files={"file": ("s.png", _png(), "image/png")}).json()
+    r = client.post("/v1/solve", headers=u_headers, json=_solve_req(save=True, upload_id=u_saved["upload_id"]))
+    assert _last_sse(r.text)[0] == "done"
+
+    # Advance clock by 65 minutes and run cleanup
+    future = datetime.now(timezone.utc) + timedelta(minutes=65)
+    db_session.expire_all()
+    stats = run_cleanup_once(db_session, now=future)
+    assert stats["deleted_uploads"] == 1
+    assert not guest_path.exists()
+
+    # Saved upload & solution remain
+    saved_row = db_session.get(Upload, u_saved["upload_id"])
+    assert saved_row is not None and Path(saved_row.file_path).exists()
+
+    hist = client.get("/v1/history", headers=u_headers).json()
+    assert len(hist["items"]) == 1
+
+
+def test_cache_entry_contains_no_user_fields():
+    cols = set(CacheEntry.__table__.columns.keys())
+    assert "user_id" not in cols
+    assert "client_key" not in cols
+    assert "email" not in cols
+
+
+def test_logs_contain_no_pii_or_image(client, auth_headers, caplog):
+    caplog.set_level(logging.INFO)
+    caplog.handler.addFilter(RedactingFilter())
+    req = _solve_req("Öğrenci ali@okul.edu.tr 10000000146 için x^2 - 5x + 6 = 0")
+    r = client.post("/v1/solve", headers=auth_headers, json=req)
+    assert r.status_code == 200
+    combined = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "ali@okul.edu.tr" not in combined
+    assert "10000000146" not in combined
+
+
+def test_chat_feedback_admin_and_delete_account(client, auth_headers):
+    u_headers = {**auth_headers, "X-User-Id": "u-42", "X-User-Email": "student@test.local"}
+    r = client.post("/v1/solve", headers=u_headers, json=_solve_req("__mock_unverified__ eylemsizlik", save=True))
+    ev, data = _last_sse(r.text)
+    assert ev == "done"
+    sol_id = data["solution_id"]
+
+    # Follow-up chat (on-topic & off-topic)
+    c1 = client.post(f"/v1/solutions/{sol_id}/chat", headers=u_headers, json={"message": "Bu adımı tekrar açıklar mısın?"})
+    assert c1.status_code == 200 and "done" in c1.text
+    c2 = client.post(f"/v1/solutions/{sol_id}/chat", headers=u_headers, json={"message": "Bana yemek tarifi ver"})
+    assert "matematik, fizik ve kimya" in c2.text.lower()
+
+    # Feedback
+    fb = client.post(f"/v1/solutions/{sol_id}/feedback", headers=u_headers, json={"rating": "up", "comment": "Netti"})
+    assert fb.status_code == 200 and fb.json()["ok"] is True
+
+    # Admin requires admin header
+    assert client.get("/v1/admin/overview", headers=u_headers).status_code == 403
+    adm_headers = {**auth_headers, "X-User-Id": "adm-1", "X-User-Email": "admin@test.local"}
+    ov = client.get("/v1/admin/overview", headers=adm_headers)
+    assert ov.status_code == 200
+    ov_json = ov.json()
+    assert ov_json["counts"]["total_solutions"] >= 1
+    assert any(item["id"] == sol_id for item in ov_json["review_queue"])
+
+    # Account deletion removes user data
+    d = client.delete("/v1/privacy/account", headers=u_headers)
+    assert d.status_code == 200 and d.json()["deleted"]["solutions"] >= 1
+    assert client.get("/v1/history", headers=u_headers).json()["items"] == []

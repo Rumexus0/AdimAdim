@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import path from "node:path";
+
+const SCREENSHOT_DIR = path.resolve(process.cwd(), "..", "docs", "screenshots");
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("adimadim_consent_v1", new Date().toISOString());
+  });
+});
+
+test("solve quadratic example end-to-end with verification badge and follow-up chat", async ({ page }, testInfo) => {
+  await page.goto("/");
+  if (testInfo.project.name === "chromium") {
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-home-light.png"), fullPage: true });
+  } else {
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "mobile-home-light.png"), fullPage: true });
+  }
+
+  await page.getByTestId("example-quad").click();
+  await expect(page.getByTestId("solve-btn")).toBeVisible();
+  if (testInfo.project.name === "chromium") {
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-review.png"), fullPage: true });
+  }
+  await page.getByTestId("solve-btn").click();
+
+  await expect(page.getByTestId("final-answer-card")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("verification-badge")).toHaveAttribute("data-status", "verified");
+  await expect(page.getByTestId("step-card-1")).toBeVisible();
+
+  await page.getByTestId("chat-input").fill("2. adımda neden çarpanlara ayırdık?");
+  await page.getByTestId("chat-send").click();
+  await expect(page.getByTestId("chat-msg-assistant").first()).toContainText("adım", { timeout: 10_000 });
+
+  if (testInfo.project.name === "chromium") {
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-result-light.png"), fullPage: true });
+    // Dark theme screenshot
+    await page.getByRole("button", { name: "⚙" }).click();
+    await page.getByRole("button", { name: /Koyu|Dark/i }).click();
+    await page.getByRole("button", { name: "⚙" }).click();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "desktop-result-dark.png"), fullPage: true });
+  } else {
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "mobile-result-light.png"), fullPage: true });
+  }
+});
+
+test("tutor mode gates answer until revealed", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("example-quad").click();
+  await page.getByTestId("mode-tutor").click();
+  await page.getByTestId("solve-btn").click();
+
+  await expect(page.getByTestId("show-answer-btn")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("show-answer-btn").click();
+  await expect(page.getByTestId("formatted-numeric")).toBeVisible();
+});
+
+test("off-topic question is politely refused", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("direct-question-input").fill("Osmanlı Devleti hangi yılda kurulmuştur?");
+  await page.getByRole("button", { name: /Onay|Continue/i }).click();
+  await page.getByTestId("solve-btn").click();
+
+  await expect(page.getByTestId("error-banner")).toContainText(/matematik|math/i, { timeout: 10_000 });
+});
+
+test("conceptual question stays unverified (never marked verified)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("example-conceptual").click();
+  await page.getByTestId("solve-btn").click();
+
+  await expect(page.getByTestId("verification-badge")).toHaveAttribute("data-status", "unverified", { timeout: 15_000 });
+});
+
+test("mid-stream error shows no final answer or verified badge", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("direct-question-input").fill("x^2 - 5x + 6 = 0 __mock_stream_fail__");
+  await page.getByRole("button", { name: /Onay|Continue/i }).click();
+  await page.getByTestId("solve-btn").click();
+
+  await expect(page.getByTestId("error-banner")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("final-answer-card")).toHaveCount(0);
+  await expect(page.getByTestId("verification-badge")).toHaveCount(0);
+});
+
+test("home page passes WCAG AA automated accessibility scan", async ({ page }) => {
+  await page.goto("/");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+});

@@ -1,0 +1,1224 @@
+- id: vc01
+  category: chemistry
+  visual_type: molecular_structure
+  subject: chemistry
+  topic: Organik iskelet formülünden mol kütlesi hesabı
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc01.png
+  handdrawn: false
+  latex: \text{C}_8\text{H}_9\text{NO}_2 \Rightarrow M = ?
+  plain_text: 'İskelet (çizgi-bağ) formülü şekilde verilen organik bileşiğin (parasetamol)
+    mol kütlesini (g/mol) hesaplayınız. (Atom kütleleri: H = 1,008; C = 12,011; N
+    = 14,007; O = 15,999 g/mol)'
+  gold_visual_data:
+    visual_type: molecular_structure
+    seen_summary: Skeletal structure of paracetamol (C8H9NO2, SMILES=CC(=O)Nc1ccc(O)cc1)
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: mol_1
+      confidence: 1.0
+      bbox: null
+      name: Paracetamol
+      smiles: CC(=O)Nc1ccc(O)cc1
+      formula_claimed: C8H9NO2
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C8H9NO2
+        mol_weight: 151.165
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 151.165
+    expr: null
+    unit: g/mol
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 8*12.011 + 9*1.008 + 1*14.007 + 2*15.999
+    wrt: ''
+    limit_point: ''
+    quantities:
+      C: 12.011 g/mol
+      H: 1.008 g/mol
+      N: 14.007 g/mol
+      O: 15.999 g/mol
+    expected_unit: g/mol
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vc02
+  category: chemistry
+  visual_type: molecular_structure
+  subject: chemistry
+  topic: İskelet formülünden kapalı molekül formülü bulma
+  difficulty: easy
+  lang: tr
+  image: images/visual/vc02.png
+  handdrawn: false
+  latex: '\text{Aspirin (SMILES: }\texttt{CC(=O)Oc1ccccc1C(=O)O}\text{)} \Rightarrow
+    \text{C}_9\text{H}_8\text{O}_4'
+  plain_text: Şekilde iskelet formülü verilen asetilsalisilik asit (aspirin) molekülünün
+    kapalı (molekül) formülü aşağıdakilerden hangisidir? A) C₉H₈O₄ B) C₈H₈O₄ C) C₉H₁₀O₃
+    D) C₈H₆O₄
+  gold_visual_data:
+    visual_type: molecular_structure
+    seen_summary: Skeletal structure of aspirin (C9H8O4, MW=180.16 g/mol)
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: mol_1
+      confidence: 1.0
+      bbox: null
+      name: Aspirin
+      smiles: CC(=O)Oc1ccccc1C(=O)O
+      formula_claimed: C9H8O4
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C9H8O4
+        mol_weight: 180.159
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: A
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: none
+    checkable: false
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: RDKit CalcMolFormula('CC(=O)Oc1ccccc1C(=O)O') = C9H8O4 (choice A)
+- id: vc03
+  category: chemistry
+  visual_type: lewis
+  subject: chemistry
+  topic: Lewis yapısı ve ortaklanmamış elektron çiftleri
+  difficulty: easy
+  lang: tr
+  image: images/visual/vc03.png
+  handdrawn: false
+  latex: \text{HCOOH Lewis yapısındaki yalnız elektron çifti sayısı} = ?
+  plain_text: Şekildeki formik asit (HCOOH) molekülünün Lewis nokta yapısında toplam
+    kaç adet ortaklanmamış elektron çifti (yalnız çift) vardır?
+  gold_visual_data:
+    visual_type: lewis
+    seen_summary: Lewis structure of formic acid (CH2O2) with explicit H atoms and
+      4 lone pairs shown on O atoms
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: mol_1
+      confidence: 1.0
+      bbox: null
+      name: Formic acid
+      smiles: O=CO
+      formula_claimed: CH2O2
+      atoms_note: 2 lone pairs on carbonyl O, 2 lone pairs on hydroxyl O
+      stereo: null
+      rdkit:
+        valid: true
+        formula: CH2O2
+        mol_weight: 46.025
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 4.0
+    expr: null
+    unit: ''
+    choice: null
+    parts: []
+  tolerance_rel: 0.01
+  tolerance_abs: 0.0
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 2 + 2
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: Total lone pairs on the two oxygen atoms in HCOOH
+- id: vc04
+  category: chemistry
+  visual_type: lewis
+  subject: chemistry
+  topic: Lewis yapısı ve bağlayıcı elektron çifti sayısı
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc04.png
+  handdrawn: false
+  latex: \text{CO(NH}_2\text{)}_2\text{ Lewis yapısındaki bağlayıcı elektron çifti
+    sayısı} = ?
+  plain_text: Şekildeki üre molekülünün Lewis yapısında toplam kaç adet ortaklanmış
+    (bağlayıcı) elektron çifti bulunmaktadır?
+  gold_visual_data:
+    visual_type: lewis
+    seen_summary: Lewis structure of urea (CH4N2O) with explicit H atoms, lone pairs
+      on O and N, and 8 bonding electron pairs
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: mol_1
+      confidence: 1.0
+      bbox: null
+      name: Urea
+      smiles: NC(=O)N
+      formula_claimed: CH4N2O
+      atoms_note: 1 C=O double bond (2 pairs), 2 C-N single bonds, 4 N-H single bonds
+      stereo: null
+      rdkit:
+        valid: true
+        formula: CH4N2O
+        mol_weight: 60.056
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 8.0
+    expr: null
+    unit: ''
+    choice: null
+    parts: []
+  tolerance_rel: 0.01
+  tolerance_abs: 0.0
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 2 + 2 + 4
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: Total shared (bonding) electron pairs in urea NC(=O)N
+- id: vc05
+  category: chemistry
+  visual_type: molecular_structure
+  subject: chemistry
+  topic: Organik bileşiklerde yapı izomerisi
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc05.png
+  handdrawn: false
+  latex: '\text{Referans: }\texttt{CCCCO}\;(\text{C}_4\text{H}_{10}\text{O}) \Rightarrow
+    \text{izomer: B}'
+  plain_text: Yukarıda iskelet formülü verilen referans molekülün yapı izomeri aşağıdakilerden
+    hangisidir? (A, B, C veya D)
+  gold_visual_data:
+    visual_type: molecular_structure
+    seen_summary: 'Structural isomer comparison: reference CCCCO (C4H10O) vs four
+      candidates A-D; only B (CC(O)CC) is an isomer'
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: ref
+      confidence: 1.0
+      bbox: null
+      name: Butan-1-ol
+      smiles: CCCCO
+      formula_claimed: C4H10O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C4H10O
+        mol_weight: 74.123
+        formal_charge: 0
+        matches_claimed: true
+    - id: choice_A
+      confidence: 1.0
+      bbox: null
+      name: Butanone
+      smiles: CCC(=O)C
+      formula_claimed: C4H8O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C4H8O
+        mol_weight: 72.107
+        formal_charge: 0
+        matches_claimed: true
+    - id: choice_B
+      confidence: 1.0
+      bbox: null
+      name: Butan-2-ol
+      smiles: CC(O)CC
+      formula_claimed: C4H10O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C4H10O
+        mol_weight: 74.123
+        formal_charge: 0
+        matches_claimed: true
+    - id: choice_C
+      confidence: 1.0
+      bbox: null
+      name: Pentan-1-ol
+      smiles: CCCCCO
+      formula_claimed: C5H12O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C5H12O
+        mol_weight: 88.15
+        formal_charge: 0
+        matches_claimed: true
+    - id: choice_D
+      confidence: 1.0
+      bbox: null
+      name: Propan-1-ol
+      smiles: CCCO
+      formula_claimed: C3H8O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C3H8O
+        mol_weight: 60.096
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: B
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: none
+    checkable: false
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: 'RDKit formula match (C4H10O) and distinct canonical SMILES: choice B (CC(O)CC)'
+- id: vc06
+  category: chemistry
+  visual_type: orbital_diagram
+  subject: chemistry
+  topic: Elektron dizilimi ve orbital şeması (Hund kuralı)
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc06.png
+  handdrawn: false
+  latex: '[\text{Ar}]\,4s^2\,3d^6 \Rightarrow \text{eşleşmemiş elektron sayısı} =
+    ?'
+  plain_text: Nötr bir X atomunun temel hal elektron dizilimine ait değerlik orbital
+    şeması şekilde verilmiştir. Buna göre X atomunun kaç adet eşleşmemiş (tek) elektronu
+    vardır?
+  gold_visual_data:
+    visual_type: orbital_diagram
+    seen_summary: 'Orbital box diagram for neutral Fe ([Ar] 4s2 3d6): 4s has 1 paired
+      box, 3d has 1 paired box and 4 singly occupied boxes'
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: orbitals
+      confidence: 1.0
+      bbox: null
+      title: Valence orbitals
+      headers:
+      - subshell
+      - boxes
+      - electrons
+      - unpaired
+      rows:
+      - - 4s
+        - '1'
+        - '2'
+        - '0'
+      - - 3d
+        - '5'
+        - '6'
+        - '4'
+      units: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: 4.0
+    expr: null
+    unit: ''
+    choice: null
+    parts: []
+  tolerance_rel: 0.01
+  tolerance_abs: 0.0
+  expected_unreadable: []
+  formal:
+    kind: evaluate
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 5 - (6 - 5)
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: Hund's rule for 3d^6 yields 4 unpaired electrons
+- id: vc07
+  category: chemistry
+  visual_type: mechanism
+  subject: chemistry
+  topic: Nucleophilic substitution mechanism (SN2)
+  difficulty: medium
+  lang: en
+  image: images/visual/vc07.png
+  handdrawn: false
+  latex: \text{HO}^- + \text{CH}_3\text{Br} \xrightarrow{\text{S}_\text{N}2} \text{CH}_3\text{OH}
+    + \text{Br}^-
+  plain_text: The curved-arrow diagram illustrates a concerted one-step nucleophilic
+    substitution between hydroxide ion (HO⁻) and bromomethane (CH₃Br). Which statement
+    correctly describes this reaction mechanism? A) Bimolecular SN2 mechanism proceeding
+    with inversion of configuration B) Unimolecular SN1 mechanism proceeding via a
+    planar carbocation intermediate C) Free-radical substitution initiated by homolytic
+    C–Br bond cleavage D) E2 elimination forming an alkene and water
+  gold_visual_data:
+    visual_type: mechanism
+    seen_summary: Concerted one-step SN2 backside attack of HO- on CH3Br displacing
+      Br- to give HOCH3 + Br-
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: reactant
+      confidence: 1.0
+      bbox: null
+      name: Bromomethane
+      smiles: CBr
+      formula_claimed: CH3Br
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: CH3Br
+        mol_weight: 94.939
+        formal_charge: 0
+        matches_claimed: true
+    - id: product
+      confidence: 1.0
+      bbox: null
+      name: Methanol
+      smiles: CO
+      formula_claimed: CH4O
+      atoms_note: null
+      stereo: null
+      rdkit:
+        valid: true
+        formula: CH4O
+        mol_weight: 32.042
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: A
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: none
+    checkable: false
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: Concerted backside nucleophilic attack with simultaneous leaving group departure
+      is SN2 (choice A)
+- id: vc08
+  category: chemistry
+  visual_type: periodic_table
+  subject: chemistry
+  topic: Periyodik tablo ve elektronegatiflik eğilimi
+  difficulty: easy
+  lang: tr
+  image: images/visual/vc08.png
+  handdrawn: false
+  latex: \chi(\text{T}) > \chi(\text{Z}) > \chi(\text{Y}) > \chi(\text{X})
+  plain_text: Periyodik sistemin 2. ve 3. periyotlarından alınan kesitte yerleri gösterilen
+    X, Y, Z ve T elementlerinden hangisinin elektronegatifliği en yüksektir? A) X
+    B) Y C) Z D) T
+  gold_visual_data:
+    visual_type: periodic_table
+    seen_summary: Periodic table fragment (Periods 2-3, Groups 1A-7A) highlighting
+      X (3,1A), Y (3,2A), Z (3,6A), T (2,7A)
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables:
+    - id: pt_fragment
+      confidence: 1.0
+      bbox: null
+      title: Periods 2-3, Groups 1A-7A
+      headers:
+      - Period
+      - 1A
+      - 2A
+      - 3A
+      - 4A
+      - 5A
+      - 6A
+      - 7A
+      rows:
+      - - '2'
+        - Li
+        - Be
+        - B
+        - C
+        - N
+        - O
+        - T
+      - - '3'
+        - X
+        - Y
+        - Al
+        - Si
+        - P
+        - Z
+        - Cl
+      units: []
+    scale_reliable: null
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  answer:
+    value: null
+    expr: null
+    unit: ''
+    choice: D
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: none
+    checkable: false
+    sympy_exprs: []
+    variables: []
+    target_expr: ''
+    wrt: ''
+    limit_point: ''
+    quantities: {}
+    expected_unit: ''
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.01
+    parts: []
+    note: 'Electronegativity increases left->right across a period and bottom->top
+      up a group: T (F, 3.98) > Z (S, 2.58) > Y (Mg, 1.31) > X (Na, 0.93)'
+- id: vc09
+  category: chemistry
+  visual_type: titration_curve
+  subject: chemistry
+  topic: Kuvvetli asit-baz titrasyon eğrisi ve derişim hesabı
+  difficulty: hard
+  lang: tr
+  image: images/visual/vc09.png
+  handdrawn: false
+  latex: C_a V_a = C_b V_{\text{eş}} \Rightarrow C_a = \frac{0.100 \cdot 30.0}{25.0}
+  plain_text: 25,0 mL hacmindeki derişimi bilinmeyen kuvvetli asit (HCl) çözeltisi,
+    0,100 M NaOH çözeltisi ile titre edilmektedir. Şekildeki titrasyon eğrisinden
+    eşdeğerlik hacmini okuyarak başlangıçtaki HCl çözeltisinin molar derişimini (mol/L)
+    hesaplayınız.
+  gold_visual_data:
+    visual_type: titration_curve
+    seen_summary: Strong acid-strong base titration curve of 25.0 mL HCl with 0.100
+      M NaOH; equivalence point at V=30.0 mL, pH=7.0
+    axes:
+    - id: x_axis
+      confidence: 1.0
+      bbox: null
+      name: x
+      label: Eklenen 0,100 M NaOH Hacmi
+      unit: mL
+      scale: linear
+      min: 0.0
+      max: 50.0
+      ticks:
+      - value: 0.0
+        pixel: 195.4
+        label_bbox: null
+      - value: 10.0
+        pixel: 386.92
+        label_bbox: null
+      - value: 20.0
+        pixel: 578.44
+        label_bbox: null
+      - value: 30.0
+        pixel: 769.96
+        label_bbox: null
+      - value: 40.0
+        pixel: 961.48
+        label_bbox: null
+      - value: 50.0
+        pixel: 1153.0
+        label_bbox: null
+      calibration: null
+    - id: y_axis
+      confidence: 1.0
+      bbox: null
+      name: y
+      label: pH
+      unit: ''
+      scale: linear
+      min: 0.0
+      max: 14.0
+      ticks:
+      - value: 0.0
+        pixel: 801.2
+        label_bbox: null
+      - value: 2.0
+        pixel: 732.11
+        label_bbox: null
+      - value: 4.0
+        pixel: 663.03
+        label_bbox: null
+      - value: 6.0
+        pixel: 593.94
+        label_bbox: null
+      - value: 8.0
+        pixel: 524.86
+        label_bbox: null
+      - value: 10.0
+        pixel: 455.77
+        label_bbox: null
+      - value: 12.0
+        pixel: 386.69
+        label_bbox: null
+      - value: 14.0
+        pixel: 317.6
+        label_bbox: null
+      calibration: null
+    points_and_curves:
+    - id: eq_point
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: equivalence_point
+      x: 30.0
+      y: 7.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  gold_axes_px:
+    x:
+    - - 0.0
+      - 195.4
+    - - 10.0
+      - 386.92
+    - - 20.0
+      - 578.44
+    - - 30.0
+      - 769.96
+    - - 40.0
+      - 961.48
+    - - 50.0
+      - 1153.0
+    y:
+    - - 0.0
+      - 801.2
+    - - 2.0
+      - 732.11
+    - - 4.0
+      - 663.03
+    - - 6.0
+      - 593.94
+    - - 8.0
+      - 524.86
+    - - 10.0
+      - 455.77
+    - - 12.0
+      - 386.69
+    - - 14.0
+      - 317.6
+  gold_axes_px_image: clean
+  answer:
+    value: 0.12
+    expr: null
+    unit: mol/L
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: stoichiometry
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: C_b * V_eq / V_a
+    wrt: ''
+    limit_point: ''
+    quantities:
+      V_a: 25.0 mL
+      C_b: 0.100 mol/L
+      V_eq: 30.0 mL
+    expected_unit: mol/L
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vc10
+  category: chemistry
+  visual_type: energy_diagram
+  subject: chemistry
+  topic: Potansiyel enerji diyagramı ve tepkime entalpisi
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc10.png
+  handdrawn: false
+  latex: \Delta H = E_{\text{ürün}} - E_{\text{giren}} = 30 - 80 = -50\text{ kJ/mol}
+  plain_text: Şekildeki potansiyel enerji – tepkime koordinatı diyagramına göre tepkimenin
+    entalpi değişimi (ΔH) kaç kJ/mol'dür?
+  gold_visual_data:
+    visual_type: energy_diagram
+    seen_summary: 'Exothermic potential energy diagram: reactants=80 kJ/mol, transition
+      state=210 kJ/mol, products=30 kJ/mol (y-tick 30 blotted)'
+    axes:
+    - id: x_axis
+      confidence: 1.0
+      bbox: null
+      name: x
+      label: Tepkime Koordinatı
+      unit: ''
+      scale: linear
+      min: 0.0
+      max: 10.0
+      ticks:
+      - value: 0.0
+        pixel: 218.2
+        label_bbox: null
+      - value: 2.5
+        pixel: 451.9
+        label_bbox: null
+      - value: 5.0
+        pixel: 685.6
+        label_bbox: null
+      - value: 7.5
+        pixel: 919.3
+        label_bbox: null
+      - value: 10.0
+        pixel: 1153.0
+        label_bbox: null
+      calibration: null
+    - id: y_axis
+      confidence: 0.7
+      bbox: null
+      name: y
+      label: Potansiyel Enerji
+      unit: kJ/mol
+      scale: linear
+      min: 0.0
+      max: 245.0
+      ticks:
+      - value: 0.0
+        pixel: 708.0
+        label_bbox: null
+      - value: 30.0
+        pixel: 650.69
+        label_bbox: null
+      - value: 80.0
+        pixel: 555.18
+        label_bbox: null
+      - value: 210.0
+        pixel: 306.86
+        label_bbox: null
+      calibration: null
+    points_and_curves:
+    - id: reactants
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: Girenler
+      x: 1.5
+      y: 80.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    - id: transition_state
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: Aktifleşmiş Kompleks
+      x: 5.0
+      y: 210.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    - id: products
+      confidence: 0.0
+      bbox: null
+      kind: point
+      label: Ürünler
+      x: 8.5
+      y: 30.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable:
+    - id: products
+      description: Products energy level tick label (30 kJ/mol) on y-axis is blotted
+      location_hint: y-axis label for products plateau
+      user_value: null
+    conflicts: []
+    confidence: 0.65
+  gold_axes_px:
+    x:
+    - - 0.0
+      - 218.2
+    - - 2.5
+      - 451.9
+    - - 5.0
+      - 685.6
+    - - 7.5
+      - 919.3
+    - - 10.0
+      - 1153.0
+    y:
+    - - 0.0
+      - 708.0
+    - - 30.0
+      - 650.69
+    - - 80.0
+      - 555.18
+    - - 210.0
+      - 306.86
+  answer:
+    value: -50.0
+    expr: null
+    unit: kJ/mol
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable:
+  - products
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: E_p - E_r
+    wrt: ''
+    limit_point: ''
+    quantities:
+      E_r: 80 kJ/mol
+      E_p: 30 kJ/mol
+      E_ts: 210 kJ/mol
+    expected_unit: kJ/mol
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vc11
+  category: chemistry
+  visual_type: energy_diagram
+  subject: chemistry
+  topic: Endotermik tepkime ve ileri aktifleşme enerjisi
+  difficulty: medium
+  lang: tr
+  image: images/visual/vc11.png
+  handdrawn: false
+  latex: E_a = E_{\text{aktifleşmiş}} - E_{\text{giren}} = 185 - 40 = 145\text{ kJ/mol}
+  plain_text: Şekildeki endotermik tepkimeye ait potansiyel enerji diyagramından yararlanarak
+    tepkimenin ileri aktifleşme enerjisini (E_a, kJ/mol) hesaplayınız.
+  gold_visual_data:
+    visual_type: energy_diagram
+    seen_summary: 'Endothermic potential energy diagram: reactants=40 kJ/mol, transition
+      state=185 kJ/mol, products=115 kJ/mol'
+    axes:
+    - id: x_axis
+      confidence: 1.0
+      bbox: null
+      name: x
+      label: Tepkime Koordinatı
+      unit: ''
+      scale: linear
+      min: 0.0
+      max: 10.0
+      ticks:
+      - value: 0.0
+        pixel: 218.2
+        label_bbox: null
+      - value: 2.5
+        pixel: 451.9
+        label_bbox: null
+      - value: 5.0
+        pixel: 685.6
+        label_bbox: null
+      - value: 7.5
+        pixel: 919.3
+        label_bbox: null
+      - value: 10.0
+        pixel: 1153.0
+        label_bbox: null
+      calibration: null
+    - id: y_axis
+      confidence: 1.0
+      bbox: null
+      name: y
+      label: Potansiyel Enerji
+      unit: kJ/mol
+      scale: linear
+      min: 0.0
+      max: 225.0
+      ticks:
+      - value: 0.0
+        pixel: 708.0
+        label_bbox: null
+      - value: 40.0
+        pixel: 624.8
+        label_bbox: null
+      - value: 115.0
+        pixel: 468.8
+        label_bbox: null
+      - value: 185.0
+        pixel: 323.2
+        label_bbox: null
+      - value: 220.0
+        pixel: 250.4
+        label_bbox: null
+      calibration: null
+    points_and_curves:
+    - id: reactants
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: Girenler
+      x: 1.5
+      y: 40.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    - id: transition_state
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: Aktifleşmiş Kompleks
+      x: 5.0
+      y: 185.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    - id: products
+      confidence: 1.0
+      bbox: null
+      kind: point
+      label: Ürünler
+      x: 8.5
+      y: 115.0
+      uncertainty_x: null
+      uncertainty_y: null
+      equation_guess: null
+      values: []
+      source: llm
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures: []
+    tables: []
+    scale_reliable: true
+    unreadable: []
+    conflicts: []
+    confidence: 1.0
+  gold_axes_px:
+    x:
+    - - 0.0
+      - 218.2
+    - - 2.5
+      - 451.9
+    - - 5.0
+      - 685.6
+    - - 7.5
+      - 919.3
+    - - 10.0
+      - 1153.0
+    y:
+    - - 0.0
+      - 708.0
+    - - 40.0
+      - 624.8
+    - - 115.0
+      - 468.8
+    - - 185.0
+      - 323.2
+    - - 220.0
+      - 250.4
+  gold_axes_px_image: clean
+  answer:
+    value: 145.0
+    expr: null
+    unit: kJ/mol
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable: []
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: E_ts - E_r
+    wrt: ''
+    limit_point: ''
+    quantities:
+      E_r: 40 kJ/mol
+      E_ts: 185 kJ/mol
+      E_p: 115 kJ/mol
+    expected_unit: kJ/mol
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''
+- id: vc12
+  category: chemistry
+  visual_type: molecular_structure
+  subject: chemistry
+  topic: Halojenli organik bileşik mol kütlesi
+  difficulty: hard
+  lang: tr
+  image: images/visual/vc12.png
+  handdrawn: false
+  latex: \text{C}_3\text{H}_5\text{BrO}_2 \Rightarrow M = ?
+  plain_text: 'İskelet formülü şekilde verilen halojenli karboksilik asidin mol kütlesini
+    (g/mol) hesaplayınız. (Atom kütleleri: H = 1,008; C = 12,011; O = 15,999; F =
+    18,998; Cl = 35,45; Br = 79,904 g/mol)'
+  gold_visual_data:
+    visual_type: molecular_structure
+    seen_summary: Skeletal structure of 3-bromopropanoic acid (C3H5BrO2, SMILES=O=C(O)CCBr)
+      with Br heteroatom label blotted
+    axes: []
+    points_and_curves: []
+    vectors: []
+    geometry: []
+    circuit: []
+    chemistry_structures:
+    - id: mol_1
+      confidence: 0.4
+      bbox: null
+      name: 3-bromopropanoic acid
+      smiles: O=C(O)CCBr
+      formula_claimed: C3H5BrO2
+      atoms_note: Terminal Br atom label is covered by a blot
+      stereo: null
+      rdkit:
+        valid: true
+        formula: C3H5BrO2
+        mol_weight: 152.975
+        formal_charge: 0
+        matches_claimed: true
+    tables: []
+    scale_reliable: null
+    unreadable:
+    - id: mol_1
+      description: Halogen atom symbol (Br) at the terminal carbon is obscured by
+        a blot
+      location_hint: terminal substituent on the carbon chain
+      user_value: null
+    conflicts: []
+    confidence: 0.55
+  answer:
+    value: 152.975
+    expr: null
+    unit: g/mol
+    choice: null
+    parts: []
+  tolerance_rel: 0.02
+  tolerance_abs: null
+  expected_unreadable:
+  - mol_1
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    sympy_exprs: []
+    variables: []
+    target_expr: 3*12.011 + 5*1.008 + 2*15.999 + 1*79.904
+    wrt: ''
+    limit_point: ''
+    quantities:
+      C: 12.011 g/mol
+      H: 1.008 g/mol
+      O: 15.999 g/mol
+      Br: 79.904 g/mol
+    expected_unit: g/mol
+    chem_equation: ''
+    netlist: []
+    circuit_target: ''
+    forces: []
+    tolerance_rel: 0.02
+    parts: []
+    note: ''

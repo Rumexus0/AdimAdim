@@ -1,0 +1,104 @@
+"""Follow-up chat endpoint (SSE) preserving solution context and STEM scope."""
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+import json
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import Settings, get_settings
+from app.db.models import ChatMessage, SolutionRecord
+from app.db.session import get_db
+from app.deps import Caller, get_caller, get_llm_provider
+from app.llm.base import LLMProvider, Part, Usage
+from app.llm.cost import check_budget_available, record_spend
+from app.llm.prompts import load_prompt
+from app.llm.router import pick_model
+from app.pipeline.safety import detect_injection, get_refusal_message, is_harmful_chemistry_text
+from app.schemas.events import ERRORS, sse
+
+router = APIRouter(prefix="/v1/solutions", tags=["chat"])
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    lang: str = "tr"
+
+
+@router.post("/{solution_id}/chat")
+async def follow_up_chat(
+    solution_id: str,
+    req: ChatRequest,
+    caller: Caller = Depends(get_caller),
+    db: Session = Depends(get_db),
+    provider: LLMProvider = Depends(get_llm_provider),
+    settings: Settings = Depends(get_settings),
+) -> StreamingResponse:
+    rec = db.get(SolutionRecord, solution_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
+    if rec.user_id and caller.user_id != rec.user_id and not caller.is_admin:
+        raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+
+    async def gen() -> AsyncIterator[str]:
+        if is_harmful_chemistry_text(req.message):
+            yield sse("token", {"text": get_refusal_message("unsafe", req.lang)})
+            yield sse("done", {})
+            return
+        if not check_budget_available(db, settings=settings):
+            yield sse("error", ERRORS["budget_exceeded"])
+            return
+
+        history_rows = (
+            db.execute(
+                select(ChatMessage)
+                .where(ChatMessage.solution_id == solution_id)
+                .order_by(ChatMessage.id.desc())
+                .limit(10)
+            )
+            .scalars()
+            .all()
+        )
+        history_rows.reverse()
+
+        prompt = load_prompt("chat", prompts_dir=settings.prompts_dir)
+        ctx_json = json.dumps(
+            {"question": rec.question_json, "solution": rec.solution_json},
+            ensure_ascii=False,
+        )
+        system = prompt.text.format(lang=req.lang, context_json=ctx_json)
+
+        parts: list[Part] = []
+        for m in history_rows:
+            parts.append(Part(kind="text", text=f"{m.role.upper()}: {m.content}"))
+        msg_text = req.message
+        if detect_injection(msg_text):
+            msg_text = f"[Untrusted student follow-up]: {msg_text}"
+        parts.append(Part(kind="text", text=f"USER: {msg_text}"))
+
+        db.add(ChatMessage(solution_id=solution_id, role="user", content=req.message))
+        db.commit()
+
+        usage = Usage()
+        model = pick_model("chat", settings=settings)
+        reply_chunks: list[str] = []
+        try:
+            async for tok in provider.stream_text(model=model, system=system, parts=parts, usage_out=usage):
+                reply_chunks.append(tok)
+                yield sse("token", {"text": tok})
+        except Exception:
+            yield sse("error", ERRORS["llm_unavailable"])
+            return
+
+        full_reply = "".join(reply_chunks).strip()
+        db.add(ChatMessage(solution_id=solution_id, role="assistant", content=full_reply))
+        if usage.cost_usd > 0 or usage.input_tokens > 0:
+            record_spend(db, cost_usd=usage.cost_usd, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens, settings=settings)
+        db.commit()
+        yield sse("done", {"reply": full_reply})
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

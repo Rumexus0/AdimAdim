@@ -1,0 +1,797 @@
+- id: p001
+  subject: physics
+  topic: kinematik
+  difficulty: easy
+  lang: tr
+  latex: 72 km/h sabit hızla giden bir araç 5 saniyede kaç metre yol alır?
+  plain_text: 72 km/h sabit hızla giden bir araç 5 saniyede kaç metre yol alır?
+  answer:
+    value: 100.0
+    expr: null
+    unit: m
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v: 72 km/hour
+      t: 5 s
+    target_expr: v * t
+    expected_unit: m
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p001_printed.png
+    handwritten: images/text/p001_hand.png
+- id: p002
+  subject: physics
+  topic: kinematik
+  difficulty: easy
+  lang: tr
+  latex: Durgun halden 3 m/s² ivmeyle hızlanan cismin 6 s sonraki hızı kaç m/s olur?
+  plain_text: Durgun halden 3 m/s² ivmeyle hızlanan cismin 6 s sonraki hızı kaç m/s
+    olur?
+  answer:
+    value: 18.0
+    expr: null
+    unit: m/s
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      a: 3 m/s**2
+      t: 6 s
+    target_expr: a * t
+    expected_unit: m/s
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p002_printed.png
+    handwritten: images/text/p002_hand.png
+- id: p003
+  subject: physics
+  topic: kinematik
+  difficulty: medium
+  lang: tr
+  latex: 10 m/s ilk hızla 2 m/s² ivmeyle hızlanan cisim 4 s'de kaç m yol alır?
+  plain_text: 10 m/s ilk hızla 2 m/s² ivmeyle hızlanan cisim 4 s'de kaç m yol alır?
+  answer:
+    value: 56.0
+    expr: null
+    unit: m
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v0: 10 m/s
+      a: 2 m/s**2
+      t: 4 s
+    target_expr: v0*t + 0.5*a*t**2
+    expected_unit: m
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p003_printed.png
+    handwritten: images/text/p003_hand.png
+- id: p004
+  subject: physics
+  topic: kinematik
+  difficulty: medium
+  lang: en
+  latex: An object falls freely from rest for 3 s (g = 9.80665 m/s^2). Find the distance
+    fallen in meters.
+  plain_text: An object falls freely from rest for 3 s (g = 9.80665 m/s^2). Find the
+    distance fallen in meters.
+  answer:
+    value: 44.129925
+    expr: null
+    unit: m
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      g: 9.80665 m/s**2
+      t: 3 s
+    target_expr: 0.5*g*t**2
+    expected_unit: m
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p004_printed.png
+    handwritten: images/text/p004_hand.png
+- id: p005
+  subject: physics
+  topic: kinematik
+  difficulty: hard
+  lang: tr
+  latex: 20 m/s hızla yukarı atılan cisim çıkabileceği maksimum yüksekliğe (g = 9.80665
+    m/s²) kaç metrede ulaşır?
+  plain_text: 20 m/s hızla yukarı atılan cisim çıkabileceği maksimum yüksekliğe (g
+    = 9.80665 m/s²) kaç metrede ulaşır?
+  answer:
+    value: 20.394324
+    expr: null
+    unit: m
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v0: 20 m/s
+      g: 9.80665 m/s**2
+    target_expr: v0**2 / (2*g)
+    expected_unit: m
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p005_printed.png
+    handwritten: images/text/p005_hand.png
+- id: p006
+  subject: physics
+  topic: dinamik
+  difficulty: easy
+  lang: tr
+  latex: 4 kg kütleli cisme 20 N net kuvvet etki ederse ivmesi kaç m/s² olur?
+  plain_text: 4 kg kütleli cisme 20 N net kuvvet etki ederse ivmesi kaç m/s² olur?
+  answer:
+    value: 5.0
+    expr: null
+    unit: m/s**2
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      F: 20 N
+      m: 4 kg
+    target_expr: F / m
+    expected_unit: m/s**2
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p006_printed.png
+    handwritten: images/text/p006_hand.png
+- id: p007
+  subject: physics
+  topic: dinamik
+  difficulty: easy
+  lang: tr
+  latex: 5 kg kütleli bir cismin Dünya'daki ağırlığı (g = 9.80665 m/s²) kaç Newton'dur?
+  plain_text: 5 kg kütleli bir cismin Dünya'daki ağırlığı (g = 9.80665 m/s²) kaç Newton'dur?
+  answer:
+    value: 49.03325
+    expr: null
+    unit: N
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 5 kg
+      g: 9.80665 m/s**2
+    target_expr: m * g
+    expected_unit: N
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p007_printed.png
+    handwritten: images/text/p007_hand.png
+- id: p008
+  subject: physics
+  topic: dinamik
+  difficulty: medium
+  lang: tr
+  latex: 10 kg kütleli cisim yatay zeminde 40 N kuvvetle çekiliyor. Sürtünme katsayısı
+    0.2 ise ivme (g = 9.80665 m/s²) kaç m/s² olur?
+  plain_text: 10 kg kütleli cisim yatay zeminde 40 N kuvvetle çekiliyor. Sürtünme
+    katsayısı 0.2 ise ivme (g = 9.80665 m/s²) kaç m/s² olur?
+  answer:
+    value: 2.03867
+    expr: null
+    unit: m/s**2
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 10 kg
+      F: 40 N
+      mu: '0.2'
+      g: 9.80665 m/s**2
+    target_expr: (F - mu*m*g) / m
+    expected_unit: m/s**2
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p008_printed.png
+    handwritten: images/text/p008_hand.png
+- id: p009
+  subject: physics
+  topic: dinamik
+  difficulty: hard
+  lang: tr
+  latex: Sürtünmesiz 30° eğik düzlemde kayan bir cismin ivmesi (g = 9.80665 m/s²)
+    kaç m/s² olur?
+  plain_text: Sürtünmesiz 30° eğik düzlemde kayan bir cismin ivmesi (g = 9.80665 m/s²)
+    kaç m/s² olur?
+  answer:
+    value: 4.903325
+    expr: null
+    unit: m/s**2
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      g: 9.80665 m/s**2
+      s30: '0.5'
+    target_expr: g * s30
+    expected_unit: m/s**2
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p009_printed.png
+    handwritten: images/text/p009_hand.png
+- id: p010
+  subject: physics
+  topic: iş ve enerji
+  difficulty: easy
+  lang: tr
+  latex: 2 kg kütleli ve 6 m/s hızla hareket eden cismin kinetik enerjisi kaç Joule'dür?
+  plain_text: 2 kg kütleli ve 6 m/s hızla hareket eden cismin kinetik enerjisi kaç
+    Joule'dür?
+  answer:
+    value: 36.0
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 2 kg
+      v: 6 m/s
+    target_expr: 0.5 * m * v**2
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p010_printed.png
+    handwritten: images/text/p010_hand.png
+- id: p011
+  subject: physics
+  topic: iş ve enerji
+  difficulty: easy
+  lang: tr
+  latex: 3 kg kütleli cisim 10 m yükseklikte iken potansiyel enerjisi (g = 9.80665
+    m/s²) kaç J olur?
+  plain_text: 3 kg kütleli cisim 10 m yükseklikte iken potansiyel enerjisi (g = 9.80665
+    m/s²) kaç J olur?
+  answer:
+    value: 294.1995
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 3 kg
+      g: 9.80665 m/s**2
+      h: 10 m
+    target_expr: m * g * h
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p011_printed.png
+    handwritten: images/text/p011_hand.png
+- id: p012
+  subject: physics
+  topic: iş ve enerji
+  difficulty: medium
+  lang: tr
+  latex: 50 N kuvvet cismi kuvvet yönünde 8 m hareket ettiriyor. Bu iş 4 s'de yapılırsa
+    güç kaç Watt'tır?
+  plain_text: 50 N kuvvet cismi kuvvet yönünde 8 m hareket ettiriyor. Bu iş 4 s'de
+    yapılırsa güç kaç Watt'tır?
+  answer:
+    value: 100.0
+    expr: null
+    unit: W
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      F: 50 N
+      d: 8 m
+      t: 4 s
+    target_expr: F * d / t
+    expected_unit: W
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p012_printed.png
+    handwritten: images/text/p012_hand.png
+- id: p013
+  subject: physics
+  topic: iş ve enerji
+  difficulty: hard
+  lang: tr
+  latex: k = 200 N/m sabitli yay 0.1 m sıkıştırıldığında depolanan esneklik potansiyel
+    enerjisi kaç J olur?
+  plain_text: k = 200 N/m sabitli yay 0.1 m sıkıştırıldığında depolanan esneklik potansiyel
+    enerjisi kaç J olur?
+  answer:
+    value: 1.0
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      k: 200 N/m
+      x: 0.1 m
+    target_expr: 0.5 * k * x**2
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p013_printed.png
+    handwritten: images/text/p013_hand.png
+- id: p014
+  subject: physics
+  topic: momentum
+  difficulty: easy
+  lang: tr
+  latex: 3 kg kütleli ve 8 m/s hızla giden cismin çizgisel momentumu kaç kg·m/s'dir?
+  plain_text: 3 kg kütleli ve 8 m/s hızla giden cismin çizgisel momentumu kaç kg·m/s'dir?
+  answer:
+    value: 24.0
+    expr: null
+    unit: kg*m/s
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 3 kg
+      v: 8 m/s
+    target_expr: m * v
+    expected_unit: kg*m/s
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p014_printed.png
+    handwritten: images/text/p014_hand.png
+- id: p015
+  subject: physics
+  topic: momentum
+  difficulty: medium
+  lang: tr
+  latex: 2 kg kütleli 6 m/s hızlı cisim, duran 4 kg kütleli cisimle esnek olmayan
+    çarpışma yapıp kenetleniyor. Ortak hız kaç m/s olur?
+  plain_text: 2 kg kütleli 6 m/s hızlı cisim, duran 4 kg kütleli cisimle esnek olmayan
+    çarpışma yapıp kenetleniyor. Ortak hız kaç m/s olur?
+  answer:
+    value: 2.0
+    expr: null
+    unit: m/s
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m1: 2 kg
+      v1: 6 m/s
+      m2: 4 kg
+    target_expr: (m1*v1) / (m1 + m2)
+    expected_unit: m/s
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p015_printed.png
+    handwritten: images/text/p015_hand.png
+- id: p016
+  subject: physics
+  topic: çembersel hareket
+  difficulty: medium
+  lang: tr
+  latex: 2 m yarıçaplı çemberde 6 m/s sabit süratle dönen cismin merkezcil ivmesi
+    kaç m/s²'dir?
+  plain_text: 2 m yarıçaplı çemberde 6 m/s sabit süratle dönen cismin merkezcil ivmesi
+    kaç m/s²'dir?
+  answer:
+    value: 18.0
+    expr: null
+    unit: m/s**2
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v: 6 m/s
+      r: 2 m
+    target_expr: v**2 / r
+    expected_unit: m/s**2
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p016_printed.png
+    handwritten: images/text/p016_hand.png
+- id: p017
+  subject: physics
+  topic: çembersel hareket
+  difficulty: hard
+  lang: tr
+  latex: 1.5 kg kütleli cisim 0.5 m yarıçaplı yörüngede 4 m/s hızla dönüyor. Merkezcil
+    kuvvet kaç N'dur?
+  plain_text: 1.5 kg kütleli cisim 0.5 m yarıçaplı yörüngede 4 m/s hızla dönüyor.
+    Merkezcil kuvvet kaç N'dur?
+  answer:
+    value: 48.0
+    expr: null
+    unit: N
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 1.5 kg
+      v: 4 m/s
+      r: 0.5 m
+    target_expr: m * v**2 / r
+    expected_unit: N
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p017_printed.png
+    handwritten: images/text/p017_hand.png
+- id: p018
+  subject: physics
+  topic: elektrik
+  difficulty: easy
+  lang: tr
+  latex: 12 V gerilim altında 4 Ω dirençten geçen akım kaç Amper'dir?
+  plain_text: 12 V gerilim altında 4 Ω dirençten geçen akım kaç Amper'dir?
+  answer:
+    value: 3.0
+    expr: null
+    unit: A
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      V: 12 V
+      R: 4 ohm
+    target_expr: V / R
+    expected_unit: A
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p018_printed.png
+    handwritten: images/text/p018_hand.png
+- id: p019
+  subject: physics
+  topic: elektrik
+  difficulty: medium
+  lang: tr
+  latex: Paralel bağlı 6 Ω ve 3 Ω dirençlerin eşdeğer direnci kaç Ω'dur?
+  plain_text: Paralel bağlı 6 Ω ve 3 Ω dirençlerin eşdeğer direnci kaç Ω'dur?
+  answer:
+    value: 2.0
+    expr: null
+    unit: ohm
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      R1: 6 ohm
+      R2: 3 ohm
+    target_expr: (R1*R2)/(R1+R2)
+    expected_unit: ohm
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p019_printed.png
+    handwritten: images/text/p019_hand.png
+- id: p020
+  subject: physics
+  topic: elektrik
+  difficulty: medium
+  lang: en
+  latex: What is the electrical power dissipated in a 10 ohm resistor carrying a current
+    of 2 A?
+  plain_text: What is the electrical power dissipated in a 10 ohm resistor carrying
+    a current of 2 A?
+  answer:
+    value: 40.0
+    expr: null
+    unit: W
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      I: 2 A
+      R: 10 ohm
+    target_expr: I**2 * R
+    expected_unit: W
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p020_printed.png
+    handwritten: images/text/p020_hand.png
+- id: p021
+  subject: physics
+  topic: elektrik
+  difficulty: hard
+  lang: tr
+  latex: 100 μF kapasiteli kondansatör 20 V'a şarj edildiğinde depoladığı enerji kaç
+    Joule'dür?
+  plain_text: 100 μF kapasiteli kondansatör 20 V'a şarj edildiğinde depoladığı enerji
+    kaç Joule'dür?
+  answer:
+    value: 0.02
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      C: 100 microfarad
+      V: 20 V
+    target_expr: 0.5 * C * V**2
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p021_printed.png
+    handwritten: images/text/p021_hand.png
+- id: p022
+  subject: physics
+  topic: optik
+  difficulty: medium
+  lang: tr
+  latex: Odak uzaklığı 10 cm olan ince kenarlı merceğin 30 cm uzağındaki cismin görüntüsü
+    mercekten kaç cm uzakta oluşur?
+  plain_text: Odak uzaklığı 10 cm olan ince kenarlı merceğin 30 cm uzağındaki cismin
+    görüntüsü mercekten kaç cm uzakta oluşur?
+  answer:
+    value: 15.0
+    expr: null
+    unit: cm
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      f: 10 cm
+      do: 30 cm
+    target_expr: 1 / (1/f - 1/do)
+    expected_unit: cm
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p022_printed.png
+    handwritten: images/text/p022_hand.png
+- id: p023
+  subject: physics
+  topic: optik
+  difficulty: hard
+  lang: tr
+  latex: Odak uzaklığı 15 cm olan çukur aynanın 25 cm önüne konulan cismin görüntüsünün
+    aynadan uzaklığı kaç cm'dir?
+  plain_text: Odak uzaklığı 15 cm olan çukur aynanın 25 cm önüne konulan cismin görüntüsünün
+    aynadan uzaklığı kaç cm'dir?
+  answer:
+    value: 37.5
+    expr: null
+    unit: cm
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      f: 15 cm
+      do: 25 cm
+    target_expr: 1 / (1/f - 1/do)
+    expected_unit: cm
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p023_printed.png
+    handwritten: images/text/p023_hand.png
+- id: p024
+  subject: physics
+  topic: termodinamik
+  difficulty: easy
+  lang: tr
+  latex: 1 kg suyu (c = 4186 J/(kg·K)) 20 °C'den 45 °C'ye ısıtmak için gereken ısı
+    kaç Joule'dür?
+  plain_text: 1 kg suyu (c = 4186 J/(kg·K)) 20 °C'den 45 °C'ye ısıtmak için gereken
+    ısı kaç Joule'dür?
+  answer:
+    value: 104650.0
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      m: 1 kg
+      c: 4186 J/(kg*K)
+      dT: 25 K
+    target_expr: m * c * dT
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p024_printed.png
+    handwritten: images/text/p024_hand.png
+- id: p025
+  subject: physics
+  topic: termodinamik
+  difficulty: medium
+  lang: tr
+  latex: 2 mol ideal gaz 300 K sıcaklıkta 0.05 m³ hacim kaplıyor. Basıncı (R = 8.314462618
+    J/(mol·K)) kaç Pascal'dır?
+  plain_text: 2 mol ideal gaz 300 K sıcaklıkta 0.05 m³ hacim kaplıyor. Basıncı (R
+    = 8.314462618 J/(mol·K)) kaç Pascal'dır?
+  answer:
+    value: 99773.551416
+    expr: null
+    unit: Pa
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      n: 2 mol
+      R: 8.314462618 J/(mol*K)
+      T: 300 K
+      V: 0.05 m**3
+    target_expr: n*R*T/V
+    expected_unit: Pa
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p025_printed.png
+    handwritten: images/text/p025_hand.png
+- id: p026
+  subject: physics
+  topic: termodinamik
+  difficulty: hard
+  lang: tr
+  latex: Sıcaklığı 600 K ve soğuk kaynağı 300 K olan bir Carnot motorunun maksimum
+    verimi nedir (0-1 arası)?
+  plain_text: Sıcaklığı 600 K ve soğuk kaynağı 300 K olan bir Carnot motorunun maksimum
+    verimi nedir (0-1 arası)?
+  answer:
+    value: 0.5
+    expr: null
+    unit: ''
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      Th: 600 K
+      Tc: 300 K
+    target_expr: 1 - Tc/Th
+    expected_unit: ''
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p026_printed.png
+    handwritten: images/text/p026_hand.png
+- id: p027
+  subject: physics
+  topic: dalgalar
+  difficulty: easy
+  lang: tr
+  latex: Frekansı 50 Hz ve dalga boyu 2 m olan bir dalganın yayılma hızı kaç m/s'dir?
+  plain_text: Frekansı 50 Hz ve dalga boyu 2 m olan bir dalganın yayılma hızı kaç
+    m/s'dir?
+  answer:
+    value: 100.0
+    expr: null
+    unit: m/s
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      f: 50 1/s
+      lam: 2 m
+    target_expr: f * lam
+    expected_unit: m/s
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p027_printed.png
+    handwritten: images/text/p027_hand.png
+- id: p028
+  subject: physics
+  topic: dalgalar
+  difficulty: medium
+  lang: tr
+  latex: Havadaki hızı 340 m/s olan ses dalgasının frekansı 170 Hz ise dalga boyu
+    kaç metredir?
+  plain_text: Havadaki hızı 340 m/s olan ses dalgasının frekansı 170 Hz ise dalga
+    boyu kaç metredir?
+  answer:
+    value: 2.0
+    expr: null
+    unit: m
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v: 340 m/s
+      f: 170 1/s
+    target_expr: v / f
+    expected_unit: m
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p028_printed.png
+    handwritten: images/text/p028_hand.png
+- id: p029
+  subject: physics
+  topic: birim dönüşümü
+  difficulty: easy
+  lang: tr
+  latex: 108 km/h hız kaç m/s eder? (A) 20 (B) 25 (C) 30 (D) 36
+  plain_text: 108 km/h hız kaç m/s eder? (A) 20 (B) 25 (C) 30 (D) 36
+  answer:
+    value: 30.0
+    expr: null
+    unit: m/s
+    choice: C
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      v: 108 km/hour
+    target_expr: v
+    expected_unit: m/s
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p029_printed.png
+    handwritten: images/text/p029_hand.png
+- id: p030
+  subject: physics
+  topic: birim dönüşümü
+  difficulty: medium
+  lang: tr
+  latex: 2.5 kWh enerji kaç Joule'dür?
+  plain_text: 2.5 kWh enerji kaç Joule'dür?
+  answer:
+    value: 9000000.0
+    expr: null
+    unit: J
+    choice: null
+  tolerance_rel: 0.015
+  formal:
+    kind: numeric_with_units
+    checkable: true
+    quantities:
+      E: 2.5 kilowatt*hour
+    target_expr: E
+    expected_unit: J
+    tolerance_rel: 0.015
+  images:
+    printed: images/text/p030_printed.png
+    handwritten: images/text/p030_hand.png
