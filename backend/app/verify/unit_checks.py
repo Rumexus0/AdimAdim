@@ -37,6 +37,17 @@ def check_numeric_with_units(formal: FormalProblem, final_answer: FinalAnswer) -
         return checks
     try:
         expr = sp.sympify(formal.target_expr.replace("^", "**"), locals=_LOCAL_FUNCS)
+        try:
+            expr = sp.simplify(sp.expand_log(expr, force=True))
+        except Exception:
+            pass
+        def _safe_log(x, base=None):
+            xv = float(x.magnitude if hasattr(x, "magnitude") else x)
+            if base is None:
+                return math.log(xv)
+            bv = float(base.magnitude if hasattr(base, "magnitude") else base)
+            return math.log(xv, bv)
+
         env: dict[str, object] = {
             "pi": math.pi,
             "e": math.e,
@@ -44,16 +55,35 @@ def check_numeric_with_units(formal: FormalProblem, final_answer: FinalAnswer) -
             "sin": lambda x: math.sin(x.to("radian").magnitude if hasattr(x, "to") else float(x)),
             "cos": lambda x: math.cos(x.to("radian").magnitude if hasattr(x, "to") else float(x)),
             "tan": lambda x: math.tan(x.to("radian").magnitude if hasattr(x, "to") else float(x)),
-            "log": lambda x: math.log(float(x.magnitude if hasattr(x, "magnitude") else x)),
+            "log": _safe_log,
             "log10": lambda x: math.log10(float(x.magnitude if hasattr(x, "magnitude") else x)),
             "exp": lambda x: math.exp(float(x.magnitude if hasattr(x, "magnitude") else x)),
             "abs": abs,
         }
         for k, raw_q in formal.quantities.items():
             env[k] = parse_quantity(raw_q)
-        syms = [sp.Symbol(k) for k in formal.quantities]
-        fn = sp.lambdify(syms, expr, modules=[env, "math"])
-        computed = fn(*[env[k] for k in formal.quantities])
+        q_syms = {sp.Symbol(k) for k in formal.quantities}
+        extra_syms = sorted(expr.free_symbols - q_syms, key=str)
+        if extra_syms:
+            # Verify whether the result is invariant to arbitrary positive parameters (e.g. log base b)
+            sub_a = {s: 2.0 for s in extra_syms}
+            sub_b = {s: 10.0 for s in extra_syms}
+            expr_a = expr.subs(sub_a)
+            expr_b = expr.subs(sub_b)
+            syms = [sp.Symbol(k) for k in formal.quantities]
+            fn_a = sp.lambdify(syms, expr_a, modules=[env, "math"])
+            fn_b = sp.lambdify(syms, expr_b, modules=[env, "math"])
+            val_a = fn_a(*[env[k] for k in formal.quantities])
+            val_b = fn_b(*[env[k] for k in formal.quantities])
+            mag_a = float(val_a.to_base_units().magnitude if isinstance(val_a, ureg.Quantity) else val_a)
+            mag_b = float(val_b.to_base_units().magnitude if isinstance(val_b, ureg.Quantity) else val_b)
+            if not math.isclose(mag_a, mag_b, rel_tol=1e-7, abs_tol=1e-9):
+                raise ValueError(f"Tanımsız serbest sembol(ler): {[str(s) for s in extra_syms]}")
+            computed = val_a
+        else:
+            syms = [sp.Symbol(k) for k in formal.quantities]
+            fn = sp.lambdify(syms, expr, modules=[env, "math"])
+            computed = fn(*[env[k] for k in formal.quantities])
 
         claimed_num = float(final_answer.value[0] if isinstance(final_answer.value, list) else final_answer.value)
         target_u = parse_unit(final_answer.unit or formal.expected_unit)

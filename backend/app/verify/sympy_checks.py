@@ -115,6 +115,26 @@ def _execute_sympy_check(p: dict[str, Any]) -> tuple[bool | None, str]:
         sols = sp.solve(eqs, vars_syms, dict=True)
         if not sols:
             return None, "SymPy çözüm kümesi üretemedi"
+        target_raw = (p.get("target_expr") or "").strip()
+        if target_raw:
+            t_expr = parse_expr_safe(target_raw)
+            eval_vals: list[sp.Expr] = [sp.simplify(t_expr.subs(s)) for s in sols]
+            real_targets: list[float] = []
+            for ev in eval_vals:
+                try:
+                    c = complex(sp.N(ev))
+                    if abs(c.imag) < 1e-7:
+                        real_targets.append(float(c.real))
+                except Exception:
+                    pass
+            if claimed_val is not None and real_targets:
+                ok = _compare_numeric_sets(real_targets, claimed_val, rel_tol)
+                return ok, f"SymPy hedef değeri ({target_raw}): {[round(x, 6) for x in sorted(real_targets)]}"
+            cl_expr = _extract_claimed_expr(claimed_latex)
+            if cl_expr is not None:
+                ok = any(sp.simplify(ev - cl_expr) == 0 for ev in eval_vals)
+                return ok, f"SymPy hedef ifadesi ({target_raw}): {[str(ev) for ev in eval_vals]}"
+            return None, "Hedef ifade karşılaştırılamadı"
         if len(vars_syms) == 1:
             sym = vars_syms[0]
             real_vals = []
@@ -143,6 +163,22 @@ def _execute_sympy_check(p: dict[str, Any]) -> tuple[bool | None, str]:
 
     if kind in ("evaluate", "probability"):
         expr = parse_expr_safe(p.get("target_expr", ""))
+        try:
+            expr = sp.simplify(sp.expand_log(expr, force=True))
+        except Exception:
+            pass
+        if expr.free_symbols:
+            # Invariant check for arbitrary positive parameters such as unspecified log base b
+            syms = sorted(expr.free_symbols, key=str)
+            v_a = complex(sp.N(expr.subs({s: 2.0 for s in syms})))
+            v_b = complex(sp.N(expr.subs({s: 10.0 for s in syms})))
+            if abs(v_a - v_b) < 1e-7 * max(1.0, abs(v_a)) and abs(v_a.imag) < 1e-8:
+                comp = float(v_a.real)
+                if claimed_val is not None:
+                    cl = float(claimed_val[0] if isinstance(claimed_val, list) else claimed_val)
+                    ok = _close(comp, cl, rel_tol)
+                    return ok, f"SymPy değeri: {comp:.6g}"
+            return None, f"Serbest sembol(ler) sadeleştirilemedi: {[str(s) for s in syms]}"
         val = complex(sp.N(expr))
         if abs(val.imag) < 1e-8:
             comp = float(val.real)
@@ -177,8 +213,13 @@ def _execute_sympy_check(p: dict[str, Any]) -> tuple[bool | None, str]:
 
     if kind == "derivative":
         wrt = sp.Symbol(p.get("wrt") or "x")
+        order = max(1, int(p.get("order") or 1))
         expr = parse_expr_safe(p.get("target_expr", ""))
-        comp = sp.diff(expr, wrt)
+        comp = sp.diff(expr, wrt, order)
+        eval_pt_raw = (p.get("eval_point") or "").strip()
+        if eval_pt_raw:
+            pt = parse_expr_safe(eval_pt_raw)
+            comp = sp.simplify(comp.subs(wrt, pt))
         if claimed_val is not None and not comp.free_symbols:
             cl = float(claimed_val[0] if isinstance(claimed_val, list) else claimed_val)
             return _close(float(sp.N(comp)), cl, rel_tol), f"SymPy türev: {comp}"

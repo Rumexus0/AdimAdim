@@ -44,6 +44,11 @@ def _is_transient_error(exc: Exception) -> bool:
     return any(tok in msg for tok in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "429", "RESOURCE_EXHAUSTED"))
 
 
+def _is_thinking_unsupported(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return ("thinking" in msg) and any(tok in msg for tok in ("400", "invalid_argument", "not supported", "unsupported", "unknown"))
+
+
 def candidate_models(primary: str, fallback_csv: str) -> list[str]:
     seen: list[str] = []
     for raw in [primary, *fallback_csv.split(",")]:
@@ -76,7 +81,9 @@ class GeminiProvider:
     def _usage_from_resp(self, resp, model: str) -> Usage:
         meta = getattr(resp, "usage_metadata", None)
         in_tok = int(getattr(meta, "prompt_token_count", 0) or 0) if meta else 0
-        out_tok = int(getattr(meta, "candidates_token_count", 0) or 0) if meta else 0
+        cand_tok = int(getattr(meta, "candidates_token_count", 0) or 0) if meta else 0
+        thought_tok = int(getattr(meta, "thoughts_token_count", 0) or 0) if meta else 0
+        out_tok = cand_tok + thought_tok
         return Usage(
             input_tokens=in_tok,
             output_tokens=out_tok,
@@ -84,9 +91,20 @@ class GeminiProvider:
             cost_usd=estimate_cost(model, in_tok, out_tok, self.settings),
         )
 
-    def _config(self, *, system: str, schema: type[BaseModel] | None, temperature: float):
+    def _config(
+        self,
+        *,
+        system: str,
+        schema: type[BaseModel] | None,
+        temperature: float,
+        thinking_level: str | None = None,
+    ):
         from google.genai import types
         afc = types.AutomaticFunctionCallingConfig(disable=True)
+        extra_kwargs: dict = {}
+        lvl = (thinking_level or "").strip().upper()
+        if lvl in ("LOW", "MEDIUM", "HIGH", "MINIMAL"):
+            extra_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=lvl)
         if schema is not None:
             raw_schema = json.dumps(schema.model_json_schema(), ensure_ascii=False)
             # Gemini Developer API rejects `additionalProperties` (produced by dict[K, V] fields like FormalProblem.quantities).
@@ -98,6 +116,7 @@ class GeminiProvider:
                     response_mime_type="application/json",
                     temperature=temperature,
                     automatic_function_calling=afc,
+                    **extra_kwargs,
                 )
             return types.GenerateContentConfig(
                 system_instruction=system,
@@ -105,11 +124,13 @@ class GeminiProvider:
                 response_schema=schema,
                 temperature=temperature,
                 automatic_function_calling=afc,
+                **extra_kwargs,
             )
         return types.GenerateContentConfig(
             system_instruction=system,
             temperature=temperature,
             automatic_function_calling=afc,
+            **extra_kwargs,
         )
 
     async def generate_json(
@@ -122,19 +143,22 @@ class GeminiProvider:
     ) -> LLMResult:
         models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
-        cfg = self._config(system=system, schema=schema, temperature=0.2)
-        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 25.0)
+        thinking_level = self.settings.gemini_thinking_level or None
+        cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
+        cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
+        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 40.0)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
             max_attempts = 4 if m_idx == 0 else 1
+            active_cfg = cfg
             for attempt in range(max_attempts):
                 try:
                     resp = await asyncio.wait_for(
                         self._client.aio.models.generate_content(
                             model=target,
                             contents=contents,
-                            config=cfg,
+                            config=active_cfg,
                         ),
                         timeout=per_attempt_timeout,
                     )
@@ -146,6 +170,21 @@ class GeminiProvider:
                         )
                     return LLMResult(raw_text=resp.text or "", usage=self._usage_from_resp(resp, target))
                 except Exception as exc:
+                    if active_cfg is cfg and thinking_level and _is_thinking_unsupported(exc):
+                        active_cfg = cfg_no_think
+                        try:
+                            resp = await asyncio.wait_for(
+                                self._client.aio.models.generate_content(
+                                    model=target,
+                                    contents=contents,
+                                    config=active_cfg,
+                                ),
+                                timeout=per_attempt_timeout,
+                            )
+                            _mark_healthy(target)
+                            return LLMResult(raw_text=resp.text or "", usage=self._usage_from_resp(resp, target))
+                        except Exception as exc2:
+                            exc = exc2
                     last_exc = exc
                     if not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
@@ -187,38 +226,46 @@ class GeminiProvider:
     ) -> AsyncIterator[str]:
         models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
-        cfg = self._config(system=system, schema=schema, temperature=0.2)
+        thinking_level = self.settings.gemini_thinking_level or None
+        cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
+        cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
             emitted = False
-            try:
-                stream = await self._client.aio.models.generate_content_stream(
-                    model=target,
-                    contents=contents,
-                    config=cfg,
-                )
-                async for chunk in stream:
-                    if usage_out is not None and getattr(chunk, "usage_metadata", None):
-                        u = self._usage_from_resp(chunk, target)
-                        usage_out.input_tokens = u.input_tokens
-                        usage_out.output_tokens = u.output_tokens
-                        usage_out.model = target
-                        usage_out.cost_usd = u.cost_usd
-                    if chunk.text:
-                        emitted = True
-                        yield chunk.text
-                _mark_healthy(target)
-                return
-            except Exception as exc:
-                last_exc = exc
-                if emitted or not _is_transient_error(exc):
-                    raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
-                _mark_overloaded(target)
-                log.warning(
-                    "Gemini stream_json overloaded before first chunk, failing over",
-                    extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
-                )
+            active_cfg = cfg
+            for think_try in range(2):
+                try:
+                    stream = await self._client.aio.models.generate_content_stream(
+                        model=target,
+                        contents=contents,
+                        config=active_cfg,
+                    )
+                    async for chunk in stream:
+                        if usage_out is not None and getattr(chunk, "usage_metadata", None):
+                            u = self._usage_from_resp(chunk, target)
+                            usage_out.input_tokens = u.input_tokens
+                            usage_out.output_tokens = u.output_tokens
+                            usage_out.model = target
+                            usage_out.cost_usd = u.cost_usd
+                        if chunk.text:
+                            emitted = True
+                            yield chunk.text
+                    _mark_healthy(target)
+                    return
+                except Exception as exc:
+                    if think_try == 0 and not emitted and active_cfg is cfg and thinking_level and _is_thinking_unsupported(exc):
+                        active_cfg = cfg_no_think
+                        continue
+                    last_exc = exc
+                    if emitted or not _is_transient_error(exc):
+                        raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
+                    _mark_overloaded(target)
+                    log.warning(
+                        "Gemini stream_json overloaded before first chunk, failing over",
+                        extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                    )
+                    break
 
         # Final non-stream fallback across candidates
         res = await self.generate_json(model=model, system=system, parts=parts, schema=schema)

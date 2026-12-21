@@ -41,8 +41,10 @@ class FormalProblem(BaseModel):
     # math
     sympy_exprs: list[str] = []  # equations as "lhs = rhs" or expressions
     variables: list[str] = []
-    target_expr: str = ""  # expression whose value is the answer (evaluate/derivative/integral/limit)
+    target_expr: str = ""  # expression whose value is the answer (evaluate/derivative/integral/limit, or post-solve target for system/solve_equation)
     wrt: str = ""  # differentiation / integration variable
+    order: int = 1  # derivative order (1 for f', 2 for f'', ...)
+    eval_point: str = ""  # optional point to evaluate derivative at (e.g. "3" for f''(3))
     limit_point: str = ""
     # physics / numeric
     quantities: dict[str, str] = {}  # name -> "2.0 kg"

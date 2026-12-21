@@ -279,3 +279,156 @@ def test_infer_final_choice_and_never_upgrades_unverified():
         final_answer=FinalAnswer(latex="e", value=None, unit="", sig_figs=1),
     )
     assert infer_final_choice([], sol_math) is None
+
+
+def test_log_base_cancellation_and_unit_recompute_catch_wrong_answer():
+    from app.verify.unit_checks import check_numeric_with_units
+
+    # Log ratio with arbitrary base b: 6 * (log_b(400) + log_b(3200000)) / log_b(8000) == 14
+    eval_wrong = run_sympy_check(
+        {"kind": "evaluate", "target_expr": "6 * (log(400, b) + log(3200000, b)) / log(8000, b)", "claimed_value": 12.0},
+        use_subprocess=False,
+    )
+    assert eval_wrong.passed is False
+
+    eval_ok = run_sympy_check(
+        {"kind": "evaluate", "target_expr": "6 * (log(400, b) + log(3200000, b)) / log(8000, b)", "claimed_value": 14.0},
+        use_subprocess=False,
+    )
+    assert eval_ok.passed is True
+
+    fp_units = FormalProblem(
+        kind="numeric_with_units",
+        checkable=True,
+        quantities={"h_mid": "6 cm"},
+        target_expr="h_mid * (log(400, b) + log(3200000, b)) / log(8000, b)",
+        expected_unit="cm",
+    )
+    checks_bad = check_numeric_with_units(fp_units, FinalAnswer(latex="12", value=12.0, unit="cm", sig_figs=2))
+    auth_bad = [c for c in checks_bad if c.kind == "authoritative"]
+    assert auth_bad and auth_bad[0].passed is False
+
+    checks_good = check_numeric_with_units(fp_units, FinalAnswer(latex="14", value=14.0, unit="cm", sig_figs=2))
+    auth_good = [c for c in checks_good if c.kind == "authoritative"]
+    assert auth_good and auth_good[0].passed is True
+
+
+def test_system_target_expr_and_higher_order_derivative_eval():
+    # f(x) = x^2(ax+b), f(1)=1 -> a+b=1, f'(2)=2 -> 12a+4b=2, f''(3)=18a+2b == -2
+    sys_ok = run_sympy_check(
+        {
+            "kind": "system",
+            "sympy_exprs": ["a + b = 1", "12*a + 4*b = 2"],
+            "variables": ["a", "b"],
+            "target_expr": "18*a + 2*b",
+            "claimed_value": -2.0,
+        },
+        use_subprocess=False,
+    )
+    assert sys_ok.passed is True
+
+    sys_bad = run_sympy_check(
+        {
+            "kind": "system",
+            "sympy_exprs": ["a + b = 1", "12*a + 4*b = 2"],
+            "variables": ["a", "b"],
+            "target_expr": "18*a + 2*b",
+            "claimed_value": 4.0,
+        },
+        use_subprocess=False,
+    )
+    assert sys_bad.passed is False
+
+    deriv_ok = run_sympy_check(
+        {
+            "kind": "derivative",
+            "target_expr": "-x**3/4 + 5*x**2/4",
+            "wrt": "x",
+            "order": 2,
+            "eval_point": "3",
+            "claimed_value": -2.0,
+        },
+        use_subprocess=False,
+    )
+    assert deriv_ok.passed is True
+
+
+def test_choice_value_match_detects_contradiction_without_upgrading():
+    from app.schemas.extraction import Choice
+
+    choices = [Choice(label="C", latex="12"), Choice(label="E", latex="14")]
+    q = ExtractedQuestion(id="q1", latex="toplam kaç cm?", plain_text="toplam kaç cm?", subject="math", confidence=0.95, choices=choices)
+
+    # Matching choice without formal check MUST remain unverified (never upgraded!)
+    sol_match = Solution(
+        topic="Log",
+        steps=[Step(index=1, title="t", explanation="e", latex="14", rule_used="r")],
+        final_answer=FinalAnswer(latex="14", value=14.0, unit="cm", sig_figs=2, choice="E"),
+    )
+    v_match = verify_solution(question=q, solution=sol_match, formal=None, use_sympy_subprocess=False)
+    assert v_match.status == "unverified"
+    assert any(c.name == "choice:value_match" and c.passed is True and c.kind == "info" for c in v_match.checks)
+
+    # Contradicting choice (claims value 14 but picks C=12) MUST fail
+    sol_bad = Solution(
+        topic="Log",
+        steps=[Step(index=1, title="t", explanation="e", latex="14", rule_used="r")],
+        final_answer=FinalAnswer(latex="14", value=14.0, unit="cm", sig_figs=2, choice="C"),
+    )
+    v_bad = verify_solution(question=q, solution=sol_bad, formal=None, use_sympy_subprocess=False)
+    assert v_bad.status == "failed"
+    assert any(c.name == "choice:value_match" and c.passed is False and c.kind == "authoritative" for c in v_bad.checks)
+
+
+def test_gemini_thinking_helpers_and_thought_tokens():
+    from types import SimpleNamespace
+    from app.llm.gemini import GeminiProvider, _is_thinking_unsupported
+
+    assert _is_thinking_unsupported(Exception("400 INVALID_ARGUMENT: thinking_config is not supported")) is True
+    assert _is_thinking_unsupported(Exception("503 UNAVAILABLE")) is False
+
+    prov = object.__new__(GeminiProvider)
+    from app.config import Settings
+    prov.settings = Settings(llm_provider="mock")
+    resp = SimpleNamespace(
+        usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=200, thoughts_token_count=300)
+    )
+    usage = prov._usage_from_resp(resp, "gemini-3.5-flash-lite")
+    assert usage.input_tokens == 100
+    assert usage.output_tokens == 500
+
+
+def test_load_reference_image_part_security(tmp_path):
+    from app.config import Settings
+    from app.db.models import Upload
+    from app.pipeline.solve import _load_reference_image_part
+    from app.schemas.solution import SolveRequest
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.db.session import Base
+
+    data_dir = tmp_path / "data"
+    uploads = data_dir / "uploads"
+    uploads.mkdir(parents=True)
+    ok_file = uploads / "u1.png"
+    ok_file.write_bytes(b"PNGDATA")
+    outside_file = tmp_path / "secret.png"
+    outside_file.write_bytes(b"SECRET")
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    Sess = sessionmaker(bind=engine)
+    from datetime import datetime, timedelta, timezone
+    exp = datetime.now(timezone.utc) + timedelta(hours=1)
+    with Sess() as db:
+        db.add(Upload(id="u1", user_id="alice", client_key="c1", sha256="a"*64, width=10, height=10, file_path=str(ok_file), expires_at=exp))
+        db.add(Upload(id="u2", user_id="alice", client_key="c1", sha256="b"*64, width=10, height=10, file_path=str(outside_file), expires_at=exp))
+        db.commit()
+
+        q = ExtractedQuestion(id="q1", latex="x=1", plain_text="x=1", subject="math", confidence=0.9)
+        s = Settings(data_dir=data_dir)
+        assert _load_reference_image_part(db, SolveRequest(question=q, upload_id="u1"), "alice", s) is not None
+        # Wrong owner rejected
+        assert _load_reference_image_part(db, SolveRequest(question=q, upload_id="u1"), "bob", s) is None
+        # Path outside data_dir rejected
+        assert _load_reference_image_part(db, SolveRequest(question=q, upload_id="u2"), "alice", s) is None

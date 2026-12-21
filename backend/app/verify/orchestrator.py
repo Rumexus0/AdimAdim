@@ -3,6 +3,9 @@ LLM-produced `solution.verification` is ALWAYS discarded and overwritten here.""
 from __future__ import annotations
 
 import math
+import re
+
+import sympy as sp
 
 from app.schemas.extraction import ExtractedQuestion
 from app.schemas.formal import FormalProblem
@@ -12,8 +15,38 @@ from app.verify.chem_checks import check_chemistry
 from app.verify.circuit_checks import check_circuit
 from app.verify.force_checks import check_forces
 from app.verify.magnitude import check_magnitude
-from app.verify.sympy_checks import run_sympy_check
+from app.verify.sympy_checks import parse_expr_safe, run_sympy_check
 from app.verify.unit_checks import check_numeric_with_units
+
+
+_CHOICE_UNIT_TAIL_RE = re.compile(
+    r"\s*(?:\\text\{[^}]*\}|cm|mm|km|kg|mol|m/s\^?2?|km/h|m|g|s|N|J|W|V|A|Hz|Pa|K|°C)\s*$",
+    re.I,
+)
+
+
+def _parse_choice_number(choice_latex: str) -> float | None:
+    """Parse a clean numeric multiple-choice option (e.g. '-2', '14 cm', '\\frac{3}{2}').
+    Returns None for conceptual/text options or multi-value expressions."""
+    raw = (choice_latex or "").strip()
+    if not raw:
+        return None
+    cleaned = raw.replace("−", "-").replace("–", "-").strip()
+    cleaned = re.sub(r"^\$+|\$+$", "", cleaned).strip()
+    cleaned = _CHOICE_UNIT_TAIL_RE.sub("", cleaned).strip()
+    # Skip choices that contain inequalities, variables, or Turkish prose words
+    if any(tok in cleaned for tok in ("<", ">", "=", "ve", "ile", "ise", ";", "±")):
+        return None
+    try:
+        expr = parse_expr_safe(cleaned)
+        if expr.free_symbols:
+            return None
+        val = complex(sp.N(expr))
+        if abs(val.imag) > 1e-8 or not math.isfinite(val.real):
+            return None
+        return float(val.real)
+    except Exception:
+        return None
 
 
 def _formal_references_claimed_answer(formal: FormalProblem, solution: Solution, question: ExtractedQuestion) -> bool:
@@ -95,6 +128,8 @@ def verify_solution(
                         "variables": usable_formal.variables,
                         "target_expr": usable_formal.target_expr,
                         "wrt": usable_formal.wrt,
+                        "order": usable_formal.order,
+                        "eval_point": usable_formal.eval_point,
                         "limit_point": usable_formal.limit_point,
                         "rel_tol": usable_formal.tolerance_rel,
                         "claimed_value": solution.final_answer.value,
@@ -146,9 +181,10 @@ def verify_solution(
         if vd and vd.chemistry_structures:
             checks.extend(check_chemistry(FormalProblem(), solution.final_answer, vd))
 
-    # 4b. Multiple-choice consistency check (info only — never upgrades unverified to verified)
+    # 4b. Multiple-choice consistency check (label presence is info; numeric mismatch is authoritative failure)
     if question.choices and solution.final_answer.choice:
-        valid_labels = {c.label.strip().upper().rstrip(")") for c in question.choices if c.label}
+        choice_map = {c.label.strip().upper().rstrip(")"): c for c in question.choices if c.label}
+        valid_labels = set(choice_map.keys())
         ch = solution.final_answer.choice.strip().upper().rstrip(")")
         checks.append(
             CheckResult(
@@ -162,6 +198,23 @@ def verify_solution(
                 ),
             )
         )
+        if ch in choice_map and solution.final_answer.value is not None and not isinstance(solution.final_answer.value, list):
+            opt_val = _parse_choice_number(choice_map[ch].latex)
+            if opt_val is not None:
+                claimed_val = float(solution.final_answer.value)
+                match = math.isclose(opt_val, claimed_val, rel_tol=0.01, abs_tol=1e-4)
+                checks.append(
+                    CheckResult(
+                        name="choice:value_match",
+                        kind="info" if match else "authoritative",
+                        passed=match,
+                        detail=(
+                            f"Seçilen şık ({ch}: {opt_val:g}) nihai değerle ({claimed_val:g}) uyumlu."
+                            if match
+                            else f"Seçilen şık ({ch}) değeri ({opt_val:g}) nihai değerle ({claimed_val:g}) uyuşmuyor."
+                        ),
+                    )
+                )
 
     # 5. Aggregate status using the strict verification truth table
     auth = [c for c in checks if c.kind == "authoritative"]

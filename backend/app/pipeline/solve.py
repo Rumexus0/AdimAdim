@@ -85,6 +85,28 @@ def _build_solve_system(mode: str, lang: str, repair_feedback: str, s: Settings)
     return text, f"{prompt.version}:{prompt.sha}"
 
 
+def _load_reference_image_part(
+    db: Session,
+    req: SolveRequest,
+    user_id: str | None,
+    s: Settings,
+) -> Part | None:
+    """Load the sanitized uploaded PNG (when available & owned) so solve/formalize can cross-check visuals."""
+    if not req.upload_id:
+        return None
+    up = db.get(Upload, req.upload_id)
+    if up is None or (up.user_id is not None and up.user_id != user_id):
+        return None
+    try:
+        p = Path(up.file_path).resolve()
+        data_root = s.data_dir.resolve()
+        if data_root not in p.parents or not p.is_file():
+            return None
+        return Part(kind="image", image_bytes=p.read_bytes(), mime_type="image/png")
+    except Exception:
+        return None
+
+
 def _question_user_part(req: SolveRequest) -> Part:
     payload = {
         "question": req.question.model_dump(mode="json"),
@@ -101,10 +123,11 @@ async def _formalize_independent(
     provider: LLMProvider,
     req: SolveRequest,
     s: Settings,
+    image_part: Part | None = None,
 ) -> tuple[FormalProblem | None, Usage]:
     prompt = load_prompt("formalize", prompts_dir=s.prompts_dir)
     model = pick_model("formalize", settings=s)
-    # Formalize receives ONLY the question + visual_data, NEVER any solution text.
+    # Formalize receives ONLY the question + visual_data (+ optional reference image), NEVER any solution text.
     q_only = {
         "latex": req.question.latex,
         "plain_text": req.question.plain_text,
@@ -113,12 +136,15 @@ async def _formalize_independent(
         "parts": [p.model_dump(mode="json") for p in req.question.parts],
         "visual_data": req.question.visual_data.model_dump(mode="json") if req.question.visual_data else None,
     }
+    parts: list[Part] = [Part(kind="text", text=json.dumps(q_only, ensure_ascii=False))]
+    if image_part is not None:
+        parts.append(image_part)
     try:
         fp, usage = await call_validated(
             provider,
             model=model,
             system=prompt.text,
-            parts=[Part(kind="text", text=json.dumps(q_only, ensure_ascii=False))],
+            parts=parts,
             schema=FormalProblem,
             max_retries=1,
         )
@@ -285,8 +311,12 @@ async def solve_stream(
     yield sse("meta", {"solution_id": solution_id, "model": model, "mode": req.settings.mode, "cached": False, "quota_remaining": lim.remaining})
 
     # 4. Launch independent formalization concurrently with streamed solution
-    formal_task = asyncio.create_task(_formalize_independent(provider, req, s))
+    image_part = _load_reference_image_part(db, req, user_id, s)
+    formal_task = asyncio.create_task(_formalize_independent(provider, req, s, image_part=image_part))
     user_part = _question_user_part(req)
+    user_parts: list[Part] = [user_part]
+    if image_part is not None:
+        user_parts.append(image_part)
     total_usage = Usage(model=model)
     solution: Solution | None = None
 
@@ -299,7 +329,7 @@ async def solve_stream(
             async for chunk in provider.stream_json(
                 model=model,
                 system=system_text,
-                parts=[user_part],
+                parts=user_parts,
                 schema=Solution,
                 usage_out=stream_usage,
             ):
@@ -327,7 +357,7 @@ async def solve_stream(
                 provider,
                 model=model,
                 system=system_text,
-                parts=[user_part],
+                parts=user_parts,
                 schema=Solution,
                 max_retries=1,
             )
@@ -345,7 +375,7 @@ async def solve_stream(
                 provider,
                 model=model,
                 system=system_text,
-                parts=[user_part],
+                parts=user_parts,
                 schema=Solution,
                 max_retries=1,
             )
@@ -385,7 +415,7 @@ async def solve_stream(
                     provider,
                     model=model,
                     system=repair_sys,
-                    parts=[user_part],
+                    parts=user_parts,
                     schema=Solution,
                     max_retries=1,
                 )
