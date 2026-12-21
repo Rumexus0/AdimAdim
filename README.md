@@ -28,6 +28,9 @@ Detaylar: [docs/api.md](docs/api.md) · [docs/spec.md](docs/spec.md) · [docs/st
 
 ## Hızlı Kurulum (Yerel — Docker'sız)
 
+### Tek Tıkla Başlatma (Windows)
+Çift tıklayarak başlatın: **`start.bat`** (backend + frontend'i ayrı pencerelerde açar ve `http://localhost:3000` adresini tarayıcıda başlatır). Durdurmak için **`stop.bat`**.
+
 ### 1. Backend (FastAPI)
 ```powershell
 cd backend
