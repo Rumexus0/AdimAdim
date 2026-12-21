@@ -70,7 +70,12 @@ async def follow_up_chat(
             {"question": rec.question_json, "solution": rec.solution_json},
             ensure_ascii=False,
         )
-        system = prompt.text.format(lang=req.lang, context_json=ctx_json)
+        lang_dir = (
+            "English (reply strictly in clear English)."
+            if req.lang == "en"
+            else "TÜRKÇE / Turkish (Tüm yanıtı yalnızca doğal ve doğru Türkçe ile yaz.)"
+        )
+        system = prompt.text.replace("{lang}", lang_dir).replace("{context_json}", ctx_json)
 
         parts: list[Part] = []
         for m in history_rows:

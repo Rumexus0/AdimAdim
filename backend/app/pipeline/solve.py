@@ -72,12 +72,66 @@ def infer_final_choice(question_choices: list, solution: Solution) -> str | None
     return None
 
 
+_EN_STOPWORDS = frozenset({
+    "the", "this", "that", "these", "those", "with", "from", "which", "where", "when",
+    "given", "calculate", "compute", "identify", "therefore", "thus", "because", "since",
+    "value", "values", "expression", "equation", "formula", "identity", "matches", "match",
+    "does", "not", "option", "choice", "correct", "incorrect", "confusing", "substitute",
+    "using", "finding", "apply", "between", "product", "derivative", "integral", "limit",
+    "calculated", "result", "derivation", "standard", "expansion", "answer", "problem",
+})
+_TR_STOPWORDS = frozenset({
+    "ve", "ile", "için", "olarak", "olduğu", "olduğundan", "göre", "verilen", "istenen",
+    "bulunur", "elde", "edilir", "kullanarak", "kullanılır", "çözüm", "adım", "denklem",
+    "sonuç", "seçenek", "şıkkı", "seçeneği", "doğru", "yanlış", "değeri", "değerini",
+    "eşittir", "toplam", "çarpım", "bölüm", "oran", "ifade", "ifadesi", "formül", "yerine",
+    "koyarak", "hesaplanır", "ise", "olur", "olmaz", "vardır", "yoktur", "bu", "bir",
+})
+_TR_CHAR_RE = re.compile(r"[çğıİöşüÇĞÖŞÜ]")
+_WORD_RE = re.compile(r"[a-zA-ZçğıİöşüÇĞÖŞÜ]+")
+
+
+def _lang_directive(lang: str) -> str:
+    if lang == "en":
+        return "English (write EVERY user-facing field strictly in clear English)."
+    return (
+        "TÜRKÇE / Turkish (TÜM başlık, açıklama, analiz, şık gerekçesi, varsayım, kural adı, "
+        "ipucu, sık yapılan hata ve benzer soru alanlarını YALNIZCA doğru UTF-8 Türkçe "
+        "(ç, ğ, ı, İ, ö, ş, ü) ile yaz. Matematik terimleri ve formüller dışında İngilizce cümle yazma.)"
+    )
+
+
+def looks_english_solution(solution: Solution) -> bool:
+    """Detect obvious English language drift in a Turkish-requested solution's prose fields."""
+    chunks: list[str] = []
+    if solution.analysis:
+        chunks.append(solution.analysis.question_intent)
+        chunks.append(solution.analysis.strategy)
+        chunks.extend(solution.analysis.given_facts)
+        chunks.extend(oa.reason for oa in solution.analysis.option_analyses)
+    for st in solution.steps:
+        chunks.append(st.title)
+        chunks.append(st.explanation)
+        chunks.append(st.rule_used)
+    chunks.extend(solution.common_mistakes)
+    prose = " ".join(c for c in chunks if c)
+    # Strip inline $...$ LaTeX segments so math identifiers do not skew prose detection
+    prose = re.sub(r"\$[^$]*\$", " ", prose)
+    words = [w.lower() for w in _WORD_RE.findall(prose)]
+    if len(words) < 12:
+        return False
+    en_hits = sum(1 for w in words if w in _EN_STOPWORDS)
+    tr_hits = sum(1 for w in words if w in _TR_STOPWORDS)
+    tr_chars = len(_TR_CHAR_RE.findall(prose))
+    return en_hits >= 5 and en_hits > tr_hits * 2 and tr_chars <= 2
+
+
 def _build_solve_system(mode: str, lang: str, repair_feedback: str, s: Settings) -> tuple[str, str]:
     prompt = load_prompt("solve", prompts_dir=s.prompts_dir)
     # Use targeted replacements instead of str.format so LaTeX braces in prompts never crash.
     text = (
         prompt.text
-        .replace("{lang}", lang)
+        .replace("{lang}", _lang_directive(lang))
         .replace("{mode}", mode)
         .replace("{constants_table}", format_table_for_prompt())
         .replace("{repair_feedback}", repair_feedback)
@@ -109,13 +163,19 @@ def _load_reference_image_part(
 
 def _question_user_part(req: SolveRequest) -> Part:
     payload = {
+        "output_language": "tr" if req.settings.lang != "en" else "en",
         "question": req.question.model_dump(mode="json"),
         "variable_solve": req.settings.variable_solve,
         "decimals": req.settings.decimals,
     }
+    reminder = (
+        "Output language requirement: English."
+        if req.settings.lang == "en"
+        else "Zorunlu yanıt dili: TÜRKÇE. Tüm açıklama, başlık, analiz, şık gerekçesi ve hata listesini yalnızca Türkçe yaz."
+    )
     return Part(
         kind="text",
-        text=f"<question_data>\n{json.dumps(payload, ensure_ascii=False)}\n</question_data>",
+        text=f"{reminder}\n<question_data>\n{json.dumps(payload, ensure_ascii=False)}\n</question_data>",
     )
 
 
@@ -456,6 +516,62 @@ async def solve_stream(
 
         solution.verification = ver
 
+        # 6b. Language-drift safety net: if Turkish was requested but prose drifted into English, rewrite once in Turkish.
+        lang_drifted = lang == "tr" and looks_english_solution(solution)
+        if lang_drifted and provider.name != "mock":
+            tr_note = (
+                "\nÖNEMLİ DİL DÜZELTMESİ: Önceki çıktıda açıklamalar İngilizce yazıldı. "
+                "Aynı doğru matematiksel/bilimsel çözümü ve şıkkı koruyarak TÜM metin alanlarını "
+                "(topic, analysis, assumptions, steps, option_analyses.reason, common_mistakes, similar_problem, alternative) "
+                "yalnızca doğal Türkçe (ç, ğ, ı, İ, ö, ş, ü) ile yeniden yaz.\n"
+            )
+            tr_sys, _ = _build_solve_system(req.settings.mode, lang, tr_note, s)
+            try:
+                tr_sol, tr_usage = await call_validated(
+                    provider,
+                    model=model,
+                    system=tr_sys,
+                    parts=[
+                        *user_parts,
+                        Part(
+                            kind="text",
+                            text=(
+                                "Previous draft (keep the math/answer correct, rewrite all prose STRICTLY in Turkish):\n"
+                                f"{solution.model_dump_json()}"
+                            ),
+                        ),
+                    ],
+                    schema=Solution,
+                    max_retries=1,
+                )
+                total_usage.input_tokens += tr_usage.input_tokens
+                total_usage.output_tokens += tr_usage.output_tokens
+                total_usage.cost_usd = round(total_usage.cost_usd + tr_usage.cost_usd, 6)
+                tr_sol.fbd_svg = sanitize_svg(tr_sol.fbd_svg)
+                tr_inferred = infer_final_choice(req.question.choices, tr_sol)
+                if tr_inferred:
+                    tr_sol.final_answer.choice = tr_inferred
+                if not looks_english_solution(tr_sol):
+                    tr_ver = await asyncio.to_thread(
+                        verify_solution,
+                        question=req.question,
+                        solution=tr_sol,
+                        formal=formal,
+                        sympy_timeout=s.sympy_timeout_seconds,
+                        use_sympy_subprocess=use_sympy_subprocess,
+                    )
+                    if tr_ver.status != "failed":
+                        tr_sol.verification = tr_ver
+                        solution = tr_sol
+                        lang_drifted = False
+                        yield sse("reset", {"reason": "language_repair"})
+                        if solution.assumptions:
+                            yield sse("assumptions", solution.assumptions)
+                        for st in solution.steps:
+                            yield sse("step", st)
+            except Exception as exc:
+                log.warning("Turkish language rewrite failed", extra={"data": {"error": str(exc)[:180]}})
+
         # Emit verification BEFORE final answer (strict spec rule 4)
         yield sse("verification", solution.verification)
         yield sse(
@@ -489,7 +605,8 @@ async def solve_stream(
             db, solution_id=solution_id, req=req, solution=solution, user_id=user_id, client_key=client_key,
             prompt_version=prompt_ver, model_used=model, latency_ms=latency_ms, cost_usd=total_usage.cost_usd, s=s,
         )
-        cache_set(db, cache_key, "solve", solution.model_dump(mode="json"), prompt_ver)
+        if not lang_drifted:
+            cache_set(db, cache_key, "solve", solution.model_dump(mode="json"), prompt_ver)
         yield sse("done", {"solution_id": solution_id})
 
     except LLMOutputError:

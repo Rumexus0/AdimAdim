@@ -476,3 +476,59 @@ def test_all_subjects_formalize_skip_and_analysis_consistency():
     v_bad = verify_solution(question=q, solution=sol_bad, formal=None, use_sympy_subprocess=False)
     assert v_bad.status == "failed"
     assert any(c.name == "analysis:option_consistency" and c.passed is False and c.kind == "authoritative" for c in v_bad.checks)
+
+
+def test_looks_english_solution_detects_math_drift():
+    from app.pipeline.solve import _build_solve_system, _lang_directive, looks_english_solution
+    from app.config import get_settings
+    from app.schemas.solution import OptionAnalysis, QuestionAnalysis
+
+    en_sol = Solution(
+        topic="Trigonometri",
+        analysis=QuestionAnalysis(
+            question_intent="Calculate the value of the expression given the product values.",
+            strategy="Apply the standard identity formula and substitute the given values.",
+            option_analyses=[
+                OptionAnalysis(label="A", verdict="incorrect", reason="The calculated value does not match the derivation."),
+                OptionAnalysis(label="B", verdict="correct", reason="The calculated value matches the result of the identity."),
+            ],
+        ),
+        steps=[
+            Step(
+                index=1,
+                title="Identify the target expression",
+                explanation="The expression is the standard expansion for the sine of a sum formula.",
+                latex=r"\sin(x+y)",
+                rule_used="Sum formula identity",
+            )
+        ],
+        final_answer=FinalAnswer(latex=r"\frac{\sqrt{3}}{2}", value=None, unit="", sig_figs=3, choice="B"),
+        common_mistakes=["Confusing the sine sum formula with the cosine sum formula."],
+    )
+    assert looks_english_solution(en_sol) is True
+
+    tr_sol = Solution(
+        topic="Trigonometri",
+        analysis=QuestionAnalysis(
+            question_intent="Verilen çarpım değerlerine göre toplam ifadesinin değerini hesaplamak.",
+            strategy="Kosinüs toplam formülünü kullanarak $\\cos(x+y)$ değerini bulup $\\sin(x+y)$ değerine geçmek.",
+            option_analyses=[
+                OptionAnalysis(label="B", verdict="correct", reason="Hesaplanan değer B şıkkı ile uyumludur."),
+            ],
+        ),
+        steps=[
+            Step(
+                index=1,
+                title="İfadeyi düzenleme",
+                explanation="Verilen ifade $\\sin(x+y)$ toplam formülünün açılımıdır. Bu nedenle önce $\\cos(x+y)$ bulunur.",
+                latex=r"\sin x \cos y + \cos x \sin y = \sin(x+y)",
+                rule_used="Sinüs toplam formülü",
+            )
+        ],
+        final_answer=FinalAnswer(latex=r"\frac{\sqrt{3}}{2}", value=None, unit="", sig_figs=3, choice="B"),
+        common_mistakes=["Sinüs toplam formülü ile kosinüs toplam formülünü karıştırmak."],
+    )
+    assert looks_english_solution(tr_sol) is False
+    sys_text, _ = _build_solve_system("detailed", "tr", "", get_settings())
+    assert "TÜRKÇE" in _lang_directive("tr")
+    assert "TÜRKÇE" in sys_text
