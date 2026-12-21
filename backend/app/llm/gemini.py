@@ -1,14 +1,33 @@
-"""Google Gemini multimodal provider using the official google-genai SDK."""
+"""Google Gemini multimodal provider using the official google-genai SDK.
+Includes automatic failover across configured fallback models on transient 503/504/429 errors."""
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 import asyncio
+from collections.abc import AsyncIterator
+import json
 
 from pydantic import BaseModel
 
 from app.config import Settings, get_settings
 from app.llm.base import LLMResult, LLMUnavailableError, Part, Usage
 from app.llm.cost import estimate_cost
+from app.logging import get_logger
+
+log = get_logger(__name__)
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    msg = str(exc)
+    return any(tok in msg for tok in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "429", "RESOURCE_EXHAUSTED"))
+
+
+def candidate_models(primary: str, fallback_csv: str) -> list[str]:
+    seen: list[str] = []
+    for raw in [primary, *fallback_csv.split(",")]:
+        m = raw.strip()
+        if m and m not in seen:
+            seen.append(m)
+    return seen
 
 
 class GeminiProvider:
@@ -42,6 +61,34 @@ class GeminiProvider:
             cost_usd=estimate_cost(model, in_tok, out_tok, self.settings),
         )
 
+    def _config(self, *, system: str, schema: type[BaseModel] | None, temperature: float):
+        from google.genai import types
+        afc = types.AutomaticFunctionCallingConfig(disable=True)
+        if schema is not None:
+            raw_schema = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+            # Gemini Developer API rejects `additionalProperties` (produced by dict[K, V] fields like FormalProblem.quantities).
+            if '"additionalProperties"' in raw_schema:
+                return types.GenerateContentConfig(
+                    system_instruction=(
+                        f"{system}\n\nReturn ONLY a valid JSON object matching this JSON Schema:\n{raw_schema}"
+                    ),
+                    response_mime_type="application/json",
+                    temperature=temperature,
+                    automatic_function_calling=afc,
+                )
+            return types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=temperature,
+                automatic_function_calling=afc,
+            )
+        return types.GenerateContentConfig(
+            system_instruction=system,
+            temperature=temperature,
+            automatic_function_calling=afc,
+        )
+
     async def generate_json(
         self,
         *,
@@ -50,33 +97,42 @@ class GeminiProvider:
         parts: list[Part],
         schema: type[BaseModel],
     ) -> LLMResult:
-        from google.genai import types
+        models = candidate_models(model, self.settings.gemini_fallback_models)
+        contents = self._build_contents(parts)
+        cfg = self._config(system=system, schema=schema, temperature=0.2)
+        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 25.0)
         last_exc: Exception | None = None
-        for attempt in range(3):
-            try:
-                resp = await asyncio.wait_for(
-                    self._client.aio.models.generate_content(
-                        model=model,
-                        contents=self._build_contents(parts),
-                        config=types.GenerateContentConfig(
-                            system_instruction=system,
-                            response_mime_type="application/json",
-                            response_schema=schema,
-                            temperature=0.2,
+
+        for m_idx, target in enumerate(models):
+            for attempt in range(2):
+                try:
+                    resp = await asyncio.wait_for(
+                        self._client.aio.models.generate_content(
+                            model=target,
+                            contents=contents,
+                            config=cfg,
                         ),
-                    ),
-                    timeout=self.settings.llm_timeout_seconds,
-                )
-                raw = resp.text or ""
-                return LLMResult(raw_text=raw, usage=self._usage_from_resp(resp, model))
-            except Exception as exc:
-                last_exc = exc
-                msg = str(exc)
-                if attempt < 2 and ("503" in msg or "UNAVAILABLE" in msg or "504" in msg or "429" in msg):
-                    await asyncio.sleep(1.0 * (2 ** attempt))
-                    continue
-                raise LLMUnavailableError(f"Gemini generate_json failed: {exc}") from exc
-        raise LLMUnavailableError(f"Gemini generate_json failed: {last_exc}") from last_exc
+                        timeout=per_attempt_timeout,
+                    )
+                    if m_idx > 0 or attempt > 0:
+                        log.info(
+                            "Gemini generate_json succeeded after retry/failover",
+                            extra={"data": {"model": target, "attempt": attempt + 1}},
+                        )
+                    return LLMResult(raw_text=resp.text or "", usage=self._usage_from_resp(resp, target))
+                except Exception as exc:
+                    last_exc = exc
+                    if not _is_transient_error(exc):
+                        raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
+                    if attempt == 0:
+                        await asyncio.sleep(0.5)
+                        continue
+                    # Move to next fallback model immediately instead of hammering an overloaded model
+                    log.warning(
+                        "Gemini model overloaded, failing over",
+                        extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                    )
+        raise LLMUnavailableError(f"Gemini generate_json failed across {models}: {last_exc}") from last_exc
 
     async def stream_json(
         self,
@@ -87,42 +143,47 @@ class GeminiProvider:
         schema: type[BaseModel],
         usage_out: Usage | None = None,
     ) -> AsyncIterator[str]:
-        from google.genai import types
-        emitted = False
-        try:
-            stream = await self._client.aio.models.generate_content_stream(
-                model=model,
-                contents=self._build_contents(parts),
-                config=types.GenerateContentConfig(
-                    system_instruction=system,
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                    temperature=0.2,
-                ),
-            )
-            async for chunk in stream:
-                if usage_out is not None and getattr(chunk, "usage_metadata", None):
-                    u = self._usage_from_resp(chunk, model)
-                    usage_out.input_tokens = u.input_tokens
-                    usage_out.output_tokens = u.output_tokens
-                    usage_out.model = model
-                    usage_out.cost_usd = u.cost_usd
-                if chunk.text:
-                    emitted = True
-                    yield chunk.text
-        except Exception as exc:
-            # Fallback to non-streaming call (with retries) only when no partial JSON was emitted
-            msg = str(exc)
-            if not emitted and ("503" in msg or "UNAVAILABLE" in msg or "504" in msg):
-                res = await self.generate_json(model=model, system=system, parts=parts, schema=schema)
-                if usage_out is not None:
-                    usage_out.input_tokens = res.usage.input_tokens
-                    usage_out.output_tokens = res.usage.output_tokens
-                    usage_out.model = model
-                    usage_out.cost_usd = res.usage.cost_usd
-                yield res.raw_text
+        models = candidate_models(model, self.settings.gemini_fallback_models)
+        contents = self._build_contents(parts)
+        cfg = self._config(system=system, schema=schema, temperature=0.2)
+        last_exc: Exception | None = None
+
+        for m_idx, target in enumerate(models):
+            emitted = False
+            try:
+                stream = await self._client.aio.models.generate_content_stream(
+                    model=target,
+                    contents=contents,
+                    config=cfg,
+                )
+                async for chunk in stream:
+                    if usage_out is not None and getattr(chunk, "usage_metadata", None):
+                        u = self._usage_from_resp(chunk, target)
+                        usage_out.input_tokens = u.input_tokens
+                        usage_out.output_tokens = u.output_tokens
+                        usage_out.model = target
+                        usage_out.cost_usd = u.cost_usd
+                    if chunk.text:
+                        emitted = True
+                        yield chunk.text
                 return
-            raise LLMUnavailableError(f"Gemini stream_json failed: {exc}") from exc
+            except Exception as exc:
+                last_exc = exc
+                if emitted or not _is_transient_error(exc):
+                    raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
+                log.warning(
+                    "Gemini stream_json overloaded before first chunk, failing over",
+                    extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                )
+
+        # Final non-stream fallback across candidates
+        res = await self.generate_json(model=model, system=system, parts=parts, schema=schema)
+        if usage_out is not None:
+            usage_out.input_tokens = res.usage.input_tokens
+            usage_out.output_tokens = res.usage.output_tokens
+            usage_out.model = res.usage.model
+            usage_out.cost_usd = res.usage.cost_usd
+        yield res.raw_text
 
     async def stream_text(
         self,
@@ -132,24 +193,32 @@ class GeminiProvider:
         parts: list[Part],
         usage_out: Usage | None = None,
     ) -> AsyncIterator[str]:
-        from google.genai import types
-        try:
-            stream = await self._client.aio.models.generate_content_stream(
-                model=model,
-                contents=self._build_contents(parts),
-                config=types.GenerateContentConfig(
-                    system_instruction=system,
-                    temperature=0.3,
-                ),
-            )
-            async for chunk in stream:
-                if usage_out is not None and getattr(chunk, "usage_metadata", None):
-                    u = self._usage_from_resp(chunk, model)
-                    usage_out.input_tokens = u.input_tokens
-                    usage_out.output_tokens = u.output_tokens
-                    usage_out.model = model
-                    usage_out.cost_usd = u.cost_usd
-                if chunk.text:
-                    yield chunk.text
-        except Exception as exc:
-            raise LLMUnavailableError(f"Gemini stream_text failed: {exc}") from exc
+        models = candidate_models(model, self.settings.gemini_fallback_models)
+        contents = self._build_contents(parts)
+        cfg = self._config(system=system, schema=None, temperature=0.3)
+        last_exc: Exception | None = None
+
+        for target in models:
+            emitted = False
+            try:
+                stream = await self._client.aio.models.generate_content_stream(
+                    model=target,
+                    contents=contents,
+                    config=cfg,
+                )
+                async for chunk in stream:
+                    if usage_out is not None and getattr(chunk, "usage_metadata", None):
+                        u = self._usage_from_resp(chunk, target)
+                        usage_out.input_tokens = u.input_tokens
+                        usage_out.output_tokens = u.output_tokens
+                        usage_out.model = target
+                        usage_out.cost_usd = u.cost_usd
+                    if chunk.text:
+                        emitted = True
+                        yield chunk.text
+                return
+            except Exception as exc:
+                last_exc = exc
+                if emitted or not _is_transient_error(exc):
+                    raise LLMUnavailableError(f"Gemini stream_text failed ({target}): {exc}") from exc
+        raise LLMUnavailableError(f"Gemini stream_text failed across {models}: {last_exc}") from last_exc

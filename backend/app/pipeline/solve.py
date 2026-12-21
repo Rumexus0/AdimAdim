@@ -123,7 +123,8 @@ async def _formalize_independent(
             max_retries=1,
         )
         return fp, usage
-    except Exception:
+    except Exception as exc:
+        log.warning("Independent formalize step failed", extra={"data": {"error": str(exc)[:200]}})
         return None, Usage(model=model)
 
 

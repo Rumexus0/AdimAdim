@@ -22,7 +22,7 @@ def estimate_cost(model: str, input_tokens: int, output_tokens: int, settings: S
     s = settings or get_settings()
     if model == "mock" or not model:
         return 0.0
-    is_strong = "pro" in model.lower() or model == s.gemini_model_strong
+    is_strong = any(k in model.lower() for k in ("pro", "helium", "hydrogen", "neon")) or model == s.gemini_model_strong
     in_price = s.price_strong_in if is_strong else s.price_light_in
     out_price = s.price_strong_out if is_strong else s.price_light_out
     return round((input_tokens * in_price + output_tokens * out_price) / 1_000_000.0, 6)
