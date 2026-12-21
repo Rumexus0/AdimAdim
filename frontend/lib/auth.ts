@@ -164,6 +164,12 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
   },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 300, // 5-minute signed cookie cache avoids DB round-trips on page loads
+    },
+  },
   account: {
     accountLinking: {
       enabled: true,

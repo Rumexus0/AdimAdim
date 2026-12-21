@@ -5,11 +5,16 @@ import { auth, ensureAuthSchema } from "@/lib/auth";
 const handler = toNextJsHandler(auth);
 
 export async function GET(req: NextRequest) {
-  await ensureAuthSchema();
+  // Skip cold-start DDL checks on read-only get-session calls; run only on OAuth callbacks
+  if (!req.nextUrl.pathname.endsWith("/get-session")) {
+    await ensureAuthSchema();
+  }
   return handler.GET(req);
 }
 
 export async function POST(req: NextRequest) {
-  await ensureAuthSchema();
+  if (!req.nextUrl.pathname.endsWith("/sign-out")) {
+    await ensureAuthSchema();
+  }
   return handler.POST(req);
 }

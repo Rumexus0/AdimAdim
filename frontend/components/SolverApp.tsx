@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
@@ -9,17 +10,24 @@ import { flowReducer, initialFlowState } from "@/lib/flow";
 import { subjectLabel, type Locale } from "@/lib/labels";
 import { consumeSSE } from "@/lib/sse";
 import type { ExtractedQuestion, ExtractionResult, FinalPayload, Mode, Step, Verification } from "@/lib/schemas";
-import { ChatPanel } from "./ChatPanel";
 import { ConsentDialog } from "./ConsentDialog";
-import { CropStep } from "./CropStep";
 import { ExampleGallery } from "./ExampleGallery";
-import { ExtractionReview } from "./ExtractionReview";
-import { FeedbackBar } from "./FeedbackBar";
 import { PageHeader } from "./PageHeader";
-import { ResultView } from "./ResultView";
 import { RichMathText } from "./RichMathText";
 import { StepSkeleton } from "./Skeletons";
 import { Uploader } from "./Uploader";
+
+const CropStep = dynamic(() => import("./CropStep").then((m) => m.CropStep), {
+  loading: () => <StepSkeleton count={1} />,
+});
+const ExtractionReview = dynamic(() => import("./ExtractionReview").then((m) => m.ExtractionReview), {
+  loading: () => <StepSkeleton count={2} />,
+});
+const ResultView = dynamic(() => import("./ResultView").then((m) => m.ResultView), {
+  loading: () => <StepSkeleton count={2} />,
+});
+const ChatPanel = dynamic(() => import("./ChatPanel").then((m) => m.ChatPanel));
+const FeedbackBar = dynamic(() => import("./FeedbackBar").then((m) => m.FeedbackBar));
 
 function inferSubject(
   text: string
@@ -53,9 +61,12 @@ export function SolverApp() {
     rotation: 0 | 90 | 180 | 270;
   } | null>(null);
 
-  // Pre-warm the backend on initial load so sleeping free-tier instances wake up while user picks/types
+  // Pre-warm the backend after initial paint so sleeping free-tier instances wake up without competing with page load
   useEffect(() => {
-    fetch("/api/health", { cache: "no-store" }).catch(() => {});
+    const timer = setTimeout(() => {
+      fetch("/api/health", { cache: "no-store" }).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleFile = async (file: File, turnstileToken?: string) => {

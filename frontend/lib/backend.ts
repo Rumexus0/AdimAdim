@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { headers } from "next/headers";
-import { auth, ensureAuthSchema } from "./auth";
+import { auth } from "./auth";
 
 export const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN || "dev-internal-token-change-me";
@@ -34,18 +34,20 @@ export async function getBackendHeaders(reqHeaders?: Headers): Promise<{
     "127.0.0.1";
 
   let user: { id: string; email: string; name: string } | null = null;
-  try {
-    await ensureAuthSchema();
-    const session = await auth.api.getSession({ headers: h });
-    if (session?.user?.id && session?.user?.email) {
-      user = {
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.name || session.user.email,
-      };
+  const cookieHeader = h.get("cookie") || "";
+  if (cookieHeader.includes("better-auth")) {
+    try {
+      const session = await auth.api.getSession({ headers: h });
+      if (session?.user?.id && session?.user?.email) {
+        user = {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name || session.user.email,
+        };
+      }
+    } catch {
+      // Guest request
     }
-  } catch {
-    // Guest request
   }
 
   const out: Record<string, string> = {
