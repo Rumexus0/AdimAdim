@@ -175,7 +175,7 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
   const user = session?.user;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <PageHeader active={mode === "account" ? "account" : "history"} />
 
       <main className="mx-auto max-w-4xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-6">

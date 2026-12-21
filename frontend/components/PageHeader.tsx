@@ -35,24 +35,27 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
         borderColor: "var(--border)",
         backgroundColor: "color-mix(in srgb, var(--bg) 92%, transparent)",
         backdropFilter: "blur(10px)",
+        paddingTop: "env(safe-area-inset-top)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
       }}
     >
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="mx-auto max-w-5xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
         {onBrandClick ? (
           <button
             type="button"
             onClick={onBrandClick}
-            className="flex items-center gap-2.5 group shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 group shrink-0 min-h-[40px]"
           >
             <BrandMark />
-            <span className="font-display text-lg font-semibold tracking-tight whitespace-nowrap">
+            <span className="font-display text-base sm:text-lg font-semibold tracking-tight whitespace-nowrap">
               {t("brand")}
             </span>
           </button>
         ) : (
-          <Link href={prefix || "/"} className="flex items-center gap-2.5 shrink-0">
+          <Link href={prefix || "/"} className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-h-[40px]">
             <BrandMark />
-            <span className="font-display text-lg font-semibold tracking-tight whitespace-nowrap">
+            <span className="font-display text-base sm:text-lg font-semibold tracking-tight whitespace-nowrap">
               {t("brand")}
             </span>
           </Link>
@@ -77,16 +80,17 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
           </Link>
 
           {user ? (
-            <div className="flex items-center gap-1.5 pl-1">
+            <div className="flex items-center gap-1.5 pl-0.5 sm:pl-1">
               <Link
                 href={`${prefix}/account`}
                 data-testid="account-link"
-                className="inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-xs font-medium max-w-[170px] transition-colors hover:border-[var(--border-strong)]"
+                className="inline-flex items-center gap-2 rounded-full border p-1 sm:pr-2.5 text-xs font-medium min-h-[38px] min-w-[38px] justify-center max-w-[170px] transition-colors hover:border-[var(--border-strong)]"
                 style={{
                   borderColor: active === "account" ? "var(--accent)" : "var(--border)",
                   backgroundColor: active === "account" ? "var(--accent-soft)" : "var(--surface)",
                   color: active === "account" ? "var(--accent)" : "var(--text-secondary)",
                 }}
+                aria-label={locale === "en" ? "My account & solved questions" : "Hesabım ve çözdüğüm sorular"}
                 title={locale === "en" ? "My account & solved questions" : "Hesabım ve çözdüğüm sorular"}
               >
                 <AccountAvatar src={user.image} name={user.name} email={user.email} size="sm" />
@@ -94,14 +98,14 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
               </Link>
               <button
                 type="button"
-                className="btn-secondary text-xs py-2"
+                className="btn-secondary text-xs py-2 px-2.5 sm:px-3 whitespace-nowrap"
                 onClick={() => authClient.signOut()}
               >
                 {t("nav.logout")}
               </button>
             </div>
           ) : (
-            <Link href={`${prefix}/login`} className="btn-secondary text-xs py-2">
+            <Link href={`${prefix}/login`} className="btn-secondary text-xs py-2 px-3 whitespace-nowrap">
               {t("nav.login")}
             </Link>
           )}

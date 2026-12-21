@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { Monitor, Moon, Settings2, Sun } from "lucide-react";
+import { Bookmark, Monitor, Moon, Settings2, ShieldCheck, ShieldEllipsis, Sun, User } from "lucide-react";
 
 interface SettingsMenuProps {
   decimals?: number | null;
@@ -52,12 +53,15 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
     router.push(nextPath);
   };
 
+  const tn = useTranslations("nav");
+  const prefix = locale === "en" ? "/en" : "";
+
   return (
     <div ref={wrapRef} className="relative">
       <button
         type="button"
-        className="btn-secondary p-2"
-        aria-label={t("theme")}
+        className="btn-secondary p-2 min-h-[38px] min-w-[38px]"
+        aria-label={tn("settings")}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
@@ -67,9 +71,27 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
       {open && (
         <div
           role="menu"
-          className="card absolute right-0 mt-2 w-64 p-4 z-40 space-y-4 text-sm enter-rise"
+          className="card absolute right-0 mt-2 w-[min(17rem,calc(100vw-2rem))] p-4 z-40 space-y-4 text-sm enter-rise"
           style={{ boxShadow: "var(--shadow-md)" }}
         >
+          <div className="sm:hidden pb-3 border-b space-y-1" style={{ borderColor: "var(--border)" }}>
+            <Link href={`${prefix}/account`} onClick={() => setOpen(false)} className="btn-ghost w-full justify-start text-xs py-2">
+              <User className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>{locale === "en" ? "My Account & Questions" : "Hesabım ve Sorularım"}</span>
+            </Link>
+            <Link href={`${prefix}/history`} onClick={() => setOpen(false)} className="btn-ghost w-full justify-start text-xs py-2">
+              <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>{tn("history")}</span>
+            </Link>
+            <Link href={`${prefix}/privacy`} onClick={() => setOpen(false)} className="btn-ghost w-full justify-start text-xs py-2">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>{tn("privacy")}</span>
+            </Link>
+            <Link href={`${prefix}/admin`} onClick={() => setOpen(false)} className="btn-ghost w-full justify-start text-xs py-2">
+              <ShieldEllipsis className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>{tn("admin")}</span>
+            </Link>
+          </div>
           <div>
             <div className="text-xs font-medium mb-2" style={{ color: "var(--text-muted)" }}>
               {t("theme")}

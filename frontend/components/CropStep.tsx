@@ -45,7 +45,10 @@ export function CropStep({ upload, onConfirm, onBack }: CropStepProps) {
         </div>
       )}
 
-      <div className="relative w-full h-72 sm:h-[420px] rounded-xl overflow-hidden border" style={{ borderColor: "var(--border)", backgroundColor: "#141413" }}>
+      <div
+        className="relative w-full h-72 sm:h-[420px] rounded-xl overflow-hidden border touch-none"
+        style={{ borderColor: "var(--border)", backgroundColor: "#141413" }}
+      >
         <Cropper
           image={upload.preview_url}
           crop={crop}
@@ -58,9 +61,24 @@ export function CropStep({ upload, onConfirm, onBack }: CropStepProps) {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn-secondary text-sm" onClick={rotate}>
+      <label className="flex items-center gap-3 text-xs" style={{ color: "var(--text-muted)" }}>
+        <span className="shrink-0">Zoom</span>
+        <input
+          type="range"
+          min={1}
+          max={3}
+          step={0.05}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
+          className="flex-1 accent-[var(--accent)]"
+          aria-label="Zoom"
+        />
+        <span className="font-mono-num w-9 text-right">{zoom.toFixed(1)}×</span>
+      </label>
+
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-secondary text-sm flex-1 sm:flex-none" onClick={rotate}>
             <RotateCw className="h-4 w-4" strokeWidth={1.5} />
             <span className="font-mono-num">{t("rotate")} ({rotation}°)</span>
           </button>
@@ -69,13 +87,13 @@ export function CropStep({ upload, onConfirm, onBack }: CropStepProps) {
             {t("back")}
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-secondary text-sm" onClick={() => onConfirm(null, rotation)}>
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+          <button type="button" className="btn-secondary text-sm w-full sm:w-auto" onClick={() => onConfirm(null, rotation)}>
             {t("skipCrop")}
           </button>
           <button
             type="button"
-            className="btn-primary text-sm"
+            className="btn-primary text-sm w-full sm:w-auto"
             data-testid="confirm-crop-btn"
             onClick={() =>
               onConfirm(

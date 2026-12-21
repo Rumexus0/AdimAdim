@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
@@ -15,9 +15,28 @@ const newsreader = Newsreader({
   weight: ["400", "500", "600"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#141413" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
   description: "Fotoğraftan matematik, fizik, kimya, biyoloji, Türkçe ve diğer ders sorularını okuyup analiz ederek adım adım çözen öğretici uygulama.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  appleWebApp: {
+    capable: true,
+    title: "AdimAdim AI",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
 };
 
 export default async function LocaleLayout({

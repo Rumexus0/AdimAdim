@@ -176,7 +176,7 @@ export function SolverApp() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <PageHeader
         active="solve"
         onBrandClick={() => dispatch({ type: "RESET" })}
@@ -372,8 +372,12 @@ export function SolverApp() {
       </main>
 
       <footer
-        className="border-t py-5 text-center text-xs no-print"
-        style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+        className="border-t px-4 py-5 text-center text-xs no-print"
+        style={{
+          borderColor: "var(--border)",
+          color: "var(--text-muted)",
+          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
+        }}
       >
         {t("brand")} — {t("tagline")} ·{" "}
         <Link href={`${prefix}/privacy`} className="underline underline-offset-2 hover:text-[var(--text)]">

@@ -117,7 +117,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <header className="mx-auto w-full max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link href={prefix || "/"} className="flex items-center gap-2.5">
           <BrandMark />
@@ -257,7 +257,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? (isEn ? "Hide password" : "Şifreyi gizle") : isEn ? "Show password" : "Şifreyi göster"}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg"
                   style={{ color: "var(--text-muted)" }}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.6} /> : <Eye className="h-4 w-4" strokeWidth={1.6} />}

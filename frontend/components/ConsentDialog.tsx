@@ -49,7 +49,8 @@ export function ConsentDialog() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="consent-title"
-      className="fixed inset-x-0 bottom-0 z-50 p-4 no-print enter-rise"
+      className="fixed inset-x-0 bottom-0 z-50 px-4 pt-3 no-print enter-rise"
+      style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
     >
       <div
         className="card mx-auto max-w-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4"

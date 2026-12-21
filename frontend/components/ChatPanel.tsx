@@ -99,11 +99,17 @@ export function ChatPanel({ solutionId }: { solutionId: string }) {
           onChange={(e) => setInput(e.target.value)}
           placeholder={t("placeholder")}
           data-testid="chat-input"
-          className="input-field flex-1 px-3.5 py-2.5 text-sm"
+          className="input-field min-w-0 flex-1 px-3.5 py-2.5 text-sm"
         />
-        <button type="submit" className="btn-primary text-sm" data-testid="chat-send" disabled={sending || !input.trim()}>
+        <button
+          type="submit"
+          className="btn-primary text-sm shrink-0 px-3 sm:px-5"
+          data-testid="chat-send"
+          aria-label={t("send")}
+          disabled={sending || !input.trim()}
+        >
           <Send className="h-4 w-4" strokeWidth={1.6} />
-          <span>{t("send")}</span>
+          <span className="hidden sm:inline">{t("send")}</span>
         </button>
       </form>
     </section>

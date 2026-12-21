@@ -41,14 +41,14 @@ export default function PrivacyPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <PageHeader active="privacy" />
 
       <main className="mx-auto max-w-3xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-6 text-sm leading-relaxed">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <h1 className="font-display text-3xl font-medium tracking-tight inline-flex items-center gap-2.5">
-              <ShieldCheck className="h-6 w-6" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
+            <h1 className="font-display text-2xl sm:text-3xl font-medium tracking-tight flex items-start gap-2.5 leading-tight">
+              <ShieldCheck className="h-6 w-6 shrink-0 mt-1" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
               <span>{isEn ? "Privacy & GDPR/KVKK Notice" : "KVKK ve GDPR Aydınlatma Metni"}</span>
             </h1>
           </div>
