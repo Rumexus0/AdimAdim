@@ -49,7 +49,6 @@ class Settings(BaseSettings):
     budget_warn_ratio: float = 0.8
     budget_webhook_url: str = ""
 
-    pipeline_combined: bool = False
     mock_delay_ms: int = 250
     llm_timeout_seconds: float = 90.0
     sympy_timeout_seconds: float = 5.0

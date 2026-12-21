@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import httpx
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -36,6 +37,16 @@ def check_budget_available(db: Session, *, now: datetime | None = None, settings
     return row.usd < s.daily_budget_usd
 
 
+def _dialect_insert(db: Session):
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        return pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+    return sqlite_insert
+
+
 def record_spend(
     db: Session,
     *,
@@ -45,20 +56,49 @@ def record_spend(
     now: datetime | None = None,
     settings: Settings | None = None,
 ) -> tuple[DailySpend, bool]:
-    """Add spend to today's counter. Returns (row, newly_warned)."""
+    """Atomically add spend to today's counter. Returns (row, newly_warned)."""
     s = settings or get_settings()
     day = utc_day(now)
-    row = db.get(DailySpend, day)
-    if row is None:
-        row = DailySpend(day=day, usd=0.0, tokens_in=0, tokens_out=0, warned=False)
-        db.add(row)
-    row.usd = round(row.usd + max(0.0, cost_usd), 6)
-    row.tokens_in += max(0, input_tokens)
-    row.tokens_out += max(0, output_tokens)
+    delta_usd = round(max(0.0, cost_usd), 6)
+    delta_in = max(0, input_tokens)
+    delta_out = max(0, output_tokens)
+
+    ins = (
+        _dialect_insert(db)(DailySpend)
+        .values(day=day, usd=0.0, tokens_in=0, tokens_out=0, warned=False)
+        .on_conflict_do_nothing(index_elements=["day"])
+    )
+    db.execute(ins)
+    db.execute(
+        update(DailySpend)
+        .where(DailySpend.day == day)
+        .values(
+            usd=DailySpend.usd + delta_usd,
+            tokens_in=DailySpend.tokens_in + delta_in,
+            tokens_out=DailySpend.tokens_out + delta_out,
+        )
+    )
+
     newly_warned = False
-    if not row.warned and s.daily_budget_usd > 0 and row.usd >= s.daily_budget_usd * s.budget_warn_ratio:
-        row.warned = True
-        newly_warned = True
+    if s.daily_budget_usd > 0:
+        wres = db.execute(
+            update(DailySpend)
+            .where(
+                DailySpend.day == day,
+                DailySpend.warned.is_(False),
+                DailySpend.usd >= s.daily_budget_usd * s.budget_warn_ratio - 1e-9,
+            )
+            .values(warned=True)
+        )
+        newly_warned = (wres.rowcount or 0) > 0
+
+    db.commit()
+    db.expire_all()
+    row = db.get(DailySpend, day)
+    assert row is not None
+    row.usd = round(float(row.usd), 6)
+
+    if newly_warned:
         log.warning(
             "Daily LLM budget warning threshold reached",
             extra={"data": {"day": day, "usd": row.usd, "limit": s.daily_budget_usd}},
@@ -72,5 +112,4 @@ def record_spend(
                 )
             except Exception:
                 log.warning("Budget webhook delivery failed")
-    db.commit()
     return row, newly_warned

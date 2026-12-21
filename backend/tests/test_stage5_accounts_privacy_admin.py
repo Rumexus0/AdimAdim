@@ -120,7 +120,7 @@ def test_chat_feedback_admin_and_delete_account(client, auth_headers):
     c1 = client.post(f"/v1/solutions/{sol_id}/chat", headers=u_headers, json={"message": "Bu adımı tekrar açıklar mısın?"})
     assert c1.status_code == 200 and "done" in c1.text
     c2 = client.post(f"/v1/solutions/{sol_id}/chat", headers=u_headers, json={"message": "Bana yemek tarifi ver"})
-    assert "matematik, fizik ve kimya" in c2.text.lower()
+    assert "ders konularında" in c2.text.lower()
 
     # Feedback
     fb = client.post(f"/v1/solutions/{sol_id}/feedback", headers=u_headers, json={"rating": "up", "comment": "Netti"})

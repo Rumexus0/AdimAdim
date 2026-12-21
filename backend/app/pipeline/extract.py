@@ -6,6 +6,7 @@ import time
 
 from sqlalchemy.orm import Session
 
+from app.api.uploads import read_upload_bytes
 from app.config import Settings, get_settings
 from app.db.models import RequestLog, Upload
 from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError, Part
@@ -58,7 +59,9 @@ async def run_extraction(
         ext = ExtractionResult.model_validate(cached)
         return ext, {"cached": True, "latency_ms": int((time.perf_counter() - t0) * 1000), "cost_usd": 0.0}
 
-    png_bytes = Path(upload.file_path).read_bytes()
+    png_bytes = read_upload_bytes(upload)
+    if png_bytes is None:
+        raise FileNotFoundError("Uploaded image bytes not found on disk or database")
     cropped = apply_crop_rotate(png_bytes, crop, rotation)  # type: ignore[arg-type]
     enhanced_png, _gray = preprocess_for_llm(cropped)
     bgr = bytes_to_bgr(cropped)

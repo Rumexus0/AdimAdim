@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -37,9 +37,21 @@ def init_engine(database_url: str | None = None) -> Engine:
             cur.execute("PRAGMA busy_timeout=30000")
             cur.close()
     Base.metadata.create_all(engine)
+    _ensure_column_migrations(engine)
     _engine = engine
     _SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     return engine
+
+
+def _ensure_column_migrations(engine: Engine) -> None:
+    """Idempotently add newly introduced nullable columns on existing SQLite/PostgreSQL deployments."""
+    insp = inspect(engine)
+    if "uploads" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("uploads")}
+        if "image_bytes" not in cols:
+            col_type = "BYTEA" if engine.dialect.name == "postgresql" else "BLOB"
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE uploads ADD COLUMN image_bytes {col_type}"))
 
 
 def get_engine() -> Engine:

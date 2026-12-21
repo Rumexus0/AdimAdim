@@ -1,0 +1,169 @@
+"""Regression tests for the code-review hardening pass:
+guest IDOR, share tokens, atomic quotas, DB image fallback, save/delete upload sync,
+retention cleanup, and sign-aware DC circuit verification."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import io
+import json
+import math
+from pathlib import Path
+
+from PIL import Image
+
+from app.db.models import CacheEntry, RequestLog, Upload, UsageCounter
+from app.db.session import get_session_factory
+from app.pipeline.cleanup import run_cleanup_once
+from app.pipeline.limits import check_and_consume, compute_client_key
+from app.schemas.formal import FormalProblem, NetlistItem
+from app.schemas.solution import FinalAnswer
+from app.tools.circuit_mna import solve_dc
+from app.verify.circuit_checks import check_circuit
+
+
+def _png() -> bytes:
+    b = io.BytesIO()
+    Image.new("RGB", (120, 80), (240, 240, 240)).save(b, format="PNG")
+    return b.getvalue()
+
+
+def _solve_req(text: str = "x^2 - 5x + 6 = 0", save: bool = False, upload_id: str | None = None) -> dict:
+    return {
+        "question": {"id": "q1", "latex": text, "plain_text": text, "subject": "math", "confidence": 0.95},
+        "settings": {"mode": "detailed", "lang": "tr", "save_history": save},
+        "upload_id": upload_id,
+    }
+
+
+def _final(text: str) -> dict:
+    out: dict = {}
+    ev = ""
+    for line in text.splitlines():
+        if line.startswith("event: "):
+            ev = line[7:].strip()
+        elif line.startswith("data: ") and ev == "final":
+            out = json.loads(line[6:])
+    return out
+
+
+def _guest(auth_headers: dict, ip: str) -> dict:
+    return {**auth_headers, "X-Client-Key": compute_client_key(ip, secret="test-ip-secret")}
+
+
+def test_guest_solution_isolated_and_share_token_read_only(client, auth_headers):
+    alice = _guest(auth_headers, "198.51.100.1")
+    mallory = _guest(auth_headers, "198.51.100.66")
+
+    r = client.post("/v1/solve", headers=alice, json=_solve_req())
+    fin = _final(r.text)
+    sol_id, token = fin["solution_id"], fin["share_token"]
+    assert token
+
+    assert client.get(f"/v1/solutions/{sol_id}", headers=alice).status_code == 200
+    assert client.get(f"/v1/solutions/{sol_id}", headers=mallory).status_code == 403
+    assert client.post(f"/v1/solutions/{sol_id}/chat", headers=mallory, json={"message": "selam"}).status_code == 403
+    assert client.post(f"/v1/solutions/{sol_id}/feedback", headers=mallory, json={"rating": "down"}).status_code == 403
+    assert client.get(f"/v1/solutions/{sol_id}?share=wrong", headers=mallory).status_code == 403
+
+    shared = client.get(f"/v1/solutions/{sol_id}?share={token}", headers=mallory)
+    assert shared.status_code == 200
+    body = shared.json()
+    assert body["read_only"] is True and body["messages"] == []
+    # Share token never unlocks chat
+    assert client.post(f"/v1/solutions/{sol_id}/chat?share={token}", headers=mallory, json={"message": "x"}).status_code == 403
+
+
+def test_guest_upload_preview_isolated(client, auth_headers):
+    alice = _guest(auth_headers, "198.51.100.2")
+    mallory = _guest(auth_headers, "198.51.100.77")
+    up = client.post("/v1/uploads", headers=alice, files={"file": ("a.png", _png(), "image/png")}).json()
+    assert client.get(f"/v1/uploads/{up['upload_id']}/preview", headers=alice).status_code == 200
+    assert client.get(f"/v1/uploads/{up['upload_id']}/preview", headers=mallory).status_code == 403
+    r = client.post("/v1/extract", headers=mallory, json={"upload_id": up["upload_id"]})
+    assert r.status_code == 403
+
+
+def test_feedback_is_upserted(client, auth_headers):
+    alice = _guest(auth_headers, "198.51.100.3")
+    sol_id = _final(client.post("/v1/solve", headers=alice, json=_solve_req()).text)["solution_id"]
+    a = client.post(f"/v1/solutions/{sol_id}/feedback", headers=alice, json={"rating": "up"}).json()
+    b = client.post(f"/v1/solutions/{sol_id}/feedback", headers=alice, json={"rating": "down"}).json()
+    assert a["id"] == b["id"] and b.get("updated") is True
+
+
+def test_concurrent_quota_never_exceeds_limit(test_settings, db_session):
+    factory = get_session_factory()
+
+    def worker(_i: int) -> bool:
+        db = factory()
+        try:
+            return check_and_consume(db, user_id=None, client_key="ck-race", settings=test_settings).allowed
+        finally:
+            db.close()
+
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        results = list(ex.map(worker, range(20)))
+    assert sum(results) == test_settings.guest_daily_limit
+    rows = db_session.query(UsageCounter).filter(UsageCounter.subject_key == "g:ck-race").all()
+    assert len(rows) == 1 and rows[0].count == test_settings.guest_daily_limit
+
+
+def test_preview_falls_back_to_db_bytes_after_disk_wipe(client, auth_headers, db_session):
+    alice = _guest(auth_headers, "198.51.100.4")
+    up = client.post("/v1/uploads", headers=alice, files={"file": ("a.png", _png(), "image/png")}).json()
+    path = Path(db_session.get(Upload, up["upload_id"]).file_path)
+    path.unlink()  # simulate Render container restart
+    r = client.get(f"/v1/uploads/{up['upload_id']}/preview", headers=alice)
+    assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+    ext = client.post("/v1/extract", headers=alice, json={"upload_id": up["upload_id"]})
+    assert ext.status_code == 200
+
+
+def test_late_save_keeps_upload_and_delete_removes_it(client, auth_headers, db_session):
+    user = {**auth_headers, "X-User-Id": "late-saver", "X-User-Email": "late@test.local"}
+    up = client.post("/v1/uploads", headers=user, files={"file": ("a.png", _png(), "image/png")}).json()
+    sol_id = _final(client.post("/v1/solve", headers=user, json=_solve_req(upload_id=up["upload_id"])).text)["solution_id"]
+
+    assert client.patch(f"/v1/solutions/{sol_id}/save", headers=user, json={"saved": True}).json()["saved"] is True
+    db_session.expire_all()
+    row = db_session.get(Upload, up["upload_id"])
+    assert row.saved is True
+
+    run_cleanup_once(db_session, now=datetime.now(timezone.utc) + timedelta(hours=2))
+    db_session.expire_all()
+    assert db_session.get(Upload, up["upload_id"]) is not None
+
+    assert client.delete(f"/v1/solutions/{sol_id}", headers=user).status_code == 200
+    db_session.expire_all()
+    assert db_session.get(Upload, up["upload_id"]) is None
+
+
+def test_cleanup_prunes_stale_operational_rows(db_session):
+    old = datetime.now(timezone.utc) - timedelta(days=120)
+    db_session.add(UsageCounter(day="2000-01-01", subject_key="g:old", count=3))
+    db_session.add(CacheEntry(cache_key="old-key", kind="solve", payload={}, prompt_version="v0", created_at=old))
+    db_session.add(RequestLog(endpoint="/v1/solve", status_code=200, created_at=old))
+    db_session.commit()
+    stats = run_cleanup_once(db_session)
+    assert stats["deleted_usage"] >= 1 and stats["deleted_cache"] >= 1 and stats["deleted_logs"] >= 1
+
+
+def _formal(target: str, netlist: list[NetlistItem]) -> FormalProblem:
+    return FormalProblem(kind="circuit_dc", checkable=True, netlist=netlist, circuit_target=target, tolerance_rel=0.01)
+
+
+def test_dc_circuit_sign_convention_and_n0_ground():
+    netlist = [
+        NetlistItem(kind="V", name="V1", node_a="n1", node_b="n0", value=12.0),
+        NetlistItem(kind="R", name="R1", node_a="n1", node_b="n0", value=4.0),
+    ]
+    res = solve_dc(netlist)
+    assert math.isclose(res.branch_currents["V1"], 3.0, rel_tol=1e-9)  # delivered out of + terminal
+    assert res.max_kcl_residual < 1e-9
+
+    ok = check_circuit(_formal("I(V1)", netlist), FinalAnswer(latex="3", value=3.0, unit="A"))
+    assert any(c.name == "circuit:mna:I(V1)" and c.passed for c in ok)
+
+    wrong_sign_v = check_circuit(_formal("V(n0,n1)", netlist), FinalAnswer(latex="12", value=12.0, unit="V"))
+    assert any(c.name.startswith("circuit:mna:V") and c.passed is False for c in wrong_sign_v)

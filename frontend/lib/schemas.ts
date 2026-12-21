@@ -313,6 +313,8 @@ export type QuestionAnalysis = z.infer<typeof QuestionAnalysisSchema>;
 
 export const FinalPayloadSchema = z.object({
   solution_id: z.string(),
+  share_token: z.string().nullable().optional(),
+  local_engine: z.string().nullable().optional(),
   analysis: QuestionAnalysisSchema.nullable().optional(),
   final_answer: FinalAnswerSchema,
   common_mistakes: z.array(z.string()).default([]),

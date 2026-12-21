@@ -28,7 +28,9 @@ export default function PrintSolutionPage() {
   const [doc, setDoc] = useState<SolutionDoc | null>(null);
 
   useEffect(() => {
-    fetch(`/api/solutions/${encodeURIComponent(id)}`)
+    const share = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("share") : null;
+    const qs = share ? `?share=${encodeURIComponent(share)}` : "";
+    fetch(`/api/solutions/${encodeURIComponent(id)}${qs}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setDoc(d));
   }, [id]);

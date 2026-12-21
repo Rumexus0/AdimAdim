@@ -14,8 +14,10 @@ import uuid
 
 from sqlalchemy.orm import Session
 
+from app.api.uploads import read_upload_bytes
 from app.config import Settings, get_settings
 from app.db.models import RequestLog, SolutionRecord, Upload
+from app.deps import compute_share_token
 from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError, Part, Usage
 from app.llm.cost import check_budget_available, record_spend
 from app.llm.prompts import load_prompt
@@ -145,19 +147,25 @@ def _load_reference_image_part(
     req: SolveRequest,
     user_id: str | None,
     s: Settings,
+    *,
+    client_key: str | None = None,
 ) -> Part | None:
     """Load the sanitized uploaded PNG (when available & owned) so solve/formalize can cross-check visuals."""
     if not req.upload_id:
         return None
     up = db.get(Upload, req.upload_id)
-    if up is None or (up.user_id is not None and up.user_id != user_id):
+    if up is None:
+        return None
+    if up.user_id is not None:
+        if up.user_id != user_id:
+            return None
+    elif client_key is not None and up.client_key != client_key:
         return None
     try:
-        p = Path(up.file_path).resolve()
-        data_root = s.data_dir.resolve()
-        if data_root not in p.parents or not p.is_file():
+        raw = read_upload_bytes(up, data_dir=s.data_dir)
+        if not raw:
             return None
-        return Part(kind="image", image_bytes=p.read_bytes(), mime_type="image/png")
+        return Part(kind="image", image_bytes=raw, mime_type="image/png")
     except Exception:
         return None
 
@@ -361,6 +369,8 @@ async def solve_stream(
             "final",
             {
                 "solution_id": solution_id,
+                "share_token": compute_share_token(solution_id, s),
+                "local_engine": local_engine,
                 "analysis": local_sol.analysis.model_dump(mode="json") if local_sol.analysis else None,
                 "final_answer": local_sol.final_answer.model_dump(mode="json"),
                 "common_mistakes": local_sol.common_mistakes,
@@ -410,6 +420,7 @@ async def solve_stream(
             "final",
             {
                 "solution_id": solution_id,
+                "share_token": compute_share_token(solution_id, s),
                 "analysis": sol.analysis.model_dump(mode="json") if sol.analysis else None,
                 "final_answer": sol.final_answer.model_dump(mode="json"),
                 "common_mistakes": sol.common_mistakes,
@@ -432,7 +443,7 @@ async def solve_stream(
     yield sse("meta", {"solution_id": solution_id, "model": model, "mode": req.settings.mode, "cached": False, "quota_remaining": lim.remaining})
 
     # 4. Launch independent formalization concurrently with streamed solution (skip on pure text language/humanities)
-    image_part = _load_reference_image_part(db, req, user_id, s)
+    image_part = _load_reference_image_part(db, req, user_id, s, client_key=client_key)
     formal_task = (
         None
         if _should_skip_formalize(req)
@@ -642,6 +653,7 @@ async def solve_stream(
             "final",
             {
                 "solution_id": solution_id,
+                "share_token": compute_share_token(solution_id, s),
                 "analysis": solution.analysis.model_dump(mode="json") if solution.analysis else None,
                 "final_answer": solution.final_answer.model_dump(mode="json"),
                 "common_mistakes": solution.common_mistakes,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { ArrowLeft, Bookmark, BookmarkCheck } from "lucide-react";
-import { ChatPanel } from "@/components/ChatPanel";
+import { ChatPanel, type ChatMessage } from "@/components/ChatPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { ResultView } from "@/components/ResultView";
 import { RichMathText } from "@/components/RichMathText";
@@ -20,6 +20,9 @@ interface SolutionDoc {
   difficulty: "easy" | "medium" | "hard";
   mode: Mode;
   saved: boolean;
+  read_only?: boolean;
+  share_token?: string | null;
+  messages?: ChatMessage[];
   question: ExtractedQuestion;
   solution: {
     topic: string;
@@ -51,7 +54,9 @@ export default function SolutionDetailPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/solutions/${encodeURIComponent(id)}`)
+    const share = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("share") : null;
+    const qs = share ? `?share=${encodeURIComponent(share)}` : "";
+    fetch(`/api/solutions/${encodeURIComponent(id)}${qs}`)
       .then(async (r) => {
         if (!r.ok) {
           setError(isEn ? "Solution not found or expired." : "Çözüm bulunamadı veya süresi doldu.");
@@ -83,6 +88,7 @@ export default function SolutionDetailPage() {
   const finalPayload: FinalPayload | null = doc
     ? {
         solution_id: doc.id,
+        share_token: doc.share_token ?? null,
         analysis: doc.solution.analysis ?? null,
         final_answer: doc.solution.final_answer,
         common_mistakes: doc.solution.common_mistakes || [],
@@ -102,11 +108,11 @@ export default function SolutionDetailPage() {
 
       <main className="mx-auto max-w-5xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href={`${prefix}/account`} className="btn-secondary text-xs">
+          <Link href={doc?.read_only ? prefix || "/" : `${prefix}/account`} className="btn-secondary text-xs">
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>{isEn ? "Back to my questions" : "Sorularıma Dön"}</span>
+            <span>{doc?.read_only ? (isEn ? "Solve a question" : "Yeni Soru Çöz") : isEn ? "Back to my questions" : "Sorularıma Dön"}</span>
           </Link>
-          {doc && (
+          {doc && !doc.read_only && (
             <button type="button" disabled={saving} onClick={toggleSave} className="btn-secondary text-xs">
               {doc.saved ? (
                 <BookmarkCheck className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
@@ -156,7 +162,7 @@ export default function SolutionDetailPage() {
               onNew={() => router.push(prefix || "/")}
             />
 
-            <ChatPanel solutionId={doc.id} />
+            {!doc.read_only && <ChatPanel key={doc.id} solutionId={doc.id} initialMessages={doc.messages || []} />}
           </div>
         )}
       </main>

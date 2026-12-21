@@ -60,29 +60,44 @@ def check_circuit(
 
     m_i = re.fullmatch(r"I\(([^)]+)\)", target)
     m_v = re.fullmatch(r"V\(([^,)]+)(?:,([^)]+))?\)", target)
+    tol = max(formal.tolerance_rel, 0.01)
+    ok: bool | None = None
+    detail_note = ""
+
     if m_i:
         comp_name = m_i.group(1).strip()
         if comp_name in res.branch_currents:
-            computed = abs(res.branch_currents[comp_name]) if claimed >= 0 else res.branch_currents[comp_name]
+            raw_cur = res.branch_currents[comp_name]
+            comp = next((x for x in netlist if x.name == comp_name), None)
+            if comp is not None and comp.kind in ("R", "L", "C") and claimed >= 0:
+                # Passive two-terminal element without intrinsic polarity: compare magnitude when positive current reported
+                computed = abs(raw_cur)
+                ok = math.isclose(computed, claimed, rel_tol=tol, abs_tol=1e-5)
+                detail_note = " (büyüklük)"
+            else:
+                # Polarized source or explicitly signed branch current: require matching sign!
+                computed = raw_cur
+                ok = math.isclose(computed, claimed, rel_tol=tol, abs_tol=1e-5)
     elif m_v:
         n1 = m_v.group(1).strip()
         n2 = (m_v.group(2) or "0").strip()
         if n1 in res.node_voltages and n2 in res.node_voltages:
             computed = res.node_voltages[n1] - res.node_voltages[n2]
+            ok = math.isclose(computed, claimed, rel_tol=tol, abs_tol=1e-5)
     elif target.lower() in ("req", "r_eq") and any(x.kind == "V" for x in netlist):
         vs = next(x for x in netlist if x.kind == "V")
         cur = abs(res.branch_currents[vs.name])
         if cur > 1e-12:
             computed = abs(vs.value) / cur
+            ok = claimed > 0 and math.isclose(computed, claimed, rel_tol=tol, abs_tol=1e-5)
 
-    if computed is not None:
-        ok = math.isclose(abs(computed), abs(claimed), rel_tol=max(formal.tolerance_rel, 0.01), abs_tol=1e-5)
+    if computed is not None and ok is not None:
         checks.append(
             CheckResult(
                 name=f"circuit:mna:{target}",
                 kind="authoritative",
                 passed=ok,
-                detail=f"MNA {target} = {computed:.6g} (iddia: {claimed:.6g})",
+                detail=f"MNA {target}{detail_note} = {computed:.6g} (iddia: {claimed:.6g})",
             )
         )
     return checks

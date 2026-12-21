@@ -6,15 +6,23 @@ import { Send } from "lucide-react";
 import { consumeSSE } from "@/lib/sse";
 import { RichMathText } from "./RichMathText";
 
-interface ChatMessage {
+export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-export function ChatPanel({ solutionId }: { solutionId: string }) {
+const EMPTY_MESSAGES: ChatMessage[] = [];
+
+export function ChatPanel({
+  solutionId,
+  initialMessages = EMPTY_MESSAGES,
+}: {
+  solutionId: string;
+  initialMessages?: ChatMessage[];
+}) {
   const t = useTranslations("chat");
   const locale = useLocale();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 

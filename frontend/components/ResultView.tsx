@@ -80,15 +80,20 @@ export function ResultView({
 
   const share = async () => {
     const text = buildPlainDoc();
+    const prefix = locale === "en" ? "/en" : "";
+    const shareUrl =
+      typeof window !== "undefined" && finalPayload?.solution_id && finalPayload?.share_token
+        ? `${window.location.origin}${prefix}/solution/${encodeURIComponent(finalPayload.solution_id)}?share=${encodeURIComponent(finalPayload.share_token)}`
+        : null;
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: "AdimAdim AI", text });
+        await navigator.share(shareUrl ? { title: "AdimAdim AI", text, url: shareUrl } : { title: "AdimAdim AI", text });
         return;
       } catch {
         // fallback to clipboard
       }
     }
-    await copyText(text, "text");
+    await copyText(shareUrl ? `${shareUrl}\n\n${text}` : text, "text");
   };
 
   const formattedNumeric = finalPayload
@@ -263,7 +268,7 @@ export function ResultView({
         >
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <h2 className="font-display text-2xl font-medium tracking-tight">{t("finalAnswer")}</h2>
-            <VerificationBadge verification={verification} />
+            <VerificationBadge verification={verification} localEngine={finalPayload?.local_engine ?? null} />
           </div>
 
           {answerRevealed ? (
@@ -426,7 +431,7 @@ export function ResultView({
               {copied === "text" ? t("copied") : t("copyText")}
             </button>
             <a
-              href={`${locale === "en" ? "/en" : ""}/solution/${finalPayload.solution_id}/print`}
+              href={`${locale === "en" ? "/en" : ""}/solution/${finalPayload.solution_id}/print${finalPayload.share_token ? `?share=${encodeURIComponent(finalPayload.share_token)}` : ""}`}
               target="_blank"
               rel="noopener"
               className="btn-secondary text-xs py-2"

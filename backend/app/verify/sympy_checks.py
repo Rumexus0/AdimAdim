@@ -4,7 +4,6 @@ from __future__ import annotations
 import atexit
 import math
 import multiprocessing as mp
-import os
 import re
 import threading
 from typing import Any
@@ -88,14 +87,6 @@ def _extract_claimed_expr(claimed_latex: str) -> sp.Expr | None:
         return parse_expr_safe(s)
     except Exception:
         return None
-
-
-def _run_sympy_task(payload: dict[str, Any], q: mp.Queue) -> None:
-    try:
-        res = _execute_sympy_check(payload)
-        q.put(("ok", res))
-    except Exception as exc:
-        q.put(("err", f"{type(exc).__name__}: {exc}"))
 
 
 def _execute_sympy_check(p: dict[str, Any]) -> tuple[bool | None, str]:

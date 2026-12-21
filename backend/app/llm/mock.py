@@ -568,11 +568,11 @@ class MockProvider:
     ) -> AsyncIterator[str]:
         text = _text_of(parts).lower()
         lang = "en" if "language: en" in system.lower() else "tr"
-        if any(w in text for w in ("futbol", "tarih", "siyaset", "yemek tarifi", "politics", "recipe")):
+        if any(w in text for w in ("futbol", "siyaset", "yemek tarifi", "politics", "recipe")):
             reply = (
-                "I can only help with math, physics, and chemistry questions related to this problem."
+                "I can only help with school-subject questions related to this solution."
                 if lang == "en"
-                else "Yalnızca matematik, fizik ve kimya konularında, bu çözüm bağlamında yardımcı olabilirim. İstersen çözümü incelediğimiz adımlardan birini sorabilirsin."
+                else "Yalnızca bu çözümle ilgili ders konularında yardımcı olabilirim. İstersen çözümdeki adımlardan birini sorabilirsin."
             )
         elif lang == "en":
             reply = "Great question! In this step we applied the rule directly to isolate the unknown. Substituting the result back into the original equation confirms both sides match."

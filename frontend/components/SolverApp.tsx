@@ -60,6 +60,21 @@ export function SolverApp() {
     crop: { x: number; y: number; width: number; height: number } | null;
     rotation: 0 | 90 | 180 | 270;
   } | null>(null);
+  const [slowHint, setSlowHint] = useState(false);
+
+  const isWaitingBackend =
+    state.phase === "uploading" ||
+    state.phase === "extracting" ||
+    (state.phase === "solving" && state.steps.length === 0);
+
+  useEffect(() => {
+    if (!isWaitingBackend) {
+      setSlowHint(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowHint(true), 4000);
+    return () => clearTimeout(timer);
+  }, [isWaitingBackend]);
 
   // Pre-warm the backend after initial paint so sleeping free-tier instances wake up without competing with page load
   useEffect(() => {
@@ -224,6 +239,23 @@ export function SolverApp() {
       />
 
       <main className="mx-auto max-w-5xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+        {slowHint && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border px-4 py-2.5 text-xs enter-rise"
+            style={{
+              borderColor: "var(--border)",
+              backgroundColor: "var(--surface-muted)",
+              color: "var(--text-secondary)",
+            }}
+          >
+            {locale === "en"
+              ? "Waking up the solver server — the first request after inactivity can take ~30 seconds..."
+              : "Çözüm sunucusu hazırlanıyor — hareketsizlik sonrası ilk işlem ~30 saniye sürebilir, lütfen bekleyin..."}
+          </div>
+        )}
+
         {(state.phase === "idle" || state.phase === "uploading") && (
           <>
             <Uploader
@@ -341,7 +373,7 @@ export function SolverApp() {
             />
             {state.phase === "result" && state.solutionId && (
               <>
-                <ChatPanel solutionId={state.solutionId} />
+                <ChatPanel key={state.solutionId} solutionId={state.solutionId} />
                 <FeedbackBar solutionId={state.solutionId} />
               </>
             )}

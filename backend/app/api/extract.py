@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.models import RequestLog, Upload
 from app.db.session import get_db
-from app.deps import Caller, get_caller, get_llm_provider
+from app.deps import Caller, assert_upload_access, get_caller, get_llm_provider
 from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError
 from app.llm.cost import check_budget_available
 from app.logging import get_logger
@@ -51,9 +51,11 @@ async def extract_question(
     if up is None:
         refund_quota(db, subject_key=lim.subject_key)
         raise HTTPException(status_code=404, detail={"code": "upload_not_found", "message": "Yüklenen görsel bulunamadı veya süresi doldu."})
-    if up.user_id and caller.user_id != up.user_id and not caller.is_admin:
+    try:
+        assert_upload_access(up, caller)
+    except HTTPException:
         refund_quota(db, subject_key=lim.subject_key)
-        raise HTTPException(status_code=403, detail="Bu görsele erişim yetkiniz yok.")
+        raise
 
     hint = x_mock_hint if (provider.name == "mock" and x_mock_hint) else ""
     t0 = time.perf_counter()

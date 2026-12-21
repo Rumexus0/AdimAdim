@@ -12,8 +12,10 @@ const isProdRuntime =
   process.env.NEXT_PHASE !== "phase-production-build";
 
 const authSecret = process.env.BETTER_AUTH_SECRET?.trim() || "";
-if (isProdRuntime && (!authSecret || authSecret.startsWith("dev-"))) {
-  console.warn("[auth] BETTER_AUTH_SECRET is missing or using a dev default in production.");
+if (isProdRuntime && (!authSecret || authSecret.startsWith("dev-") || authSecret.length < 24)) {
+  throw new Error(
+    "[auth] Refusing to run in production: BETTER_AUTH_SECRET must be set to a strong secret (>= 24 chars, not 'dev-*')."
+  );
 }
 
 const sqliteDb = !isPostgres

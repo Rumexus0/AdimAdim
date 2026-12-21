@@ -13,24 +13,31 @@ from app.schemas.formal import NetlistItem
 @dataclass(frozen=True)
 class DCResult:
     node_voltages: dict[str, float]
-    branch_currents: dict[str, float]  # positive from node_a -> node_b
+    branch_currents: dict[str, float]  # R/I/C/L: node_a -> node_b; V: delivered out of + terminal (node_a)
     max_kcl_residual: float
     max_kvl_residual: float
 
 
 def _is_gnd(node: str) -> bool:
-    return node.strip().lower() in ("0", "gnd", "ground")
+    return node.strip().lower() in ("0", "n0", "gnd", "ground")
 
 
 def solve_dc(netlist: list[NetlistItem]) -> DCResult:
     if not netlist:
         raise ValueError("Empty netlist")
 
-    nodes: list[str] = []
+    all_nodes: list[str] = []
     for item in netlist:
         for n in (item.node_a, item.node_b):
-            if not _is_gnd(n) and n not in nodes:
-                nodes.append(n)
+            if n not in all_nodes:
+                all_nodes.append(n)
+
+    gnd_nodes = {n for n in all_nodes if _is_gnd(n)}
+    if not gnd_nodes and all_nodes:
+        fallback_gnd = next((it.node_b for it in netlist if it.kind == "V"), netlist[-1].node_b)
+        gnd_nodes = {fallback_gnd}
+
+    nodes = [n for n in all_nodes if n not in gnd_nodes]
     node_idx = {n: i for i, n in enumerate(nodes)}
 
     # Voltage sources + DC inductors (0V short) introduce extra current variables
@@ -51,8 +58,8 @@ def solve_dc(netlist: list[NetlistItem]) -> DCResult:
     z = np.zeros(size, dtype=np.float64)
 
     for item in netlist:
-        a = None if _is_gnd(item.node_a) else node_idx[item.node_a]
-        b = None if _is_gnd(item.node_b) else node_idx[item.node_b]
+        a = None if item.node_a in gnd_nodes else node_idx[item.node_a]
+        b = None if item.node_b in gnd_nodes else node_idx[item.node_b]
         if item.kind == "R":
             if item.value <= 0:
                 raise ValueError(f"Resistor {item.name} must have positive resistance")
@@ -76,8 +83,8 @@ def solve_dc(netlist: list[NetlistItem]) -> DCResult:
 
     for k, (_name, na, nb, val) in enumerate(v_sources):
         row = n + k
-        a = None if _is_gnd(na) else node_idx[na]
-        b = None if _is_gnd(nb) else node_idx[nb]
+        a = None if na in gnd_nodes else node_idx[na]
+        b = None if nb in gnd_nodes else node_idx[nb]
         if a is not None:
             A[a, row] += 1.0
             A[row, a] += 1.0
@@ -87,24 +94,29 @@ def solve_dc(netlist: list[NetlistItem]) -> DCResult:
         z[row] = val
 
     sol = np.linalg.solve(A, z)
-    node_voltages = {"0": 0.0}
+    node_voltages: dict[str, float] = {"0": 0.0}
+    for gn in gnd_nodes:
+        node_voltages[gn] = 0.0
     for name, idx in node_idx.items():
         node_voltages[name] = float(sol[idx])
 
     branch_currents: dict[str, float] = {}
     v_idx_map = {name: n + k for k, (name, _, _, _) in enumerate(v_sources)}
     for item in netlist:
-        va = 0.0 if _is_gnd(item.node_a) else node_voltages[item.node_a]
-        vb = 0.0 if _is_gnd(item.node_b) else node_voltages[item.node_b]
+        va = 0.0 if item.node_a in gnd_nodes else node_voltages[item.node_a]
+        vb = 0.0 if item.node_b in gnd_nodes else node_voltages[item.node_b]
         if item.kind == "R":
             branch_currents[item.name] = (va - vb) / float(item.value)
         elif item.kind == "I":
             branch_currents[item.name] = float(item.value)
         elif item.kind == "C":
             branch_currents[item.name] = 0.0
-        elif item.kind in ("V", "L"):
-            # MNA current flows out of + terminal (node_a) into the circuit; branch a->b is -sol
+        elif item.kind == "L":
+            # Inductor DC current from node_a -> node_b equals MNA variable sol[row]
             branch_currents[item.name] = float(sol[v_idx_map[item.name]])
+        elif item.kind == "V":
+            # MNA variable sol[row] flows node_a -> node_b inside source; delivered current out of + (node_a) is -sol
+            branch_currents[item.name] = -float(sol[v_idx_map[item.name]])
 
     # KCL check at every non-ground node: sum of currents leaving node == 0
     kcl_res = 0.0
@@ -112,19 +124,24 @@ def solve_dc(netlist: list[NetlistItem]) -> DCResult:
         s = 0.0
         for item in netlist:
             cur = branch_currents[item.name]
-            # For R, I, C: cur flows node_a -> node_b (leaves a, enters b)
-            # For V, L: MNA variable I_k is defined as leaving node_a (positive into circuit)
-            if item.node_a == node:
-                s += cur
-            if item.node_b == node:
-                s -= cur
+            if item.kind == "V":
+                # cur leaves + terminal (node_a) INTO node_a, so current leaving node_a into source is -cur
+                if item.node_a == node:
+                    s -= cur
+                if item.node_b == node:
+                    s += cur
+            else:
+                if item.node_a == node:
+                    s += cur
+                if item.node_b == node:
+                    s -= cur
         kcl_res = max(kcl_res, abs(s))
 
     # KVL check across every voltage source / resistor
     kvl_res = 0.0
     for item in netlist:
-        va = 0.0 if _is_gnd(item.node_a) else node_voltages[item.node_a]
-        vb = 0.0 if _is_gnd(item.node_b) else node_voltages[item.node_b]
+        va = 0.0 if item.node_a in gnd_nodes else node_voltages[item.node_a]
+        vb = 0.0 if item.node_b in gnd_nodes else node_voltages[item.node_b]
         if item.kind == "V":
             kvl_res = max(kvl_res, abs((va - vb) - float(item.value)))
         elif item.kind == "R":

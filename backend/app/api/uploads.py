@@ -6,13 +6,13 @@ from pathlib import Path
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db.models import Upload
 from app.db.session import get_db
-from app.deps import Caller, get_caller
+from app.deps import Caller, assert_upload_access, get_caller
 from app.pipeline.limits import check_upload_burst
 from app.pipeline.upload_validation import UploadValidationError, normalize_image
 from app.tools.faces import detect_faces
@@ -57,6 +57,7 @@ async def create_upload(
         width=norm.width,
         height=norm.height,
         file_path=str(file_path),
+        image_bytes=norm.png_bytes,
         saved=False,
         faces_detected=len(faces),
         created_at=now,
@@ -77,18 +78,44 @@ async def create_upload(
     }
 
 
-@router.get("/{upload_id}/preview")
+def read_upload_bytes(rec: Upload, *, data_dir: Path | None = None) -> bytes | None:
+    """Read normalized PNG bytes from local disk cache, falling back to DB `image_bytes` if container restarted."""
+    p = Path(rec.file_path)
+    within_root = True
+    if data_dir is not None:
+        try:
+            within_root = data_dir.resolve() in p.resolve().parents
+        except OSError:
+            within_root = False
+        if not within_root:
+            return None
+    if p.is_file():
+        return p.read_bytes()
+    if rec.image_bytes:
+        raw = bytes(rec.image_bytes)
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(raw)
+        except OSError:
+            pass
+        return raw
+    return None
+
+
+@router.get("/{upload_id}/preview", response_model=None)
 def get_preview(
     upload_id: str,
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> FileResponse | Response:
     rec = db.get(Upload, upload_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Yükleme bulunamadı veya süresi doldu.")
-    if rec.user_id and caller.user_id != rec.user_id and not caller.is_admin:
-        raise HTTPException(status_code=403, detail="Bu görsele erişim yetkiniz yok.")
+    assert_upload_access(rec, caller)
     p = Path(rec.file_path)
-    if not p.exists():
+    if p.is_file():
+        return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+    raw = read_upload_bytes(rec)
+    if raw is None:
         raise HTTPException(status_code=404, detail="Görsel dosyası silinmiş.")
-    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+    return Response(content=raw, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})

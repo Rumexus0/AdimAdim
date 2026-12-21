@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import hmac
 import secrets
 
 from fastapi import Depends, Header, HTTPException, Request
 
 from app.config import Settings, get_settings
+from app.db.models import SolutionRecord, Upload
 from app.llm.base import LLMProvider
 from app.llm.mock import get_provider
 from app.pipeline.limits import compute_client_key
@@ -58,3 +61,59 @@ def require_admin(caller: Caller = Depends(get_caller)) -> Caller:
 
 def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
     return get_provider(settings)
+
+
+def compute_share_token(solution_id: str, settings: Settings | None = None) -> str:
+    s = settings or get_settings()
+    return hmac.new(
+        s.ip_hmac_secret.encode("utf-8"),
+        f"share:{solution_id}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:24]
+
+
+def verify_share_token(solution_id: str, token: str | None, settings: Settings | None = None) -> bool:
+    if not token:
+        return False
+    expected = compute_share_token(solution_id, settings)
+    return secrets.compare_digest(token.strip(), expected)
+
+
+def assert_upload_access(
+    up: Upload,
+    caller: Caller,
+    *,
+    detail: str = "Bu görsele erişim yetkiniz yok.",
+) -> None:
+    if caller.is_admin:
+        return
+    if up.user_id:
+        if caller.user_id != up.user_id:
+            raise HTTPException(status_code=403, detail=detail)
+        return
+    # Guest upload: require matching daily IP-HMAC client_key
+    if caller.client_key != up.client_key:
+        raise HTTPException(status_code=403, detail=detail)
+
+
+def assert_solution_access(
+    rec: SolutionRecord,
+    caller: Caller,
+    *,
+    share_token: str | None = None,
+    settings: Settings | None = None,
+    detail: str = "Bu çözüme erişim yetkiniz yok.",
+) -> bool:
+    """Verify caller owns the solution (or holds a valid read-only share_token).
+    Returns True when accessed strictly via read-only share token, False when owner/admin."""
+    if caller.is_admin:
+        return False
+    if rec.user_id:
+        if caller.user_id == rec.user_id:
+            return False
+    else:
+        if caller.client_key == rec.client_key:
+            return False
+    if share_token and verify_share_token(rec.id, share_token, settings):
+        return True
+    raise HTTPException(status_code=403, detail=detail)

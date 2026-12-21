@@ -4,16 +4,22 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import type { Verification } from "@/lib/schemas";
 
-const STYLES = {
-  verified: { bg: "var(--ok-soft)", fg: "var(--ok)", Icon: CheckCircle2 },
-  partial: { bg: "var(--warn-soft)", fg: "var(--warn)", Icon: AlertTriangle },
-  unverified: { bg: "var(--surface-muted)", fg: "var(--text-secondary)", Icon: HelpCircle },
-  failed: { bg: "var(--bad-soft)", fg: "var(--bad)", Icon: XCircle },
+export const VERIFICATION_STYLES = {
+  verified: { bg: "var(--ok-soft)", fg: "var(--ok)", Icon: CheckCircle2, tr: "Doğrulandı", en: "Verified" },
+  partial: { bg: "var(--warn-soft)", fg: "var(--warn)", Icon: AlertTriangle, tr: "Kısmi doğrulama", en: "Partially verified" },
+  unverified: { bg: "var(--surface-muted)", fg: "var(--text-secondary)", Icon: HelpCircle, tr: "Doğrulanamadı", en: "Unverified" },
+  failed: { bg: "var(--bad-soft)", fg: "var(--bad)", Icon: XCircle, tr: "Başarısız", en: "Failed" },
 } as const;
 
-export function VerificationBadge({ verification }: { verification: Verification }) {
+export function VerificationBadge({
+  verification,
+  localEngine,
+}: {
+  verification: Verification;
+  localEngine?: string | null;
+}) {
   const t = useTranslations("verification");
-  const st = STYLES[verification.status];
+  const st = VERIFICATION_STYLES[verification.status];
   const Icon = st.Icon;
 
   return (
@@ -36,6 +42,7 @@ export function VerificationBadge({ verification }: { verification: Verification
       </span>
       {verification.detail && (
         <p className="text-xs max-w-sm sm:text-right leading-relaxed" style={{ color: "var(--text-muted)" }}>
+          {localEngine ? "⚡ 0-token · " : ""}
           {verification.method && verification.method !== "none" ? `${verification.method} · ` : ""}
           {verification.detail}
         </p>

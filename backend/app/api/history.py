@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import shutil
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.models import ChatMessage, ConsentRecord, Feedback, SolutionRecord, Upload
 from app.db.session import get_db
-from app.deps import Caller, get_caller
+from app.deps import Caller, assert_solution_access, compute_share_token, get_caller
 from app.pipeline.limits import subject_key_for
 
 router = APIRouter(prefix="/v1", tags=["history"])
@@ -105,6 +106,35 @@ def toggle_solution_saved(
         rec.expires_at = None
     else:
         rec.expires_at = datetime.now(timezone.utc) + timedelta(seconds=settings.upload_ttl_seconds)
+
+    if rec.upload_id:
+        up = db.get(Upload, rec.upload_id)
+        if up is not None and (up.user_id is None or up.user_id == rec.user_id):
+            if rec.saved:
+                saved_dir = settings.data_dir / "saved_uploads"
+                saved_dir.mkdir(parents=True, exist_ok=True)
+                src = Path(up.file_path)
+                dst = saved_dir / f"{up.id}.png"
+                if src.is_file() and src != dst:
+                    try:
+                        shutil.move(str(src), str(dst))
+                    except OSError:
+                        pass
+                up.file_path = str(dst)
+                up.saved = True
+                up.user_id = rec.user_id
+            else:
+                other_saved = db.execute(
+                    select(func.count(SolutionRecord.id)).where(
+                        SolutionRecord.upload_id == up.id,
+                        SolutionRecord.id != rec.id,
+                        SolutionRecord.saved.is_(True),
+                    )
+                ).scalar_one()
+                if not other_saved:
+                    up.saved = False
+                    up.expires_at = rec.expires_at
+
     db.commit()
     return {"ok": True, "id": rec.id, "saved": rec.saved, "expires_at": rec.expires_at.isoformat() if rec.expires_at else None}
 
@@ -122,7 +152,26 @@ def delete_single_solution(
         raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
     if rec.user_id != caller.user_id and not caller.is_admin:
         raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    linked_upload_id = rec.upload_id
+    owner_id = rec.user_id
     db.delete(rec)
+    db.flush()
+
+    if linked_upload_id:
+        still_used = db.execute(
+            select(func.count(SolutionRecord.id)).where(SolutionRecord.upload_id == linked_upload_id)
+        ).scalar_one()
+        if not still_used:
+            up = db.get(Upload, linked_upload_id)
+            if up is not None and (up.user_id is None or up.user_id == owner_id):
+                p = Path(up.file_path)
+                if p.exists():
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
+                db.delete(up)
+
     db.commit()
     return {"ok": True, "id": solution_id}
 
@@ -130,16 +179,19 @@ def delete_single_solution(
 @router.get("/solutions/{solution_id}")
 def get_solution(
     solution_id: str,
+    share: str | None = Query(default=None),
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     rec = db.get(SolutionRecord, solution_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
-    if rec.user_id and caller.user_id != rec.user_id and not caller.is_admin:
-        raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    is_shared = assert_solution_access(rec, caller, share_token=share, settings=settings)
     msgs = (
-        db.execute(
+        []
+        if is_shared
+        else db.execute(
             select(ChatMessage)
             .where(ChatMessage.solution_id == solution_id)
             .order_by(ChatMessage.id.asc())
@@ -155,6 +207,8 @@ def get_solution(
         "mode": rec.mode,
         "lang": rec.lang,
         "saved": rec.saved,
+        "read_only": is_shared,
+        "share_token": compute_share_token(rec.id, settings),
         "question": rec.question_json,
         "solution": rec.solution_json,
         "messages": [{"role": m.role, "content": m.content, "created_at": m.created_at.isoformat()} for m in msgs],

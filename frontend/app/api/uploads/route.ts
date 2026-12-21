@@ -3,12 +3,11 @@ import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 export async function POST(req: NextRequest) {
-  const { headers, user } = await getBackendHeaders(req.headers);
+  const { headers, user, ip } = await getBackendHeaders(req.headers);
   const form = await req.formData();
 
   if (!user) {
     const turnstileToken = form.get("turnstile_token");
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
     const ok = await verifyTurnstile(typeof turnstileToken === "string" ? turnstileToken : null, ip);
     if (!ok) {
       return NextResponse.json({ detail: { code: "bot_check", message: "Bot doğrulaması başarısız." } }, { status: 403 });

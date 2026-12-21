@@ -6,7 +6,7 @@ from typing import Literal
 from app.config import Settings, get_settings
 from app.schemas.visual import KNOWN_COMPLEX_TYPES, VisualType
 
-TaskKind = Literal["extract", "extract_escalated", "solve", "formalize", "chat", "combined"]
+TaskKind = Literal["extract", "extract_escalated", "solve", "formalize", "chat"]
 
 
 def pick_model(
@@ -27,7 +27,7 @@ def pick_model(
         return s.gemini_model_strong
     if task == "chat":
         return s.gemini_model_light
-    if task in ("solve", "combined"):
+    if task == "solve":
         if difficulty == "hard" or (visual_type and visual_type != "none" and visual_type in KNOWN_COMPLEX_TYPES):
             return s.gemini_model_strong
         if visual_type in ("function_graph", "motion_graph", "geometry", "free_body", "incline", "titration_curve", "energy_diagram"):

@@ -11,11 +11,12 @@ from sqlalchemy import (
     Index,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column
 
 
 def utcnow() -> datetime:
@@ -36,6 +37,7 @@ class Upload(Base):
     width: Mapped[int] = mapped_column(Integer)
     height: Mapped[int] = mapped_column(Integer)
     file_path: Mapped[str] = mapped_column(String(255))
+    image_bytes: Mapped[bytes | None] = deferred(mapped_column(LargeBinary, nullable=True))
     saved: Mapped[bool] = mapped_column(Boolean, default=False)
     faces_detected: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

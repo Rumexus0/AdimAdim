@@ -9,7 +9,7 @@ import hashlib
 import hmac
 import time
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -36,6 +36,53 @@ def subject_key_for(*, user_id: str | None, client_key: str) -> str:
     return f"u:{user_id}" if user_id else f"g:{client_key}"
 
 
+def _dialect_insert(db: Session):
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        return pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+    return sqlite_insert
+
+
+def _atomic_consume(db: Session, *, day: str, skey: str, limit: int) -> LimitResult:
+    ins = (
+        _dialect_insert(db)(UsageCounter)
+        .values(day=day, subject_key=skey, count=0)
+        .on_conflict_do_nothing(index_elements=["day", "subject_key"])
+    )
+    db.execute(ins)
+    upd = (
+        update(UsageCounter)
+        .where(
+            UsageCounter.day == day,
+            UsageCounter.subject_key == skey,
+            UsageCounter.count < limit,
+        )
+        .values(count=UsageCounter.count + 1)
+        .returning(UsageCounter.count)
+    )
+    new_count = db.execute(upd).scalar_one_or_none()
+    db.commit()
+    if new_count is not None:
+        used = int(new_count)
+        return LimitResult(
+            allowed=True,
+            used=used,
+            limit=limit,
+            remaining=max(0, limit - used),
+            subject_key=skey,
+        )
+    used = int(
+        db.execute(
+            select(UsageCounter.count).where(UsageCounter.day == day, UsageCounter.subject_key == skey)
+        ).scalar_one_or_none()
+        or limit
+    )
+    return LimitResult(allowed=False, used=used, limit=limit, remaining=0, subject_key=skey)
+
+
 def check_and_consume(
     db: Session,
     *,
@@ -48,27 +95,7 @@ def check_and_consume(
     limit = s.user_daily_limit if user_id else s.guest_daily_limit
     skey = subject_key_for(user_id=user_id, client_key=client_key)
     day = utc_day(now)
-
-    row = db.execute(
-        select(UsageCounter).where(UsageCounter.day == day, UsageCounter.subject_key == skey)
-    ).scalar_one_or_none()
-
-    if row is None:
-        row = UsageCounter(day=day, subject_key=skey, count=0)
-        db.add(row)
-
-    if row.count >= limit:
-        return LimitResult(allowed=False, used=row.count, limit=limit, remaining=0, subject_key=skey)
-
-    row.count += 1
-    db.commit()
-    return LimitResult(
-        allowed=True,
-        used=row.count,
-        limit=limit,
-        remaining=max(0, limit - row.count),
-        subject_key=skey,
-    )
+    return _atomic_consume(db, day=day, skey=skey, limit=limit)
 
 
 def check_daily_action(
@@ -83,34 +110,22 @@ def check_daily_action(
     """Shared DB-backed daily quota counter for non-solve endpoints (e.g. extract, chat)."""
     skey = f"{action}:{subject_key_for(user_id=user_id, client_key=client_key)}"
     day = utc_day(now)
-    row = db.execute(
-        select(UsageCounter).where(UsageCounter.day == day, UsageCounter.subject_key == skey)
-    ).scalar_one_or_none()
-    if row is None:
-        row = UsageCounter(day=day, subject_key=skey, count=0)
-        db.add(row)
-    if row.count >= limit:
-        return LimitResult(allowed=False, used=row.count, limit=limit, remaining=0, subject_key=skey)
-    row.count += 1
-    db.commit()
-    return LimitResult(
-        allowed=True,
-        used=row.count,
-        limit=limit,
-        remaining=max(0, limit - row.count),
-        subject_key=skey,
-    )
+    return _atomic_consume(db, day=day, skey=skey, limit=limit)
 
 
 def refund_quota(db: Session, *, subject_key: str, now: datetime | None = None) -> None:
     """Refund 1 solve on upstream/server error so users are never charged for failures."""
     day = utc_day(now)
-    row = db.execute(
-        select(UsageCounter).where(UsageCounter.day == day, UsageCounter.subject_key == subject_key)
-    ).scalar_one_or_none()
-    if row is not None and row.count > 0:
-        row.count -= 1
-        db.commit()
+    db.execute(
+        update(UsageCounter)
+        .where(
+            UsageCounter.day == day,
+            UsageCounter.subject_key == subject_key,
+            UsageCounter.count > 0,
+        )
+        .values(count=UsageCounter.count - 1)
+    )
+    db.commit()
 
 
 # Bounded in-memory per-minute upload burst limiter (prunes stale keys to avoid unbounded growth)

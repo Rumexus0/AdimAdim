@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.models import ChatMessage, SolutionRecord
 from app.db.session import get_db
-from app.deps import Caller, get_caller, get_llm_provider
+from app.deps import Caller, assert_solution_access, get_caller, get_llm_provider
 from app.llm.base import LLMProvider, Part, Usage
 from app.llm.cost import check_budget_available, record_spend
 from app.llm.prompts import load_prompt
@@ -42,8 +42,7 @@ async def follow_up_chat(
     rec = db.get(SolutionRecord, solution_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
-    if rec.user_id and caller.user_id != rec.user_id and not caller.is_admin:
-        raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    assert_solution_access(rec, caller)
 
     async def gen() -> AsyncIterator[str]:
         if is_harmful_chemistry_text(req.message):

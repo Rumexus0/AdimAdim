@@ -20,6 +20,7 @@ import { AccountAvatar } from "./AccountAvatar";
 import { PageHeader } from "./PageHeader";
 import { RichMathText } from "./RichMathText";
 import { StepSkeleton } from "./Skeletons";
+import { VERIFICATION_STYLES } from "./VerificationBadge";
 
 export interface HistoryItem {
   id: string;
@@ -44,12 +45,7 @@ interface Summary {
   followups: number;
 }
 
-const VER_STYLE: Record<string, { bg: string; fg: string; tr: string; en: string }> = {
-  verified: { bg: "var(--ok-soft)", fg: "var(--ok)", tr: "Doğrulandı", en: "Verified" },
-  partial: { bg: "var(--warn-soft)", fg: "var(--warn)", tr: "Kısmi doğrulama", en: "Partially verified" },
-  failed: { bg: "var(--bad-soft)", fg: "var(--bad)", tr: "Başarısız", en: "Failed" },
-  unverified: { bg: "var(--surface-muted)", fg: "var(--text-muted)", tr: "Doğrulanamadı", en: "Unverified" },
-};
+const VER_STYLE: Record<string, { bg: string; fg: string; tr: string; en: string }> = VERIFICATION_STYLES;
 
 function formatDate(iso: string, locale: Locale): string {
   try {
