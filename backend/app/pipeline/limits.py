@@ -71,6 +71,37 @@ def check_and_consume(
     )
 
 
+def check_daily_action(
+    db: Session,
+    *,
+    action: str,
+    user_id: str | None,
+    client_key: str,
+    limit: int,
+    now: datetime | None = None,
+) -> LimitResult:
+    """Shared DB-backed daily quota counter for non-solve endpoints (e.g. extract, chat)."""
+    skey = f"{action}:{subject_key_for(user_id=user_id, client_key=client_key)}"
+    day = utc_day(now)
+    row = db.execute(
+        select(UsageCounter).where(UsageCounter.day == day, UsageCounter.subject_key == skey)
+    ).scalar_one_or_none()
+    if row is None:
+        row = UsageCounter(day=day, subject_key=skey, count=0)
+        db.add(row)
+    if row.count >= limit:
+        return LimitResult(allowed=False, used=row.count, limit=limit, remaining=0, subject_key=skey)
+    row.count += 1
+    db.commit()
+    return LimitResult(
+        allowed=True,
+        used=row.count,
+        limit=limit,
+        remaining=max(0, limit - row.count),
+        subject_key=skey,
+    )
+
+
 def refund_quota(db: Session, *, subject_key: str, now: datetime | None = None) -> None:
     """Refund 1 solve on upstream/server error so users are never charged for failures."""
     day = utc_day(now)
@@ -82,14 +113,21 @@ def refund_quota(db: Session, *, subject_key: str, now: datetime | None = None) 
         db.commit()
 
 
-# Simple in-memory per-minute upload burst limiter (hardening)
+# Bounded in-memory per-minute upload burst limiter (prunes stale keys to avoid unbounded growth)
 _upload_windows: dict[str, deque[float]] = defaultdict(deque)
+_last_prune_ts: float = 0.0
 
 
 def check_upload_burst(client_key: str, *, max_per_minute: int = 20, now_ts: float | None = None) -> bool:
+    global _last_prune_ts
     t = now_ts if now_ts is not None else time.monotonic()
-    q = _upload_windows[client_key]
     cutoff = t - 60.0
+    if t - _last_prune_ts > 120.0 or len(_upload_windows) > 5000:
+        stale = [k for k, dq in _upload_windows.items() if not dq or dq[-1] < cutoff]
+        for k in stale:
+            _upload_windows.pop(k, None)
+        _last_prune_ts = t
+    q = _upload_windows[client_key]
     while q and q[0] < cutoff:
         q.popleft()
     if len(q) >= max_per_minute:

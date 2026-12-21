@@ -53,11 +53,12 @@ export function SolverApp() {
     rotation: 0 | 90 | 180 | 270;
   } | null>(null);
 
-  const handleFile = async (file: File) => {
+  const handleFile = async (file: File, turnstileToken?: string) => {
     dispatch({ type: "START_UPLOAD" });
     try {
       const form = new FormData();
       form.append("file", file);
+      if (turnstileToken) form.append("turnstile_token", turnstileToken);
       const res = await fetch("/api/uploads", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) {
@@ -192,6 +193,7 @@ export function SolverApp() {
               onTextSubmit={handleTextQuestion}
               uploading={state.phase === "uploading"}
               error={state.error?.message ?? null}
+              isGuest={!session?.user}
             />
             <ExampleGallery onPick={(q) => dispatch({ type: "ENTER_TEXT_QUESTION", question: q })} />
           </>

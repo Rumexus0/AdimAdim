@@ -18,6 +18,7 @@ from app.llm.base import LLMProvider, Part, Usage
 from app.llm.cost import check_budget_available, record_spend
 from app.llm.prompts import load_prompt
 from app.llm.router import pick_model
+from app.pipeline.limits import check_daily_action, refund_quota
 from app.pipeline.safety import detect_injection, get_refusal_message, is_harmful_chemistry_text
 from app.schemas.events import ERRORS, sse
 
@@ -51,6 +52,17 @@ async def follow_up_chat(
             return
         if not check_budget_available(db, settings=settings):
             yield sse("error", ERRORS["budget_exceeded"])
+            return
+        chat_limit = settings.user_chat_daily_limit if caller.user_id else settings.guest_chat_daily_limit
+        lim = check_daily_action(
+            db,
+            action="chat",
+            user_id=caller.user_id,
+            client_key=caller.client_key,
+            limit=chat_limit,
+        )
+        if not lim.allowed:
+            yield sse("error", ERRORS["rate_limited"])
             return
 
         history_rows = (
@@ -96,6 +108,7 @@ async def follow_up_chat(
                 reply_chunks.append(tok)
                 yield sse("token", {"text": tok})
         except Exception:
+            refund_quota(db, subject_key=lim.subject_key)
             yield sse("error", ERRORS["llm_unavailable"])
             return
 

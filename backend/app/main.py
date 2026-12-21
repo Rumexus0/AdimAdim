@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api import admin, chat, extract, feedback, health, history, solve, uploads
-from app.config import get_settings
+from app.config import get_settings, validate_production_settings
 from app.db.session import get_session_factory, init_engine
 from app.logging import get_logger, setup_logging
 from app.pipeline.cleanup import run_cleanup_once
@@ -20,6 +20,7 @@ async def lifespan(app: FastAPI):
     setup_logging()
     override = app.dependency_overrides.get(get_settings)
     settings = override() if override else get_settings()
+    validate_production_settings(settings)
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     init_engine(settings.database_url)
 

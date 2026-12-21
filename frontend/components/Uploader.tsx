@@ -3,24 +3,33 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Camera, Upload } from "lucide-react";
+import { TurnstileWidget } from "./TurnstileWidget";
+
+const DEV_TEST_SITE_KEY = "1x00000000000000000000AA";
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+const SHOW_TURNSTILE = Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SITE_KEY !== DEV_TEST_SITE_KEY);
 
 interface UploaderProps {
-  onFileSelected: (file: File) => void;
+  onFileSelected: (file: File, turnstileToken?: string) => void;
   onTextSubmit: (text: string) => void;
   uploading: boolean;
   error: string | null;
+  isGuest?: boolean;
 }
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
 
-export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: UploaderProps) {
+export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGuest = true }: UploaderProps) {
   const t = useTranslations("upload");
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+
+  const needsTurnstile = isGuest && SHOW_TURNSTILE;
 
   const handleFile = (file: File | undefined) => {
     setLocalError(null);
@@ -34,7 +43,12 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
       setLocalError(t("badType"));
       return;
     }
-    onFileSelected(file);
+    if (needsTurnstile && !turnstileToken) {
+      setLocalError("Lütfen güvenlik doğrulamasını tamamlayın.");
+      return;
+    }
+    onFileSelected(file, turnstileToken || undefined);
+    setTurnstileToken("");
   };
 
   const shownErr = localError || error;
@@ -111,6 +125,14 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error }: Upl
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
           {t("formats")}
         </p>
+
+        {needsTurnstile && (
+          <TurnstileWidget
+            siteKey={TURNSTILE_SITE_KEY}
+            onToken={(tok) => setTurnstileToken(tok)}
+            onExpire={() => setTurnstileToken("")}
+          />
+        )}
 
         {shownErr && (
           <div

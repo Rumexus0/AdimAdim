@@ -40,6 +40,10 @@ class Settings(BaseSettings):
 
     guest_daily_limit: int = 5
     user_daily_limit: int = 50
+    guest_extract_daily_limit: int = 15
+    user_extract_daily_limit: int = 150
+    guest_chat_daily_limit: int = 25
+    user_chat_daily_limit: int = 150
     daily_budget_usd: float = 5.0
     budget_warn_ratio: float = 0.8
     budget_webhook_url: str = ""
@@ -50,6 +54,31 @@ class Settings(BaseSettings):
     sympy_timeout_seconds: float = 5.0
 
     admin_emails: str = ""
+
+
+def normalize_database_url(url: str) -> str:
+    """Ensure Render/Neon postgres:// and postgresql:// URLs use the psycopg v3 SQLAlchemy dialect."""
+    u = (url or "").strip()
+    if u.startswith("postgres://"):
+        return "postgresql+psycopg://" + u.removeprefix("postgres://")
+    if u.startswith("postgresql://"):
+        return "postgresql+psycopg://" + u.removeprefix("postgresql://")
+    return u
+
+
+def validate_production_settings(settings: Settings) -> None:
+    """Fail fast in production if critical secrets remain at insecure development defaults."""
+    if settings.env.lower() != "production":
+        return
+    bad: list[str] = []
+    if not settings.internal_token or settings.internal_token.startswith("dev-"):
+        bad.append("INTERNAL_TOKEN")
+    if not settings.ip_hmac_secret or settings.ip_hmac_secret.startswith("dev-"):
+        bad.append("IP_HMAC_SECRET")
+    if settings.llm_provider == "gemini" and not settings.gemini_api_key:
+        bad.append("GEMINI_API_KEY")
+    if bad:
+        raise RuntimeError(f"Insecure or missing production settings: {', '.join(bad)}")
 
 
 @lru_cache

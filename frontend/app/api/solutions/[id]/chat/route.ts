@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const { headers } = await getBackendHeaders(req.headers);

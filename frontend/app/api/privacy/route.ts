@@ -24,7 +24,7 @@ export async function DELETE(req: NextRequest) {
   const upstream = await fetch(`${BACKEND_URL}/v1/privacy/account`, { method: "DELETE", headers });
   const text = await upstream.text();
   if (upstream.ok) {
-    deleteAuthUser(user.id);
+    await deleteAuthUser(user.id);
   }
   return new NextResponse(text, {
     status: upstream.status,

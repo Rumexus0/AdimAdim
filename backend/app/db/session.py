@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import get_settings
+from app.config import get_settings, normalize_database_url
 from app.db.models import Base
 
 _engine: Engine | None = None
@@ -23,10 +23,11 @@ def _ensure_sqlite_dir(url: str) -> None:
 
 def init_engine(database_url: str | None = None) -> Engine:
     global _engine, _SessionLocal
-    url = database_url or get_settings().database_url
+    url = normalize_database_url(database_url or get_settings().database_url)
     _ensure_sqlite_dir(url)
     connect_args = {"check_same_thread": False, "timeout": 30} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, future=True)
+    pool_kwargs = {} if url.startswith("sqlite") else {"pool_pre_ping": True}
+    engine = create_engine(url, connect_args=connect_args, future=True, **pool_kwargs)
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_conn, _record):

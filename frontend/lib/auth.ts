@@ -1,59 +1,142 @@
 import { betterAuth } from "better-auth";
 import Database from "better-sqlite3";
+import { Pool } from "pg";
 import fs from "node:fs";
 import path from "node:path";
 
-const dbPath = process.env.AUTH_DATABASE_URL || path.join(process.cwd(), "data", "auth.db");
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const rawAuthDbUrl = process.env.AUTH_DATABASE_URL?.trim() || "";
+const isPostgres = rawAuthDbUrl.startsWith("postgres://") || rawAuthDbUrl.startsWith("postgresql://");
 
-const db = new Database(dbPath);
-db.pragma("journal_mode = WAL");
+const isProdRuntime =
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build";
 
-// Ensure Better Auth tables exist on first boot in local SQLite mode
-db.exec(`
-  CREATE TABLE IF NOT EXISTS user (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE,
-    emailVerified INTEGER NOT NULL DEFAULT 0,
-    image TEXT,
-    createdAt INTEGER NOT NULL,
-    updatedAt INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS session (
-    id TEXT PRIMARY KEY,
-    expiresAt INTEGER NOT NULL,
-    token TEXT NOT NULL UNIQUE,
-    createdAt INTEGER NOT NULL,
-    updatedAt INTEGER NOT NULL,
-    ipAddress TEXT,
-    userAgent TEXT,
-    userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE
-  );
-  CREATE TABLE IF NOT EXISTS account (
-    id TEXT PRIMARY KEY,
-    accountId TEXT NOT NULL,
-    providerId TEXT NOT NULL,
-    userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-    accessToken TEXT,
-    refreshToken TEXT,
-    idToken TEXT,
-    accessTokenExpiresAt INTEGER,
-    refreshTokenExpiresAt INTEGER,
-    scope TEXT,
-    password TEXT,
-    createdAt INTEGER NOT NULL,
-    updatedAt INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS verification (
-    id TEXT PRIMARY KEY,
-    identifier TEXT NOT NULL,
-    value TEXT NOT NULL,
-    expiresAt INTEGER NOT NULL,
-    createdAt INTEGER,
-    updatedAt INTEGER
-  );
-`);
+const authSecret = process.env.BETTER_AUTH_SECRET?.trim() || "";
+if (isProdRuntime && (!authSecret || authSecret.startsWith("dev-"))) {
+  console.warn("[auth] BETTER_AUTH_SECRET is missing or using a dev default in production.");
+}
+
+const sqliteDb = !isPostgres
+  ? (() => {
+      const dbPath = rawAuthDbUrl || path.join(process.cwd(), "data", "auth.db");
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      const instance = new Database(dbPath);
+      instance.pragma("journal_mode = WAL");
+      instance.exec(`
+        CREATE TABLE IF NOT EXISTS user (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          emailVerified INTEGER NOT NULL DEFAULT 0,
+          image TEXT,
+          createdAt INTEGER NOT NULL,
+          updatedAt INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS session (
+          id TEXT PRIMARY KEY,
+          expiresAt INTEGER NOT NULL,
+          token TEXT NOT NULL UNIQUE,
+          createdAt INTEGER NOT NULL,
+          updatedAt INTEGER NOT NULL,
+          ipAddress TEXT,
+          userAgent TEXT,
+          userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS account (
+          id TEXT PRIMARY KEY,
+          accountId TEXT NOT NULL,
+          providerId TEXT NOT NULL,
+          userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+          accessToken TEXT,
+          refreshToken TEXT,
+          idToken TEXT,
+          accessTokenExpiresAt INTEGER,
+          refreshTokenExpiresAt INTEGER,
+          scope TEXT,
+          password TEXT,
+          createdAt INTEGER NOT NULL,
+          updatedAt INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS verification (
+          id TEXT PRIMARY KEY,
+          identifier TEXT NOT NULL,
+          value TEXT NOT NULL,
+          expiresAt INTEGER NOT NULL,
+          createdAt INTEGER,
+          updatedAt INTEGER
+        );
+      `);
+      return instance;
+    })()
+  : null;
+
+const pgPool = isPostgres
+  ? new Pool({
+      connectionString: rawAuthDbUrl,
+      max: 5,
+      ssl: rawAuthDbUrl.includes("sslmode=require") || rawAuthDbUrl.includes("neon.tech")
+        ? { rejectUnauthorized: true }
+        : undefined,
+    })
+  : null;
+
+let pgSchemaReady: Promise<void> | null = null;
+export function ensureAuthSchema(): Promise<void> {
+  if (!pgPool) return Promise.resolve();
+  if (!pgSchemaReady) {
+    pgSchemaReady = pgPool
+      .query(`
+        CREATE TABLE IF NOT EXISTS "user" (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          "emailVerified" BOOLEAN NOT NULL DEFAULT FALSE,
+          image TEXT,
+          "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS "session" (
+          id TEXT PRIMARY KEY,
+          "expiresAt" TIMESTAMPTZ NOT NULL,
+          token TEXT NOT NULL UNIQUE,
+          "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          "ipAddress" TEXT,
+          "userAgent" TEXT,
+          "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS "account" (
+          id TEXT PRIMARY KEY,
+          "accountId" TEXT NOT NULL,
+          "providerId" TEXT NOT NULL,
+          "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+          "accessToken" TEXT,
+          "refreshToken" TEXT,
+          "idToken" TEXT,
+          "accessTokenExpiresAt" TIMESTAMPTZ,
+          "refreshTokenExpiresAt" TIMESTAMPTZ,
+          scope TEXT,
+          password TEXT,
+          "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS "verification" (
+          id TEXT PRIMARY KEY,
+          identifier TEXT NOT NULL,
+          value TEXT NOT NULL,
+          "expiresAt" TIMESTAMPTZ NOT NULL,
+          "createdAt" TIMESTAMPTZ DEFAULT NOW(),
+          "updatedAt" TIMESTAMPTZ DEFAULT NOW()
+        );
+      `)
+      .then(() => undefined)
+      .catch((err) => {
+        pgSchemaReady = null;
+        throw err;
+      });
+  }
+  return pgSchemaReady;
+}
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
@@ -64,12 +147,17 @@ export function isGoogleAuthEnabled(): boolean {
 }
 
 const trustedOrigins = Array.from(
-  new Set([baseURL, "http://localhost:3000", "http://127.0.0.1:3000"])
+  new Set([
+    baseURL,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+  ])
 );
 
 export const auth = betterAuth({
-  database: db,
-  secret: process.env.BETTER_AUTH_SECRET || "dev-better-auth-secret-32-chars-minimum",
+  database: pgPool ?? sqliteDb!,
+  secret: authSecret || "dev-better-auth-secret-32-chars-minimum",
   baseURL,
   trustedOrigins,
   emailAndPassword: {
@@ -96,15 +184,25 @@ export const auth = betterAuth({
     : {},
 });
 
-export function countAuthUsers(): number {
+export async function countAuthUsers(): Promise<number> {
   try {
-    const row = db.prepare("SELECT COUNT(*) as cnt FROM user").get() as { cnt: number };
+    if (pgPool) {
+      await ensureAuthSchema();
+      const res = await pgPool.query('SELECT COUNT(*)::int AS cnt FROM "user"');
+      return Number(res.rows[0]?.cnt ?? 0);
+    }
+    const row = sqliteDb!.prepare("SELECT COUNT(*) as cnt FROM user").get() as { cnt: number };
     return row?.cnt ?? 0;
   } catch {
     return 0;
   }
 }
 
-export function deleteAuthUser(userId: string): void {
-  db.prepare("DELETE FROM user WHERE id = ?").run(userId);
+export async function deleteAuthUser(userId: string): Promise<void> {
+  if (pgPool) {
+    await ensureAuthSchema();
+    await pgPool.query('DELETE FROM "user" WHERE id = $1', [userId]);
+    return;
+  }
+  sqliteDb!.prepare("DELETE FROM user WHERE id = ?").run(userId);
 }

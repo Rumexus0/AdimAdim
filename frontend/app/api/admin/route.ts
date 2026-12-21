@@ -9,6 +9,6 @@ export async function GET(req: NextRequest) {
     return new NextResponse(await upstream.text(), { status: upstream.status, headers: { "Content-Type": "application/json" } });
   }
   const data = await upstream.json();
-  data.counts = { ...data.counts, registered_users: countAuthUsers() };
+  data.counts = { ...data.counts, registered_users: await countAuthUsers() };
   return NextResponse.json(data);
 }

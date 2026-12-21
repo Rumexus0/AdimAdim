@@ -169,3 +169,44 @@ def test_account_history_lists_unsaved_active_and_supports_save_delete(client, a
     dl = client.delete(f"/v1/solutions/{sol_id}", headers=alice)
     assert dl.status_code == 200
     assert client.get("/v1/history", headers=alice).json()["items"] == []
+
+
+def test_production_settings_validation_and_db_url_normalization():
+    import pytest
+    from app.config import Settings, normalize_database_url, validate_production_settings
+
+    assert normalize_database_url("postgres://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert normalize_database_url("postgresql://u:p@h/db?sslmode=require") == "postgresql+psycopg://u:p@h/db?sslmode=require"
+    assert normalize_database_url("sqlite:///./data/app.db") == "sqlite:///./data/app.db"
+
+    # Dev allows default tokens
+    validate_production_settings(Settings(env="development", llm_provider="mock"))
+
+    # Prod rejects dev-* defaults
+    with pytest.raises(RuntimeError, match="INTERNAL_TOKEN"):
+        validate_production_settings(Settings(env="production", llm_provider="mock"))
+
+    # Prod accepts strong tokens
+    validate_production_settings(
+        Settings(
+            env="production",
+            llm_provider="gemini",
+            gemini_api_key="real-key",
+            internal_token="x" * 32,
+            ip_hmac_secret="y" * 32,
+        )
+    )
+
+
+def test_extract_and_chat_daily_limits(client, auth_headers, db_session):
+    from app.pipeline.limits import check_daily_action, check_upload_burst
+
+    for i in range(2):
+        res = check_daily_action(db_session, action="extract", user_id=None, client_key="ck-lim", limit=2)
+        assert res.allowed is True
+    res3 = check_daily_action(db_session, action="extract", user_id=None, client_key="ck-lim", limit=2)
+    assert res3.allowed is False
+
+    # Upload burst limiter prunes stale entries cleanly
+    assert check_upload_burst("old-ip", max_per_minute=2, now_ts=1.0) is True
+    assert check_upload_burst("new-ip", max_per_minute=2, now_ts=200.0) is True

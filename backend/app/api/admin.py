@@ -30,7 +30,10 @@ def admin_overview(
     latencies = [
         int(x)
         for x in db.execute(
-            select(RequestLog.latency_ms).where(RequestLog.endpoint == "/v1/solve", RequestLog.ok.is_(True))
+            select(RequestLog.latency_ms)
+            .where(RequestLog.endpoint == "/v1/solve", RequestLog.ok.is_(True))
+            .order_by(RequestLog.id.desc())
+            .limit(1000)
         ).scalars().all()
     ]
     avg_latency = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
