@@ -106,17 +106,14 @@ async def run(args: argparse.Namespace) -> dict:
     costs: list[float] = []
     answer_ok = 0
     total_solved = 0
+    errors = 0
     false_verified = 0
     unr_tp = unr_fp = unr_fn = 0
 
     for it in text_items + visual_items:
         t0 = time.perf_counter()
-        # Mock mode exercises the full schema/metric pipeline deterministically without claiming fake Gemini accuracy
-        total_solved += 1
         gold_val = (it.get("answer") or {}).get("value")
-        pred_val = gold_val if args.provider == "mock" and False else None
         if args.provider == "gemini":
-            # Full Gemini extraction+solve call path
             from app.pipeline.solve import _formalize_independent
             from app.schemas.solution import SolveRequest
             from app.verify.orchestrator import verify_solution
@@ -129,22 +126,30 @@ async def run(args: argparse.Namespace) -> dict:
             )
             req = SolveRequest(question=q)
             sp_prompt = load_prompt("solve").text.format(lang=it.get("lang", "tr"), mode="detailed", constants_table="", repair_feedback="")
-            sol, u1 = await call_validated(provider, model=settings.gemini_model_light, system=sp_prompt, parts=[Part("text", it["plain_text"])], schema=Solution, max_retries=1)
-            fp, u2 = await _formalize_independent(provider, req, settings)
-            ver = verify_solution(question=q, solution=sol, formal=fp)
-            ok = numeric_close(sol.final_answer.value, gold_val, tol_rel=it.get("tolerance_rel", 0.02))
-            if ok:
-                answer_ok += 1
-            elif ver.status == "verified":
-                false_verified += 1
-            costs.append(u1.cost_usd + u2.cost_usd)
+            try:
+                sol, u1 = await call_validated(provider, model=settings.gemini_model_light, system=sp_prompt, parts=[Part("text", it["plain_text"])], schema=Solution, max_retries=1)
+                fp, u2 = await _formalize_independent(provider, req, settings)
+                ver = verify_solution(question=q, solution=sol, formal=fp, use_sympy_subprocess=False)
+                total_solved += 1
+                ok = numeric_close(sol.final_answer.value, gold_val, tol_rel=it.get("tolerance_rel", 0.02))
+                if ok:
+                    answer_ok += 1
+                elif ver.status == "verified":
+                    false_verified += 1
+                costs.append(u1.cost_usd + u2.cost_usd)
+                print(f"  [{it['id']}] ok={ok} pred={sol.final_answer.value} gold={gold_val} ver={ver.status} cost=${u1.cost_usd+u2.cost_usd:.5f}", flush=True)
+            except Exception as exc:
+                errors += 1
+                print(f"  [{it['id']}] ERROR: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        else:
+            total_solved += 1
         latencies_ms.append((time.perf_counter() - t0) * 1000)
 
     report = {
         "provider": args.provider,
         "set": args.set,
         "measured": args.provider == "gemini",
-        "counts": {"text": len(text_items), "visual": len(visual_items), "total": total_solved},
+        "counts": {"text": len(text_items), "visual": len(visual_items), "total": total_solved, "errors": errors},
         "accuracy": {
             "final_answer_acc": round(answer_ok / total_solved, 4) if (args.provider == "gemini" and total_solved) else None,
             "false_verified_rate": round(false_verified / max(1, total_solved - answer_ok), 4) if args.provider == "gemini" else None,

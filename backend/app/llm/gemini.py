@@ -51,24 +51,32 @@ class GeminiProvider:
         schema: type[BaseModel],
     ) -> LLMResult:
         from google.genai import types
-        try:
-            resp = await asyncio.wait_for(
-                self._client.aio.models.generate_content(
-                    model=model,
-                    contents=self._build_contents(parts),
-                    config=types.GenerateContentConfig(
-                        system_instruction=system,
-                        response_mime_type="application/json",
-                        response_schema=schema,
-                        temperature=0.2,
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                resp = await asyncio.wait_for(
+                    self._client.aio.models.generate_content(
+                        model=model,
+                        contents=self._build_contents(parts),
+                        config=types.GenerateContentConfig(
+                            system_instruction=system,
+                            response_mime_type="application/json",
+                            response_schema=schema,
+                            temperature=0.2,
+                        ),
                     ),
-                ),
-                timeout=self.settings.llm_timeout_seconds,
-            )
-        except Exception as exc:
-            raise LLMUnavailableError(f"Gemini generate_json failed: {exc}") from exc
-        raw = resp.text or ""
-        return LLMResult(raw_text=raw, usage=self._usage_from_resp(resp, model))
+                    timeout=self.settings.llm_timeout_seconds,
+                )
+                raw = resp.text or ""
+                return LLMResult(raw_text=raw, usage=self._usage_from_resp(resp, model))
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc)
+                if attempt < 2 and ("503" in msg or "UNAVAILABLE" in msg or "504" in msg or "429" in msg):
+                    await asyncio.sleep(1.0 * (2 ** attempt))
+                    continue
+                raise LLMUnavailableError(f"Gemini generate_json failed: {exc}") from exc
+        raise LLMUnavailableError(f"Gemini generate_json failed: {last_exc}") from last_exc
 
     async def stream_json(
         self,
@@ -80,6 +88,7 @@ class GeminiProvider:
         usage_out: Usage | None = None,
     ) -> AsyncIterator[str]:
         from google.genai import types
+        emitted = False
         try:
             stream = await self._client.aio.models.generate_content_stream(
                 model=model,
@@ -99,8 +108,20 @@ class GeminiProvider:
                     usage_out.model = model
                     usage_out.cost_usd = u.cost_usd
                 if chunk.text:
+                    emitted = True
                     yield chunk.text
         except Exception as exc:
+            # Fallback to non-streaming call (with retries) only when no partial JSON was emitted
+            msg = str(exc)
+            if not emitted and ("503" in msg or "UNAVAILABLE" in msg or "504" in msg):
+                res = await self.generate_json(model=model, system=system, parts=parts, schema=schema)
+                if usage_out is not None:
+                    usage_out.input_tokens = res.usage.input_tokens
+                    usage_out.output_tokens = res.usage.output_tokens
+                    usage_out.model = model
+                    usage_out.cost_usd = res.usage.cost_usd
+                yield res.raw_text
+                return
             raise LLMUnavailableError(f"Gemini stream_json failed: {exc}") from exc
 
     async def stream_text(

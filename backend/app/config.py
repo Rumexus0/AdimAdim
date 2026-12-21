@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     env: str = "development"
     llm_provider: str = "mock"  # mock | gemini
     gemini_api_key: str = ""
-    gemini_model_light: str = "gemini-flash-latest"
-    gemini_model_strong: str = "gemini-pro-latest"
+    gemini_model_light: str = "gemini-3.5-flash-lite"
+    gemini_model_strong: str = "gemini-3.8-flash"
     # USD per 1M tokens (input, output). Override from env when provider prices change.
     price_light_in: float = 0.30
     price_light_out: float = 2.50
