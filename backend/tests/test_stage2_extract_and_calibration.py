@@ -64,6 +64,8 @@ async def test_valid_on_second_try():
 
 
 def test_prompt_version_in_manifest():
+    from app.config import DEFAULT_PROMPTS_DIR
+    assert (DEFAULT_PROMPTS_DIR / "manifest.yaml").is_file()
     manifest = load_manifest()
     for name in ("extraction", "solve", "formalize", "chat", "refusal"):
         assert name in manifest

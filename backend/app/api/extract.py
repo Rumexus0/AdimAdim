@@ -82,6 +82,13 @@ async def extract_question(
         db.add(RequestLog(endpoint="/v1/extract", status_code=503, ok=False, error_code="llm_unavailable", latency_ms=lat))
         db.commit()
         raise HTTPException(status_code=503, detail={"code": "llm_unavailable", "message": "Yapay zekâ servisi şu an yoğun. Lütfen birkaç saniye sonra tekrar deneyin."}) from exc
+    except Exception as exc:
+        refund_quota(db, subject_key=lim.subject_key)
+        lat = int((time.perf_counter() - t0) * 1000)
+        log.exception("Unexpected error in extract_question")
+        db.add(RequestLog(endpoint="/v1/extract", status_code=500, ok=False, error_code="internal", latency_ms=lat))
+        db.commit()
+        raise HTTPException(status_code=500, detail={"code": "internal", "message": "Okuma sırasında beklenmeyen bir sunucu hatası oluştu. Lütfen tekrar deneyin."}) from exc
 
     return {
         "extraction": ext.model_dump(mode="json"),

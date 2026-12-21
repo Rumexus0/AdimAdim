@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
+DEFAULT_PROMPTS_DIR = BACKEND_DIR / "prompts" if (BACKEND_DIR / "prompts").is_dir() else REPO_DIR / "prompts"
 
 
 class Settings(BaseSettings):
@@ -28,7 +29,7 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'app.db').as_posix()}"
     data_dir: Path = BACKEND_DIR / "data"
-    prompts_dir: Path = REPO_DIR / "prompts"
+    prompts_dir: Path = DEFAULT_PROMPTS_DIR
 
     internal_token: str = "dev-internal-token-change-me"
     ip_hmac_secret: str = "dev-ip-secret-change-me"

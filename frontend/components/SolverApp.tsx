@@ -65,13 +65,24 @@ export function SolverApp() {
       form.append("file", file);
       if (turnstileToken) form.append("turnstile_token", turnstileToken);
       const res = await fetch("/api/uploads", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) {
-        const msg = data?.detail?.message || data?.detail || "Görsel yüklenemedi.";
+      const raw = await res.text();
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = null;
+      }
+      if (!res.ok || !data) {
+        const detail = data?.detail as { message?: string } | string | undefined;
+        const msg =
+          (typeof detail === "object" ? detail?.message : detail) ||
+          (res.status === 503 || res.status === 504
+            ? "Sunucu uyanıyor veya yoğun. Lütfen birkaç saniye sonra tekrar deneyin."
+            : "Görsel yüklenemedi.");
         dispatch({ type: "FAIL", message: msg, retryable: true });
         return;
       }
-      dispatch({ type: "UPLOAD_DONE", upload: data });
+      dispatch({ type: "UPLOAD_DONE", upload: data as unknown as Parameters<typeof dispatch>[0] extends { type: "UPLOAD_DONE"; upload: infer U } ? U : never });
     } catch {
       dispatch({ type: "FAIL", message: "Yükleme sırasında bağlantı hatası oluştu.", retryable: true });
     }
@@ -90,15 +101,26 @@ export function SolverApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ upload_id: state.upload.upload_id, crop, rotation, lang: locale }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        const msg = data?.detail?.message || data?.detail || "Soru okunamadı.";
+      const raw = await res.text();
+      let data: { detail?: { message?: string } | string; extraction?: ExtractionResult; image_sha256?: string } | null = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = null;
+      }
+      if (!res.ok || !data?.extraction) {
+        const detail = data?.detail;
+        const msg =
+          (typeof detail === "object" ? detail?.message : detail) ||
+          (res.status === 502 || res.status === 503 || res.status === 504
+            ? "Sunucu şu an uyanıyor veya yoğun. Lütfen birkaç saniye sonra 'Tekrar Dene' düğmesine basın."
+            : `Soru okunamadı (HTTP ${res.status}).`);
         dispatch({ type: "FAIL", message: msg, retryable: true });
         return;
       }
       dispatch({
         type: "EXTRACT_DONE",
-        extraction: data.extraction as ExtractionResult,
+        extraction: data.extraction,
         imageSha256: data.image_sha256,
       });
     } catch {

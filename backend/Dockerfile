@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir fastapi "uvicorn[standard]" pydantic pydantic-set
 
 COPY backend/app ./app
 COPY prompts ./prompts
+ENV PROMPTS_DIR=/app/prompts
 RUN mkdir -p /app/data
 
 EXPOSE 8000
