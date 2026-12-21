@@ -23,7 +23,7 @@ services:
       - key: GEMINI_FALLBACK_MODELS
         value: gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.6-flash
       - key: GEMINI_THINKING_LEVEL
-        value: HIGH
+        value: MEDIUM
       - key: DATABASE_URL
         sync: false
       - key: INTERNAL_TOKEN

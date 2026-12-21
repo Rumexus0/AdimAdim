@@ -390,11 +390,14 @@ def test_gemini_thinking_helpers_and_thought_tokens():
     assert _is_quota_error(Exception("429 RESOURCE_EXHAUSTED")) is True
     assert _is_quota_error(Exception("503 UNAVAILABLE")) is False
 
+    from app.schemas.formal import FormalProblem
+
     prov = object.__new__(GeminiProvider)
     from app.config import Settings
-    prov.settings = Settings(llm_provider="mock", gemini_thinking_level="HIGH")
+    prov.settings = Settings(llm_provider="mock", gemini_thinking_level="MEDIUM")
     assert prov._thinking_level_for(ExtractionResult) == "LOW"
-    assert prov._thinking_level_for(Solution) == "HIGH"
+    assert prov._thinking_level_for(FormalProblem) == "LOW"
+    assert prov._thinking_level_for(Solution) == "MEDIUM"
     resp = SimpleNamespace(
         usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=200, thoughts_token_count=300)
     )
@@ -448,6 +451,7 @@ def test_all_subjects_formalize_skip_and_analysis_consistency():
     assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q1", latex="paragraf", plain_text="paragraf", subject="turkish", confidence=0.95))) is True
     assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q2", latex="tarih", plain_text="tarih", subject="history", confidence=0.95))) is True
     assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q3", latex="Aa x Aa", plain_text="Aa x Aa", subject="biology", confidence=0.95))) is False
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q3b", latex="Mitokondri görevi", plain_text="Mitokondri görevi nedir?", subject="biology", confidence=0.95))) is True
     assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q4", latex="2+2", plain_text="2+2", subject="math", confidence=0.95))) is False
     assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q5", latex="harita", plain_text="harita", subject="turkish", confidence=0.95, visual_data=VisualData(visual_type="table")))) is False
 
@@ -532,3 +536,65 @@ def test_looks_english_solution_detects_math_drift():
     sys_text, _ = _build_solve_system("detailed", "tr", "", get_settings())
     assert "TÜRKÇE" in _lang_directive("tr")
     assert "TÜRKÇE" in sys_text
+
+
+def test_zero_token_local_solver_handles_simple_questions_and_skips_complex():
+    from app.pipeline.local_solver import try_solve_locally
+    from app.schemas.extraction import Choice
+    from app.schemas.solution import SolveRequest, SolveSettings
+
+    def _req(text: str, subject: str = "math", choices: list[Choice] | None = None, vd: VisualData | None = None) -> SolveRequest:
+        return SolveRequest(
+            question=ExtractedQuestion(
+                id="q1",
+                latex=text,
+                plain_text=text,
+                subject=subject,  # type: ignore[arg-type]
+                confidence=0.99,
+                choices=choices or [],
+                visual_data=vd,
+            ),
+            settings=SolveSettings(mode="detailed", lang="tr"),
+        )
+
+    # 1. Arithmetic & LaTeX fractions / logs / factorials
+    hit_arith = try_solve_locally(_req(r"$\frac{3}{4} + \frac{5}{4} + \log_2(8) + 4!$ işleminin sonucu kaçtır?"))
+    assert hit_arith is not None
+    assert hit_arith[0].final_answer.value == 29.0
+    assert hit_arith[0].verification.status == "verified"
+
+    # 2. Percentage (Turkish) with multiple-choice matching
+    hit_pct = try_solve_locally(
+        _req("240 sayısının %15'i kaçtır?", choices=[Choice(label="A", latex="30"), Choice(label="B", latex="36")])
+    )
+    assert hit_pct is not None
+    assert hit_pct[0].final_answer.value == 36.0
+    assert hit_pct[0].final_answer.choice == "B"
+
+    # 3. Linear / quadratic equations
+    hit_eq = try_solve_locally(_req("$2x + 5 = 17$ denkleminde x kaçtır?"))
+    assert hit_eq is not None and hit_eq[0].final_answer.value == 6.0
+
+    hit_quad = try_solve_locally(_req("$x^2 - 5x + 6 = 0$ denkleminin köklerini bulunuz."))
+    assert hit_quad is not None and hit_quad[0].final_answer.value == [2.0, 3.0]
+
+    # 4. Single-variable derivative
+    hit_der = try_solve_locally(_req("3x^2 - 4x + 7 fonksiyonunun türevini bulunuz."))
+    assert hit_der is not None and "6" in hit_der[0].final_answer.latex
+
+    # 5. Unit conversion
+    hit_unit = try_solve_locally(_req("72 km/h kaç m/s eder?", subject="physics"))
+    assert hit_unit is not None and hit_unit[0].final_answer.value == 20.0
+
+    # 6. Chemical equation balancing
+    hit_chem = try_solve_locally(_req("C3H8 + O2 -> CO2 + H2O tepkimesini denkleştiriniz.", subject="chemistry"))
+    assert hit_chem is not None and hit_chem[0].final_answer.value == [1.0, 5.0, 3.0, 4.0]
+
+    # 7. Complex / verbal / visual questions MUST return None so the full LLM pipeline handles them
+    assert try_solve_locally(_req("Paragrafta yazarın asıl anlatmak istediği düşünce hangisidir?", subject="turkish")) is None
+    assert try_solve_locally(
+        _req(
+            "a = 400, b = 8000 ve c = 3200000 sayılarını sütun grafiğinde gösteren Erhan ortadaki sütunu 6 cm çizdiğine göre diğer ikisi toplam kaç cm'dir?",
+            subject="math",
+        )
+    ) is None

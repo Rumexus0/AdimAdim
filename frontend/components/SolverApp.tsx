@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
@@ -52,6 +52,11 @@ export function SolverApp() {
     crop: { x: number; y: number; width: number; height: number } | null;
     rotation: 0 | 90 | 180 | 270;
   } | null>(null);
+
+  // Pre-warm the backend on initial load so sleeping free-tier instances wake up while user picks/types
+  useEffect(() => {
+    fetch("/api/health", { cache: "no-store" }).catch(() => {});
+  }, []);
 
   const handleFile = async (file: File, turnstileToken?: string) => {
     dispatch({ type: "START_UPLOAD" });

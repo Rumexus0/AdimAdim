@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     gemini_model_light: str = "gemini-3.5-flash-lite"
     gemini_model_strong: str = "gemini-3.5-flash-lite"
     gemini_fallback_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.6-flash"
-    gemini_thinking_level: str = "HIGH"  # LOW | MEDIUM | HIGH | "" (disabled)
+    gemini_thinking_level: str = "MEDIUM"  # LOW | MEDIUM | HIGH | "" (disabled)
     # USD per 1M tokens (input, output). Override from env when provider prices change.
     price_light_in: float = 0.30
     price_light_out: float = 2.50

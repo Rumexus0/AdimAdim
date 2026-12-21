@@ -32,7 +32,7 @@ services:
       GEMINI_MODEL_LIGHT: ${GEMINI_MODEL_LIGHT:-gemini-3.5-flash-lite}
       GEMINI_MODEL_STRONG: ${GEMINI_MODEL_STRONG:-gemini-3.5-flash-lite}
       GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.6-flash}
-      GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-HIGH}
+      GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-MEDIUM}
       DATABASE_URL: postgresql+psycopg://adimadim:adimadim_dev_password@postgres:5432/adimadim
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
       IP_HMAC_SECRET: ${IP_HMAC_SECRET:-dev-ip-secret-change-me}

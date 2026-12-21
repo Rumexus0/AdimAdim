@@ -144,8 +144,8 @@ class GeminiProvider:
         lvl = (self.settings.gemini_thinking_level or "").strip().upper()
         if not lvl:
             return None
-        # Keep OCR/extraction fast (avoid holding connections open during 503 spikes); keep full reasoning for solve/formalize.
-        if schema is not None and schema.__name__ == "ExtractionResult":
+        # Keep extraction & formalization fast (LOW thinking); use configured level (default MEDIUM) for solving.
+        if schema is not None and schema.__name__ in ("ExtractionResult", "FormalProblem"):
             return "LOW"
         return lvl
 
@@ -162,7 +162,7 @@ class GeminiProvider:
         thinking_level = self._thinking_level_for(schema)
         cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
-        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 40.0)
+        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 25.0)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):

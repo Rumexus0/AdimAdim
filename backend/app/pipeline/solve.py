@@ -24,6 +24,7 @@ from app.llm.structured import call_validated, parse_and_validate
 from app.logging import get_logger
 from app.pipeline.cache import cache_get, cache_set, make_cache_key
 from app.pipeline.limits import check_and_consume, refund_quota
+from app.pipeline.local_solver import try_solve_locally
 from app.pipeline.safety import get_refusal_message, is_harmful_chemistry_text, sanitize_svg
 from app.pipeline.stream_parser import StepStreamParser
 from app.schemas.events import ERRORS, sse
@@ -179,9 +180,23 @@ def _question_user_part(req: SolveRequest) -> Part:
     )
 
 
+_QUANT_BIO_GEO_RE = re.compile(
+    r"(\d|%|olasılık|yüzde|oran|çaprazla|heterozigot|homozigot|genotip|fenotip|\b[A-Z][a-z]\s*[x×*]\s*[A-Z][a-z]\b|ölçek|boylam|meridyen|nüfus|yoğunluk|sıcaklık|basınç)",
+    re.I,
+)
+
+
 def _should_skip_formalize(req: SolveRequest) -> bool:
-    """Skip numeric/SymPy formalization for pure text humanities/language questions to cut latency & 503 load."""
-    return req.question.subject in ("turkish", "history", "philosophy", "english") and req.question.visual_data is None
+    """Skip numeric/SymPy formalization for pure verbal questions to cut latency & 503 load."""
+    if req.question.visual_data is not None:
+        return False
+    if req.question.subject in ("turkish", "history", "philosophy", "english"):
+        return True
+    if req.question.subject in ("biology", "geography"):
+        text = f"{req.question.plain_text} {req.question.latex}"
+        if not _QUANT_BIO_GEO_RE.search(text):
+            return True
+    return False
 
 
 async def _formalize_independent(
@@ -312,13 +327,57 @@ async def solve_stream(
         yield sse("error", ERRORS["needs_confirmation"])
         return
 
-    # 2. Daily budget & rate-limit check
-    if not check_budget_available(db, settings=s):
+    # 1b. Check zero-token local fast-path for simple math, percentages, balancing & unit conversions.
+    local_hit = try_solve_locally(req)
+
+    # 2. Daily budget (only required when calling paid LLM) & per-user/guest rate-limit check
+    if local_hit is None and not check_budget_available(db, settings=s):
         yield sse("error", ERRORS["budget_exceeded"])
         return
     lim = check_and_consume(db, user_id=user_id, client_key=client_key, settings=s)
     if not lim.allowed:
         yield sse("error", ERRORS["rate_limited"])
+        return
+
+    if local_hit is not None:
+        local_sol, local_engine = local_hit
+        yield sse(
+            "meta",
+            {
+                "solution_id": solution_id,
+                "model": local_engine,
+                "mode": req.settings.mode,
+                "cached": False,
+                "local": True,
+                "quota_remaining": lim.remaining,
+            },
+        )
+        if local_sol.assumptions:
+            yield sse("assumptions", local_sol.assumptions)
+        for st in local_sol.steps:
+            yield sse("step", st)
+        yield sse("verification", local_sol.verification)
+        yield sse(
+            "final",
+            {
+                "solution_id": solution_id,
+                "analysis": local_sol.analysis.model_dump(mode="json") if local_sol.analysis else None,
+                "final_answer": local_sol.final_answer.model_dump(mode="json"),
+                "common_mistakes": local_sol.common_mistakes,
+                "similar_problem": local_sol.similar_problem,
+                "alternative": local_sol.alternative.model_dump(mode="json") if local_sol.alternative else None,
+                "constants_used": [c.model_dump(mode="json") for c in local_sol.constants_used],
+                "variable_cases": [vc.model_dump(mode="json") for vc in local_sol.variable_cases],
+                "fbd_svg": local_sol.fbd_svg,
+                "topic": local_sol.topic,
+                "difficulty": local_sol.difficulty,
+            },
+        )
+        _persist_solution(
+            db, solution_id=solution_id, req=req, solution=local_sol, user_id=user_id, client_key=client_key,
+            prompt_version="local:v1", model_used=local_engine, latency_ms=int((time.perf_counter() - t0) * 1000), cost_usd=0.0, s=s,
+        )
+        yield sse("done", {"solution_id": solution_id})
         return
 
     system_text, prompt_ver = _build_solve_system(req.settings.mode, lang, "", s)
@@ -454,10 +513,15 @@ async def solve_stream(
                 yield sse("step", st)
 
         if formal_task is not None:
-            formal, formal_usage = await formal_task
-            total_usage.input_tokens += formal_usage.input_tokens
-            total_usage.output_tokens += formal_usage.output_tokens
-            total_usage.cost_usd = round(total_usage.cost_usd + formal_usage.cost_usd, 6)
+            try:
+                formal, formal_usage = await asyncio.wait_for(formal_task, timeout=8.0)
+                total_usage.input_tokens += formal_usage.input_tokens
+                total_usage.output_tokens += formal_usage.output_tokens
+                total_usage.cost_usd = round(total_usage.cost_usd + formal_usage.cost_usd, 6)
+            except asyncio.TimeoutError:
+                formal_task.cancel()
+                log.warning("Independent formalize timed out after solve finished; proceeding unverified")
+                formal = None
         else:
             formal = None
 

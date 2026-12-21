@@ -1,6 +1,7 @@
 """Independent SymPy verification checks with hard wall-clock timeout isolation."""
 from __future__ import annotations
 
+import atexit
 import math
 import multiprocessing as mp
 import os
@@ -8,7 +9,9 @@ import re
 import threading
 from typing import Any
 
-_SYMPY_SEM = threading.Semaphore(max(2, min(8, os.cpu_count() or 2)))
+_SYMPY_LOCK = threading.Lock()
+_worker_proc: mp.Process | None = None
+_worker_conn: Any = None
 
 import sympy as sp
 from sympy.parsing.latex import parse_latex
@@ -267,13 +270,64 @@ def _execute_sympy_check(p: dict[str, Any]) -> tuple[bool | None, str]:
     return None, f"Desteklenmeyen SymPy kontrol türü: {kind}"
 
 
+def _sympy_worker_loop(conn: Any) -> None:
+    while True:
+        try:
+            payload = conn.recv()
+        except EOFError:
+            break
+        if payload is None:
+            break
+        try:
+            res = _execute_sympy_check(payload)
+            conn.send(("ok", res))
+        except Exception as exc:
+            conn.send(("err", f"{type(exc).__name__}: {exc}"))
+
+
+def _kill_sympy_worker() -> None:
+    global _worker_proc, _worker_conn
+    if _worker_conn is not None:
+        try:
+            _worker_conn.close()
+        except Exception:
+            pass
+        _worker_conn = None
+    if _worker_proc is not None:
+        try:
+            if _worker_proc.is_alive():
+                _worker_proc.terminate()
+                _worker_proc.join(1.0)
+        except Exception:
+            pass
+        _worker_proc = None
+
+
+atexit.register(_kill_sympy_worker)
+
+
+def _ensure_sympy_worker() -> tuple[mp.Process, Any]:
+    global _worker_proc, _worker_conn
+    if _worker_proc is not None and _worker_proc.is_alive() and _worker_conn is not None:
+        return _worker_proc, _worker_conn
+    _kill_sympy_worker()
+    ctx = mp.get_context("spawn")
+    parent_conn, child_conn = ctx.Pipe(duplex=True)
+    proc = ctx.Process(target=_sympy_worker_loop, args=(child_conn,), daemon=True)
+    proc.start()
+    child_conn.close()
+    _worker_proc = proc
+    _worker_conn = parent_conn
+    return proc, parent_conn
+
+
 def run_sympy_check(
     payload: dict[str, Any],
     *,
     timeout_seconds: float = 5.0,
     use_subprocess: bool = True,
 ) -> CheckResult:
-    """Execute a SymPy check with hard timeout protection in a killable subprocess."""
+    """Execute a SymPy check with hard timeout protection in a warm reusable killable subprocess."""
     if not use_subprocess:
         try:
             passed, detail = _execute_sympy_check(payload)
@@ -281,24 +335,22 @@ def run_sympy_check(
         except Exception as exc:
             return CheckResult(name=f"sympy:{payload['kind']}", kind="authoritative", passed=None, detail=f"Hata: {exc}")
 
-    with _SYMPY_SEM:
-        ctx = mp.get_context("spawn")
-        q: mp.Queue = ctx.Queue()
-        proc = ctx.Process(target=_run_sympy_task, args=(payload, q))
-        proc.start()
-        proc.join(timeout_seconds)
-        if proc.is_alive():
-            proc.terminate()
-            proc.join(1.0)
-            return CheckResult(
-                name=f"sympy:{payload['kind']}",
-                kind="authoritative",
-                passed=None,
-                detail=f"SymPy zaman aşımı ({timeout_seconds}s)",
-            )
-        if q.empty():
-            return CheckResult(name=f"sympy:{payload['kind']}", kind="authoritative", passed=None, detail="SymPy yanıt vermedi")
-        status, data = q.get_nowait()
+    with _SYMPY_LOCK:
+        try:
+            _proc, conn = _ensure_sympy_worker()
+            conn.send(payload)
+            if not conn.poll(timeout_seconds):
+                _kill_sympy_worker()
+                return CheckResult(
+                    name=f"sympy:{payload['kind']}",
+                    kind="authoritative",
+                    passed=None,
+                    detail=f"SymPy zaman aşımı ({timeout_seconds}s)",
+                )
+            status, data = conn.recv()
+        except Exception as exc:
+            _kill_sympy_worker()
+            return CheckResult(name=f"sympy:{payload['kind']}", kind="authoritative", passed=None, detail=f"SymPy yanıt vermedi: {exc}")
     if status == "err":
         return CheckResult(name=f"sympy:{payload['kind']}", kind="authoritative", passed=None, detail=f"SymPy hatası: {data}")
     passed, detail = data
