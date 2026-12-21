@@ -127,7 +127,7 @@ class GeminiProvider:
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
-            max_attempts = 3 if m_idx == 0 else 2
+            max_attempts = 4 if m_idx == 0 else 1
             for attempt in range(max_attempts):
                 try:
                     resp = await asyncio.wait_for(
@@ -150,13 +150,30 @@ class GeminiProvider:
                     if not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
                     if attempt + 1 < max_attempts:
-                        await asyncio.sleep(0.6 * (attempt + 1))
+                        await asyncio.sleep(min(2.5, 0.7 * (attempt + 1)))
                         continue
                     _mark_overloaded(target)
                     log.warning(
                         "Gemini model overloaded, failing over",
                         extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
                     )
+        # If every candidate hit a transient 503/504, give the primary model one final calm retry.
+        if last_exc is not None and _is_transient_error(last_exc):
+            await asyncio.sleep(2.0)
+            try:
+                resp = await asyncio.wait_for(
+                    self._client.aio.models.generate_content(
+                        model=model,
+                        contents=contents,
+                        config=cfg,
+                    ),
+                    timeout=per_attempt_timeout,
+                )
+                _mark_healthy(model)
+                log.info("Gemini generate_json recovered on final retry", extra={"data": {"model": model}})
+                return LLMResult(raw_text=resp.text or "", usage=self._usage_from_resp(resp, model))
+            except Exception as exc:
+                last_exc = exc
         raise LLMUnavailableError(f"Gemini generate_json failed across {models}: {last_exc}") from last_exc
 
     async def stream_json(

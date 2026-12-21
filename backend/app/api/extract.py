@@ -1,6 +1,8 @@
 """Extraction endpoint: runs text + structured visual extraction on an uploaded image."""
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
@@ -37,6 +39,7 @@ async def extract_question(
         raise HTTPException(status_code=403, detail="Bu görsele erişim yetkiniz yok.")
 
     hint = x_mock_hint if (provider.name == "mock" and x_mock_hint) else ""
+    t0 = time.perf_counter()
     try:
         ext, meta = await run_extraction(
             db=db,
@@ -49,13 +52,15 @@ async def extract_question(
             settings=settings,
         )
     except LLMOutputError as exc:
-        log.warning("Extraction invalid LLM output", extra={"data": {"error": str(exc)[:240]}})
-        db.add(RequestLog(endpoint="/v1/extract", status_code=502, ok=False, error_code="llm_output_invalid"))
+        lat = int((time.perf_counter() - t0) * 1000)
+        log.warning("Extraction invalid LLM output", extra={"data": {"error": str(exc)[:240], "latency_ms": lat}})
+        db.add(RequestLog(endpoint="/v1/extract", status_code=502, ok=False, error_code="llm_output_invalid", latency_ms=lat))
         db.commit()
         raise HTTPException(status_code=502, detail={"code": "llm_output_invalid", "message": "Soru şu anda okunamadı. Lütfen tekrar deneyin."}) from exc
     except LLMUnavailableError as exc:
-        log.warning("Extraction LLM unavailable", extra={"data": {"error": str(exc)[:240]}})
-        db.add(RequestLog(endpoint="/v1/extract", status_code=503, ok=False, error_code="llm_unavailable"))
+        lat = int((time.perf_counter() - t0) * 1000)
+        log.warning("Extraction LLM unavailable", extra={"data": {"error": str(exc)[:240], "latency_ms": lat}})
+        db.add(RequestLog(endpoint="/v1/extract", status_code=503, ok=False, error_code="llm_unavailable", latency_ms=lat))
         db.commit()
         raise HTTPException(status_code=503, detail={"code": "llm_unavailable", "message": "Yapay zekâ servisi şu an yoğun. Lütfen birkaç saniye sonra tekrar deneyin."}) from exc
 

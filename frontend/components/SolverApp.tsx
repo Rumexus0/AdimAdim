@@ -40,6 +40,10 @@ export function SolverApp() {
   const [decimals, setDecimals] = useState<number | null>(null);
   const [variableSolve, setVariableSolve] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
+  const [lastExtract, setLastExtract] = useState<{
+    crop: { x: number; y: number; width: number; height: number } | null;
+    rotation: 0 | 90 | 180 | 270;
+  } | null>(null);
 
   const handleFile = async (file: File) => {
     dispatch({ type: "START_UPLOAD" });
@@ -64,6 +68,7 @@ export function SolverApp() {
     rotation: 0 | 90 | 180 | 270
   ) => {
     if (!state.upload) return;
+    setLastExtract({ crop, rotation });
     dispatch({ type: "START_EXTRACT" });
     try {
       const res = await fetch("/api/extract", {
@@ -380,6 +385,22 @@ export function SolverApp() {
                   <button type="button" className="btn-primary text-sm" onClick={() => handleSolve(true)}>
                     <RotateCcw className="h-4 w-4" strokeWidth={1.6} />
                     {t("solution.retry")}
+                  </button>
+                )}
+                {state.error?.retryable !== false && !state.selectedQuestion && state.upload && lastExtract && (
+                  <button
+                    type="button"
+                    className="btn-primary text-sm"
+                    onClick={() => handleExtract(lastExtract.crop, lastExtract.rotation)}
+                  >
+                    <RotateCcw className="h-4 w-4" strokeWidth={1.6} />
+                    {t("solution.retry")}
+                  </button>
+                )}
+                {state.upload && !state.selectedQuestion && (
+                  <button type="button" className="btn-secondary text-sm" onClick={() => dispatch({ type: "BACK_TO_CROP" })}>
+                    <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+                    {t("review.backCrop")}
                   </button>
                 )}
                 <button type="button" className="btn-secondary text-sm" onClick={() => dispatch({ type: "RESET" })}>
