@@ -80,6 +80,9 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
+      // Local email/password signup has no SMTP verification; allow trusted Google OAuth to link.
+      requireLocalEmailVerified: false,
+      updateUserInfoOnLink: true,
     },
   },
   socialProviders: isGoogleAuthEnabled()

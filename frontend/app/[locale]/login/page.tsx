@@ -53,7 +53,21 @@ export default function LoginPage() {
       .then((r) => (r.ok ? r.json() : { google: false }))
       .then((d) => setGoogleEnabled(Boolean(d.google)))
       .catch(() => setGoogleEnabled(false));
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get("error");
+    if (oauthErr) {
+      const map: Record<string, string> = {
+        account_not_linked: isEn
+          ? "This email already exists and could not be linked to Google."
+          : "Bu e-posta zaten kayıtlı olduğu için Google hesabıyla eşleştirilemedi.",
+        access_denied: isEn ? "Google sign-in was cancelled." : "Google ile giriş iptal edildi.",
+      };
+      setError(
+        map[oauthErr] ||
+          (isEn ? `Sign-in failed (${oauthErr}).` : `Giriş başarısız oldu (${oauthErr}).`)
+      );
+    }
+  }, [isEn]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +97,7 @@ export default function LoginPage() {
       const res = await authClient.signIn.social({
         provider: "google",
         callbackURL: prefix || "/",
+        errorCallbackURL: `${prefix}/login`,
       });
       if (res?.error) {
         setError(
