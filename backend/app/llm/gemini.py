@@ -16,14 +16,16 @@ from app.logging import get_logger
 
 log = get_logger(__name__)
 
-# Short cooldown after repeated 503/504 responses so we prefer healthy models without permanent lockout.
+# Cooldown after transient failures: short for 503/504 spikes, longer for 429 quota exhaustion.
 _MODEL_COOLDOWN_SECONDS = 60.0
+_QUOTA_COOLDOWN_SECONDS = 300.0
 _model_cooldown_until: dict[str, float] = {}
 
 
-def _mark_overloaded(model: str, now_ts: float | None = None) -> None:
+def _mark_overloaded(model: str, *, quota: bool = False, now_ts: float | None = None) -> None:
     t = time.monotonic() if now_ts is None else now_ts
-    _model_cooldown_until[model] = t + _MODEL_COOLDOWN_SECONDS
+    dur = _QUOTA_COOLDOWN_SECONDS if quota else _MODEL_COOLDOWN_SECONDS
+    _model_cooldown_until[model] = t + dur
 
 
 def _mark_healthy(model: str) -> None:
@@ -42,6 +44,11 @@ def order_candidates(primary: str, fallback_csv: str, now_ts: float | None = Non
 def _is_transient_error(exc: Exception) -> bool:
     msg = str(exc)
     return any(tok in msg for tok in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "429", "RESOURCE_EXHAUSTED"))
+
+
+def _is_quota_error(exc: Exception) -> bool:
+    msg = str(exc)
+    return any(tok in msg for tok in ("429", "RESOURCE_EXHAUSTED"))
 
 
 def _is_thinking_unsupported(exc: Exception) -> bool:
@@ -133,6 +140,15 @@ class GeminiProvider:
             **extra_kwargs,
         )
 
+    def _thinking_level_for(self, schema: type[BaseModel] | None) -> str | None:
+        lvl = (self.settings.gemini_thinking_level or "").strip().upper()
+        if not lvl:
+            return None
+        # Keep OCR/extraction fast (avoid holding connections open during 503 spikes); keep full reasoning for solve/formalize.
+        if schema is not None and schema.__name__ == "ExtractionResult":
+            return "LOW"
+        return lvl
+
     async def generate_json(
         self,
         *,
@@ -143,14 +159,15 @@ class GeminiProvider:
     ) -> LLMResult:
         models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
-        thinking_level = self.settings.gemini_thinking_level or None
+        thinking_level = self._thinking_level_for(schema)
         cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
         per_attempt_timeout = min(self.settings.llm_timeout_seconds, 40.0)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
-            max_attempts = 4 if m_idx == 0 else 1
+            # Fail over fast to healthy backup models (like gemini-3.1-flash-lite) instead of stalling on one 503 model.
+            max_attempts = 2 if m_idx == 0 else 1
             active_cfg = cfg
             for attempt in range(max_attempts):
                 try:
@@ -188,8 +205,15 @@ class GeminiProvider:
                     last_exc = exc
                     if not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
+                    if _is_quota_error(exc):
+                        _mark_overloaded(target, quota=True)
+                        log.warning(
+                            "Gemini model quota exhausted, failing over",
+                            extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                        )
+                        break
                     if attempt + 1 < max_attempts:
-                        await asyncio.sleep(min(2.5, 0.7 * (attempt + 1)))
+                        await asyncio.sleep(0.8 * (attempt + 1))
                         continue
                     _mark_overloaded(target)
                     log.warning(
@@ -197,7 +221,7 @@ class GeminiProvider:
                         extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
                     )
         # If every candidate hit a transient 503/504, give the primary model one final calm retry.
-        if last_exc is not None and _is_transient_error(last_exc):
+        if last_exc is not None and _is_transient_error(last_exc) and not _is_quota_error(last_exc):
             await asyncio.sleep(2.0)
             try:
                 resp = await asyncio.wait_for(
@@ -226,7 +250,7 @@ class GeminiProvider:
     ) -> AsyncIterator[str]:
         models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
-        thinking_level = self.settings.gemini_thinking_level or None
+        thinking_level = self._thinking_level_for(schema)
         cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
         last_exc: Exception | None = None
@@ -260,9 +284,9 @@ class GeminiProvider:
                     last_exc = exc
                     if emitted or not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
-                    _mark_overloaded(target)
+                    _mark_overloaded(target, quota=_is_quota_error(exc))
                     log.warning(
-                        "Gemini stream_json overloaded before first chunk, failing over",
+                        "Gemini stream_json overloaded/quota before first chunk, failing over",
                         extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
                     )
                     break

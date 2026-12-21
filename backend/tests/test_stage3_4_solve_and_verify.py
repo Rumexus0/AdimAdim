@@ -382,14 +382,19 @@ def test_choice_value_match_detects_contradiction_without_upgrading():
 
 def test_gemini_thinking_helpers_and_thought_tokens():
     from types import SimpleNamespace
-    from app.llm.gemini import GeminiProvider, _is_thinking_unsupported
+    from app.llm.gemini import GeminiProvider, _is_quota_error, _is_thinking_unsupported
+    from app.schemas.extraction import ExtractionResult
 
     assert _is_thinking_unsupported(Exception("400 INVALID_ARGUMENT: thinking_config is not supported")) is True
     assert _is_thinking_unsupported(Exception("503 UNAVAILABLE")) is False
+    assert _is_quota_error(Exception("429 RESOURCE_EXHAUSTED")) is True
+    assert _is_quota_error(Exception("503 UNAVAILABLE")) is False
 
     prov = object.__new__(GeminiProvider)
     from app.config import Settings
-    prov.settings = Settings(llm_provider="mock")
+    prov.settings = Settings(llm_provider="mock", gemini_thinking_level="HIGH")
+    assert prov._thinking_level_for(ExtractionResult) == "LOW"
+    assert prov._thinking_level_for(Solution) == "HIGH"
     resp = SimpleNamespace(
         usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=200, thoughts_token_count=300)
     )
