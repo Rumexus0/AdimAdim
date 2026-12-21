@@ -16,15 +16,13 @@ const PURE_LATEX_CMD_RE = /\\(?:frac|sqrt|lim|int|sum|prod|vec|overline|underlin
  * so prose wraps naturally instead of overflowing inside KaTeX math mode.
  */
 function unwrapTextBlocks(input: string): string {
-  let out = input;
-  // Convert \text{...} to plain text only when it looks like a phrase (contains spaces or Turkish letters)
-  out = out.replace(/\\text\{([^{}]*)\}/g, (match, inner: string) => {
-    if (/[çğıİöşüÇĞİÖŞÜ\s]{2,}|[a-zA-Z]{4,}/.test(inner)) {
+  // Convert \text{...} to plain text when it contains prose (spaces, Turkish letters, or Roman/word text)
+  return input.replace(/\\text\{([^{}]*)\}/g, (match, inner: string) => {
+    if (/[çğıİöşüÇĞİÖŞÜ\s]|[a-zA-Z]{2,}|\b[IVX]+\b/.test(inner)) {
       return inner;
     }
     return match;
   });
-  return out;
 }
 
 function hasTurkishProse(text: string): boolean {
@@ -68,8 +66,8 @@ export function parseRichMath(raw: string): Segment[] {
     return segments;
   }
 
-  // No $ delimiters: if it contains \text{...} prose wrapped in math, unwrap into prose + inline tokens
-  if (/\\text\{/.test(text) && text.length > 24) {
+  // No $ delimiters: unwrap any \text{...} blocks into readable prose + inline math tokens
+  if (/\\text\{/.test(text)) {
     const unwrapped = unwrapTextBlocks(text);
     // Split on sequences that contain math operators/commands so prose wraps cleanly
     const parts = unwrapped.split(/([A-Za-z0-9_^{}]*(?:\\[a-zA-Z]+|[=<>^_])[A-Za-z0-9_^{}\\,\s+\-*/()]*)/g);
@@ -87,7 +85,17 @@ export function parseRichMath(raw: string): Segment[] {
       }
       out.push({ kind: "text", value: p });
     }
-    return out;
+    // Merge adjacent text segments for clean output
+    const merged: Segment[] = [];
+    for (const seg of out) {
+      const prev = merged[merged.length - 1];
+      if (prev && prev.kind === "text" && seg.kind === "text") {
+        prev.value += seg.value;
+      } else {
+        merged.push(seg);
+      }
+    }
+    return merged;
   }
 
   // Pure formula without Turkish prose sentence -> render inline math

@@ -145,6 +145,10 @@ describe("parseRichMath and labels", () => {
   it("unwraps accidental \\text{...} prose blocks into wrappable segments", () => {
     const segs = parseRichMath("\\text{Şekilde grafiği verilen doğrusal } f(x) \\text{ fonksiyonunun eğimini bulunuz.}");
     expect(segs.some((s) => s.kind === "text")).toBe(true);
+    expect(parseRichMath("\\text{Yalnız I}")).toEqual([{ kind: "text", value: "Yalnız I" }]);
+    expect(parseRichMath("\\text{I ve II}")).toEqual([{ kind: "text", value: "I ve II" }]);
+    expect(parseRichMath("\\text{I, II ve III}")).toEqual([{ kind: "text", value: "I, II ve III" }]);
+    expect(parseRichMath("\\text{12 cm}")).toEqual([{ kind: "text", value: "12 cm" }]);
   });
 
   it("localizes subject, difficulty, and visual enums in Turkish", () => {
