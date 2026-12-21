@@ -119,6 +119,11 @@ def _question_user_part(req: SolveRequest) -> Part:
     )
 
 
+def _should_skip_formalize(req: SolveRequest) -> bool:
+    """Skip numeric/SymPy formalization for pure text humanities/language questions to cut latency & 503 load."""
+    return req.question.subject in ("turkish", "history", "philosophy", "english") and req.question.visual_data is None
+
+
 async def _formalize_independent(
     provider: LLMProvider,
     req: SolveRequest,
@@ -239,11 +244,7 @@ async def solve_stream(
     solution_id = str(uuid.uuid4())
     lang = req.settings.lang
 
-    # 1. Scope & safety checks before consuming quota
-    if req.question.subject == "other":
-        msg = get_refusal_message("out_of_scope", lang)
-        yield sse("error", {"code": "out_of_scope", "message_tr": get_refusal_message("out_of_scope", "tr"), "message_en": get_refusal_message("out_of_scope", "en"), "detail": msg, "retryable": False})
-        return
+    # 1. Safety checks before consuming quota (all educational subjects are supported)
     if is_harmful_chemistry_text(req.question.plain_text) or is_harmful_chemistry_text(req.question.latex):
         yield sse("error", {"code": "unsafe", "message_tr": get_refusal_message("unsafe", "tr"), "message_en": get_refusal_message("unsafe", "en"), "retryable": False})
         return
@@ -290,6 +291,7 @@ async def solve_stream(
             "final",
             {
                 "solution_id": solution_id,
+                "analysis": sol.analysis.model_dump(mode="json") if sol.analysis else None,
                 "final_answer": sol.final_answer.model_dump(mode="json"),
                 "common_mistakes": sol.common_mistakes,
                 "similar_problem": sol.similar_problem,
@@ -310,9 +312,13 @@ async def solve_stream(
 
     yield sse("meta", {"solution_id": solution_id, "model": model, "mode": req.settings.mode, "cached": False, "quota_remaining": lim.remaining})
 
-    # 4. Launch independent formalization concurrently with streamed solution
+    # 4. Launch independent formalization concurrently with streamed solution (skip on pure text language/humanities)
     image_part = _load_reference_image_part(db, req, user_id, s)
-    formal_task = asyncio.create_task(_formalize_independent(provider, req, s, image_part=image_part))
+    formal_task = (
+        None
+        if _should_skip_formalize(req)
+        else asyncio.create_task(_formalize_independent(provider, req, s, image_part=image_part))
+    )
     user_part = _question_user_part(req)
     user_parts: list[Part] = [user_part]
     if image_part is not None:
@@ -387,10 +393,13 @@ async def solve_stream(
             for st in solution.steps:
                 yield sse("step", st)
 
-        formal, formal_usage = await formal_task
-        total_usage.input_tokens += formal_usage.input_tokens
-        total_usage.output_tokens += formal_usage.output_tokens
-        total_usage.cost_usd = round(total_usage.cost_usd + formal_usage.cost_usd, 6)
+        if formal_task is not None:
+            formal, formal_usage = await formal_task
+            total_usage.input_tokens += formal_usage.input_tokens
+            total_usage.output_tokens += formal_usage.output_tokens
+            total_usage.cost_usd = round(total_usage.cost_usd + formal_usage.cost_usd, 6)
+        else:
+            formal = None
 
         # 5. Independent Python verification (ALWAYS overwrites LLM verification)
         solution.fbd_svg = sanitize_svg(solution.fbd_svg)
@@ -453,6 +462,7 @@ async def solve_stream(
             "final",
             {
                 "solution_id": solution_id,
+                "analysis": solution.analysis.model_dump(mode="json") if solution.analysis else None,
                 "final_answer": solution.final_answer.model_dump(mode="json"),
                 "common_mistakes": solution.common_mistakes,
                 "similar_problem": solution.similar_problem,
@@ -483,19 +493,22 @@ async def solve_stream(
         yield sse("done", {"solution_id": solution_id})
 
     except LLMOutputError:
-        formal_task.cancel()
+        if formal_task is not None:
+            formal_task.cancel()
         refund_quota(db, subject_key=lim.subject_key)
         db.add(RequestLog(endpoint="/v1/solve", status_code=502, ok=False, error_code="llm_output_invalid", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
         db.commit()
         yield sse("error", ERRORS["llm_output_invalid"])
     except LLMUnavailableError:
-        formal_task.cancel()
+        if formal_task is not None:
+            formal_task.cancel()
         refund_quota(db, subject_key=lim.subject_key)
         db.add(RequestLog(endpoint="/v1/solve", status_code=503, ok=False, error_code="llm_unavailable", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
         db.commit()
         yield sse("error", ERRORS["llm_unavailable"])
     except Exception:
-        formal_task.cancel()
+        if formal_task is not None:
+            formal_task.cancel()
         refund_quota(db, subject_key=lim.subject_key)
         log.exception("Unexpected error in solve_stream")
         db.add(RequestLog(endpoint="/v1/solve", status_code=500, ok=False, error_code="internal", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))

@@ -216,6 +216,29 @@ def verify_solution(
                     )
                 )
 
+    # 4c. Option-analysis internal consistency check (never upgrades unverified to verified)
+    if solution.analysis and solution.analysis.option_analyses and solution.final_answer.choice:
+        ch = solution.final_answer.choice.strip().upper().rstrip(")")
+        marked_correct = [
+            oa.label.strip().upper().rstrip(")")
+            for oa in solution.analysis.option_analyses
+            if oa.verdict == "correct"
+        ]
+        if marked_correct:
+            consistent = len(marked_correct) == 1 and marked_correct[0] == ch
+            checks.append(
+                CheckResult(
+                    name="analysis:option_consistency",
+                    kind="info" if consistent else "authoritative",
+                    passed=consistent,
+                    detail=(
+                        f"Şık analizi nihai şıkla ({ch}) tutarlı."
+                        if consistent
+                        else f"Şık analizinde doğru işaretlenen şık(lar) ({marked_correct}) nihai şık ({ch}) ile çelişiyor."
+                    ),
+                )
+            )
+
     # 5. Aggregate status using the strict verification truth table
     auth = [c for c in checks if c.kind == "authoritative"]
     weak = [c for c in checks if c.kind == "weak"]

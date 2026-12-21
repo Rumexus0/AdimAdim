@@ -1,6 +1,17 @@
 import { z } from "zod";
 
-export const SubjectSchema = z.enum(["math", "physics", "chemistry", "other"]);
+export const SubjectSchema = z.enum([
+  "math",
+  "physics",
+  "chemistry",
+  "biology",
+  "turkish",
+  "history",
+  "geography",
+  "philosophy",
+  "english",
+  "other",
+]);
 export type Subject = z.infer<typeof SubjectSchema>;
 
 export const DifficultySchema = z.enum(["easy", "medium", "hard"]);
@@ -284,8 +295,25 @@ export const VariableCaseSchema = z.object({
   result_latex: z.string(),
 });
 
+export const OptionAnalysisSchema = z.object({
+  label: z.string(),
+  verdict: z.enum(["correct", "incorrect", "uncertain"]).default("incorrect"),
+  reason: z.string().default(""),
+});
+
+export const QuestionAnalysisSchema = z.object({
+  question_intent: z.string().default(""),
+  is_negative_stem: z.boolean().default(false),
+  given_facts: z.array(z.string()).default([]),
+  core_concepts: z.array(z.string()).default([]),
+  strategy: z.string().default(""),
+  option_analyses: z.array(OptionAnalysisSchema).default([]),
+});
+export type QuestionAnalysis = z.infer<typeof QuestionAnalysisSchema>;
+
 export const FinalPayloadSchema = z.object({
   solution_id: z.string(),
+  analysis: QuestionAnalysisSchema.nullable().optional(),
   final_answer: FinalAnswerSchema,
   common_mistakes: z.array(z.string()).default([]),
   similar_problem: z.string().default(""),

@@ -7,7 +7,18 @@ from pydantic import BaseModel, Field
 
 from app.schemas.visual import VisualData
 
-Subject = Literal["math", "physics", "chemistry", "other"]
+Subject = Literal[
+    "math",
+    "physics",
+    "chemistry",
+    "biology",
+    "turkish",
+    "history",
+    "geography",
+    "philosophy",
+    "english",
+    "other",
+]
 Difficulty = Literal["easy", "medium", "hard"]
 
 

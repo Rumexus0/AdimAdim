@@ -21,12 +21,20 @@ import { SettingsMenu } from "./SettingsMenu";
 import { StepSkeleton } from "./Skeletons";
 import { Uploader } from "./Uploader";
 
-function inferSubject(text: string): "math" | "physics" | "chemistry" | "other" {
+function inferSubject(
+  text: string
+): "math" | "physics" | "chemistry" | "biology" | "turkish" | "history" | "geography" | "philosophy" | "english" | "other" {
   const l = text.toLowerCase();
-  if (/(tarih|osmanlı|roman|şiir|yemek tarifi|futbol|siyaset|history|literature|recipe)/.test(l)) return "other";
-  if (/(mol|ph|poh|tepkime|denkleştir|c3h8|h2o|molarite|asit|baz|co2)/.test(l)) return "chemistry";
-  if (/(hız|ivme|kuvvet|km\/h|newton|direnç|ohm|devre|volt|joule|enerji|eylemsizlik|sarkaç)/.test(l)) return "physics";
-  return "math";
+  if (/(hücre|mitoz|mayoz|dna|rna|enzim|atp|kalıtım|genotip|fenotip|fotosentez|solunum|ekosistem|hormon|organel|dokular|bakteri|virüs|protein sentezi|sinir sistemi)/.test(l)) return "biology";
+  if (/(paragraf|ana düşünce|yardımcı düşünce|yazar|anlatım|noktalama|yazım|fiilimsi|özne|yüklem|sözcük türü|edebiyat|şiir|roman|deyim|atasözü|ses olayı)/.test(l)) return "turkish";
+  if (/(osmanlı|atatürk|kurtuluş savaşı|tbmm|antlaşma|devlet|imparatorluk|savaş|inkılap|çağ|uygarlık|tarih|lozan|fransız ihtilali)/.test(l)) return "history";
+  if (/(iklim|enlem|boylam|ölçek|harita|izohips|nüfus|göç|akarsu|dağ|plato|toprak|muson|rüzgâr|yağış|ekvator|coğrafya)/.test(l)) return "geography";
+  if (/(felsefe|ontoloji|epistemoloji|etik|estetik|mantık|argüman|önerme|sokrates|platon|aristoteles|descartes|kant|varlık felsefesi|bilgi felsefesi)/.test(l)) return "philosophy";
+  if (/(choose the correct|fill in the blank|passage|according to|underline|grammar|tense|vocabulary|synonym|antonym)/.test(l)) return "english";
+  if (/(mol|ph|poh|tepkime|denkleştir|c3h8|h2o|molarite|asit|baz|co2|kimya|elektron|orbital|izomer)/.test(l)) return "chemistry";
+  if (/(hız|ivme|kuvvet|km\/h|newton|direnç|ohm|devre|volt|joule|enerji|eylemsizlik|sarkaç|optik|mercek|manyetik)/.test(l)) return "physics";
+  if (/(denklem|türev|integral|limit|logaritma|üçgen|çember|olasılık|fonksiyon|polinom|matris|dizi|sin|cos|tan|x\^|\d+\s*[\+\-\*\/]\s*\d+)/.test(l)) return "math";
+  return "other";
 }
 
 export function SolverApp() {

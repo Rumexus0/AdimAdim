@@ -7,9 +7,23 @@ const DOT_COLOR = {
   math: "#1e4b8c",
   physics: "#157347",
   chemistry: "#8a5a00",
+  biology: "#0f766e",
+  turkish: "#9a3412",
+  history: "#7c2d12",
+  geography: "#0369a1",
+  philosophy: "#6d28d9",
+  english: "#4338ca",
+  other: "#52525b",
 } as const;
 
-const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; title: string; latex: string; plain: string; visual_data?: ExtractedQuestion["visual_data"] }> = [
+const EXAMPLES: Array<{
+  key: string;
+  subject: keyof typeof DOT_COLOR;
+  title: string;
+  latex: string;
+  plain: string;
+  visual_data?: ExtractedQuestion["visual_data"];
+}> = [
   {
     key: "quad",
     subject: "math",
@@ -32,6 +46,20 @@ const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; 
     plain: "C3H8 + O2 -> CO2 + H2O tepkimesini denkleştiriniz.",
   },
   {
+    key: "biology",
+    subject: "biology",
+    title: "Biyoloji · Kalıtım",
+    latex: "Heterozigot ($Aa$) iki bireyin çaprazlanması sonucu homozigot çekinik ($aa$) birey oluşma olasılığı yüzde kaçtır?",
+    plain: "Heterozigot (Aa) iki bireyin çaprazlanması sonucu homozigot çekinik (aa) birey oluşma olasılığı yüzde kaçtır?",
+  },
+  {
+    key: "turkish",
+    subject: "turkish",
+    title: "Türkçe · Anlam ve Yorum",
+    latex: "\"Kitap okumak yalnızca bilgi biriktirmek değildir; insanın kendi dışındaki dünyalara açılan en güvenilir penceresidir.\" Bu cümleden aşağıdakilerden hangisi çıkarılamaz?",
+    plain: "\"Kitap okumak yalnızca bilgi biriktirmek değildir; insanın kendi dışındaki dünyalara açılan en güvenilir penceresidir.\" Bu cümleden hangisi çıkarılamaz?",
+  },
+  {
     key: "circuit",
     subject: "physics",
     title: "Fizik · DC Devre",
@@ -47,26 +75,6 @@ const EXAMPLES: Array<{ key: string; subject: "math" | "physics" | "chemistry"; 
         { id: "R2", kind: "resistor", label: "R2", value: 2, unit: "ohm", node_a: "n2", node_b: "0", confidence: 0.95 },
       ],
       chemistry_structures: [], tables: [], unreadable: [], conflicts: [], confidence: 0.95,
-    },
-  },
-  {
-    key: "conceptual",
-    subject: "physics",
-    title: "Fizik · Kavramsal",
-    latex: "Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız.",
-    plain: "Eylemsizlik yasasına göre net kuvvet sıfırsa cismin hareketini açıklayınız. kavramsal",
-  },
-  {
-    key: "offtopic",
-    subject: "math",
-    title: "Görsel · Tanımsız şekil",
-    latex: "$x^2 - 5x + 6 = 0$",
-    plain: "x^2 - 5x + 6 = 0",
-    visual_data: {
-      visual_type: "unknown",
-      seen_summary: "Üzerinde harfler ve yön okları bulunan özel bir diyagram görüyorum.",
-      axes: [], points_and_curves: [], vectors: [], geometry: [], circuit: [],
-      chemistry_structures: [], tables: [], unreadable: [], conflicts: [], confidence: 0.62,
     },
   },
 ];

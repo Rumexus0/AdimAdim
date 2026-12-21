@@ -432,3 +432,42 @@ def test_load_reference_image_part_security(tmp_path):
         assert _load_reference_image_part(db, SolveRequest(question=q, upload_id="u1"), "bob", s) is None
         # Path outside data_dir rejected
         assert _load_reference_image_part(db, SolveRequest(question=q, upload_id="u2"), "alice", s) is None
+
+
+def test_all_subjects_formalize_skip_and_analysis_consistency():
+    from app.pipeline.solve import _should_skip_formalize
+    from app.schemas.extraction import Choice
+    from app.schemas.solution import OptionAnalysis, QuestionAnalysis, SolveRequest
+
+    # Pure text humanities/language skip unnecessary SymPy formalize call; biology/math/visual run it
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q1", latex="paragraf", plain_text="paragraf", subject="turkish", confidence=0.95))) is True
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q2", latex="tarih", plain_text="tarih", subject="history", confidence=0.95))) is True
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q3", latex="Aa x Aa", plain_text="Aa x Aa", subject="biology", confidence=0.95))) is False
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q4", latex="2+2", plain_text="2+2", subject="math", confidence=0.95))) is False
+    assert _should_skip_formalize(SolveRequest(question=ExtractedQuestion(id="q5", latex="harita", plain_text="harita", subject="turkish", confidence=0.95, visual_data=VisualData(visual_type="table")))) is False
+
+    choices = [Choice(label="A", latex="Birinci"), Choice(label="B", latex="İkinci")]
+    q = ExtractedQuestion(id="q6", latex="Hangisi çıkarılamaz?", plain_text="Hangisi çıkarılamaz?", subject="turkish", confidence=0.95, choices=choices)
+
+    sol_ok = Solution(
+        topic="Paragraf",
+        analysis=QuestionAnalysis(
+            question_intent="Paragraftan çıkarılamayan yargıyı bulmak",
+            is_negative_stem=True,
+            option_analyses=[
+                OptionAnalysis(label="A", verdict="incorrect", reason="Metinde geçiyor"),
+                OptionAnalysis(label="B", verdict="correct", reason="Metinde desteklenmiyor"),
+            ],
+        ),
+        steps=[Step(index=1, title="Analiz", explanation="B şıkkı metinde yok.", rule_used="Paragraf yorumu")],
+        final_answer=FinalAnswer(latex="İkinci", value=None, unit="", sig_figs=1, choice="B"),
+    )
+    v_ok = verify_solution(question=q, solution=sol_ok, formal=None, use_sympy_subprocess=False)
+    assert v_ok.status == "unverified"
+    assert any(c.name == "analysis:option_consistency" and c.passed is True and c.kind == "info" for c in v_ok.checks)
+
+    sol_bad = sol_ok.model_copy(deep=True)
+    sol_bad.final_answer.choice = "A"
+    v_bad = verify_solution(question=q, solution=sol_bad, formal=None, use_sympy_subprocess=False)
+    assert v_bad.status == "failed"
+    assert any(c.name == "analysis:option_consistency" and c.passed is False and c.kind == "authoritative" for c in v_bad.checks)

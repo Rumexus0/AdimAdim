@@ -1,6 +1,6 @@
 {
   "brand": "AdimAdim AI",
-  "tagline": "Fotoğraftan adım adım matematik, fizik ve kimya çözücü",
+  "tagline": "Fotoğraftan tüm dersler için derin analizli, adım adım soru çözücü",
   "nav": {
     "solve": "Soru Çöz",
     "history": "Geçmiş",
@@ -12,7 +12,7 @@
   },
   "upload": {
     "title": "Sorunun fotoğrafını yükle",
-    "subtitle": "Basılı veya el yazısı matematik, fizik, kimya soruları (grafik, şekil, devre ve moleküller dahil)",
+    "subtitle": "Matematik, Fizik, Kimya, Biyoloji, Türkçe, Tarih, Coğrafya, Felsefe ve İngilizce — grafik, şekil ve paragraf soruları dahil",
     "drop": "Fotoğrafı buraya sürükle ya da dosya seç",
     "choose": "Dosya Seç",
     "camera": "Kamerayla Çek",
@@ -69,6 +69,13 @@
   },
   "solution": {
     "assumptions": "Varsayımlar",
+    "analysis": "Soru Analizi",
+    "negativeStemWarn": "Dikkat: Olumsuz soru kökü",
+    "questionIntent": "Ne soruluyor?",
+    "givenFacts": "Verilen bilgiler ve öncüller",
+    "coreConcepts": "İlgili konu ve kavramlar",
+    "strategy": "Çözüm stratejisi",
+    "optionAnalysis": "Şık Analizi",
     "steps": "Çözüm Adımları",
     "rule": "Kural / Teorem",
     "unitConv": "Birim Dönüşümü",

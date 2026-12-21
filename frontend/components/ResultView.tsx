@@ -4,13 +4,18 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   FileDown,
   GitFork,
+  HelpCircle,
   RotateCcw,
+  ScanSearch,
   Share2,
+  XCircle,
 } from "lucide-react";
 import { formatValueWithUnit } from "@/lib/format";
 import type { ExtractedQuestion, FinalPayload, Mode, Step, Verification } from "@/lib/schemas";
@@ -94,9 +99,111 @@ export function ResultView({
     : "";
 
   const chosenLetter = finalPayload?.final_answer.choice?.trim().toUpperCase() || null;
+  const analysis = finalPayload?.analysis ?? null;
+  const hasAnalysisSummary = Boolean(
+    analysis &&
+      (analysis.question_intent ||
+        analysis.is_negative_stem ||
+        analysis.given_facts.length > 0 ||
+        analysis.core_concepts.length > 0 ||
+        analysis.strategy)
+  );
+  const answerRaw = finalPayload?.final_answer.latex || "";
+  const isProseAnswer =
+    answerRaw.includes("$") ||
+    (/[çğıİöşüÇĞÖŞÜ]/.test(answerRaw) && !answerRaw.includes("\\")) ||
+    (answerRaw.trim().includes(" ") && !/[\\^_{}=+\-*/<>]/.test(answerRaw));
 
   return (
     <div className="space-y-6">
+      {hasAnalysisSummary && analysis && (
+        <section
+          className="card p-5 space-y-3.5 enter-rise"
+          style={{ borderColor: "var(--border-strong)" }}
+          data-testid="question-analysis-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold inline-flex items-center gap-2">
+              <ScanSearch className="h-4 w-4" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
+              <span>{t("analysis")}</span>
+            </h2>
+            {analysis.is_negative_stem && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border"
+                style={{
+                  backgroundColor: "var(--warn-soft)",
+                  color: "var(--warn)",
+                  borderColor: "color-mix(in srgb, var(--warn) 30%, transparent)",
+                }}
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+                <span>{t("negativeStemWarn")}</span>
+              </span>
+            )}
+          </div>
+
+          {analysis.question_intent && (
+            <div className="space-y-0.5 text-sm">
+              <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("questionIntent")}
+              </div>
+              <p className="leading-relaxed" style={{ color: "var(--text)" }}>
+                <RichMathText text={analysis.question_intent} />
+              </p>
+            </div>
+          )}
+
+          {analysis.given_facts.length > 0 && (
+            <div className="space-y-1 text-sm">
+              <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("givenFacts")}
+              </div>
+              <ul className="list-disc pl-5 space-y-1" style={{ color: "var(--text-secondary)" }}>
+                {analysis.given_facts.map((fact, i) => (
+                  <li key={i}>
+                    <RichMathText text={fact} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {analysis.core_concepts.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("coreConcepts")}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {analysis.core_concepts.map((concept, i) => (
+                  <span
+                    key={i}
+                    className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium border"
+                    style={{
+                      backgroundColor: "var(--surface-muted)",
+                      borderColor: "var(--border)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <RichMathText text={concept} />
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {analysis.strategy && (
+            <div className="space-y-0.5 text-sm pt-2 border-t" style={{ borderColor: "var(--border)" }}>
+              <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("strategy")}
+              </div>
+              <p className="leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                <RichMathText text={analysis.strategy} />
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       {assumptions.length > 0 && (
         <div className="card p-4 sm:p-5 text-sm space-y-2">
           <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
@@ -190,7 +297,11 @@ export function ResultView({
                     </div>
                   )}
                   <div className="overflow-x-auto text-lg">
-                    <MathBlock latex={finalPayload.final_answer.latex} display={!chosenLetter} />
+                    {isProseAnswer ? (
+                      <RichMathText text={answerRaw} />
+                    ) : (
+                      <MathBlock latex={answerRaw} display={!chosenLetter} />
+                    )}
                   </div>
                   {formattedNumeric && (
                     <p className="font-mono-num text-sm font-medium pt-1" data-testid="formatted-numeric" style={{ color: "var(--text-secondary)" }}>
@@ -228,6 +339,40 @@ export function ResultView({
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {analysis && analysis.option_analyses.length > 0 && (
+                <div className="space-y-2 pt-2 border-t" style={{ borderColor: "var(--border)" }} data-testid="option-analysis-list">
+                  <h3 className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                    {t("optionAnalysis")}
+                  </h3>
+                  <ul className="space-y-1.5">
+                    {analysis.option_analyses.map((oa) => {
+                      const isOk = oa.verdict === "correct";
+                      const isBad = oa.verdict === "incorrect";
+                      const Icon = isOk ? CheckCircle2 : isBad ? XCircle : HelpCircle;
+                      const fg = isOk ? "var(--ok)" : isBad ? "var(--bad)" : "var(--text-muted)";
+                      return (
+                        <li
+                          key={oa.label}
+                          className="flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm"
+                          style={{
+                            borderColor: isOk ? "color-mix(in srgb, var(--ok) 35%, transparent)" : "var(--border)",
+                            backgroundColor: isOk ? "var(--ok-soft)" : "var(--surface)",
+                          }}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} style={{ color: fg }} />
+                          <div className="min-w-0 flex-1 leading-snug">
+                            <strong className="font-mono-num mr-1.5">{oa.label})</strong>
+                            <span style={{ color: "var(--text-secondary)" }}>
+                              <RichMathText text={oa.reason} />
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               )}
 

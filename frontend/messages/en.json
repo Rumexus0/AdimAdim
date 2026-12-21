@@ -1,6 +1,6 @@
 {
   "brand": "AdimAdim AI",
-  "tagline": "Step-by-step photo solver for math, physics, and chemistry",
+  "tagline": "Deep-analysis step-by-step photo solver for all school subjects",
   "nav": {
     "solve": "Solve",
     "history": "History",
@@ -12,7 +12,7 @@
   },
   "upload": {
     "title": "Upload a photo of your question",
-    "subtitle": "Printed or handwritten math, physics, and chemistry questions (including graphs, geometry, circuits, and molecules)",
+    "subtitle": "Math, Physics, Chemistry, Biology, Turkish, History, Geography, Philosophy & English — including graphs, diagrams, and passages",
     "drop": "Drag and drop a photo here, or choose a file",
     "choose": "Choose File",
     "camera": "Take Photo",
@@ -69,6 +69,13 @@
   },
   "solution": {
     "assumptions": "Assumptions",
+    "analysis": "Question Analysis",
+    "negativeStemWarn": "Watch out: Negative question stem",
+    "questionIntent": "What is asked?",
+    "givenFacts": "Given facts & clues",
+    "coreConcepts": "Core concepts & rules",
+    "strategy": "Solution strategy",
+    "optionAnalysis": "Option Analysis",
     "steps": "Solution Steps",
     "rule": "Rule / Theorem",
     "unitConv": "Unit Conversion",
@@ -128,7 +135,7 @@
   },
   "consent": {
     "title": "Privacy & Explicit Consent",
-    "body": "Uploaded photos are processed solely to read and solve your STEM question. Unless you opt in to save history, images are automatically deleted within 1 hour and logs never store personal data.",
+    "body": "Uploaded photos are processed solely to read and solve your question. Unless you opt in to save history, images are automatically deleted within 1 hour and logs never store personal data.",
     "link": "Read Privacy & GDPR/KVKK Notice",
     "accept": "I understand and consent"
   }

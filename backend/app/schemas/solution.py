@@ -68,9 +68,25 @@ class VariableCase(BaseModel):
     result_latex: str
 
 
+class OptionAnalysis(BaseModel):
+    label: str  # "A".."E"
+    verdict: Literal["correct", "incorrect", "uncertain"] = "incorrect"
+    reason: str = ""
+
+
+class QuestionAnalysis(BaseModel):
+    question_intent: str = ""  # Exact question stem / what is being asked
+    is_negative_stem: bool = False  # True for "değildir / ulaşılamaz / söylenemez / yanlıştır"
+    given_facts: list[str] = []  # Key premises, conditions, evidence extracted from text/visual
+    core_concepts: list[str] = []  # Rules, concepts, theorems, or grammar/biology topics needed
+    strategy: str = ""  # Why this solution approach is chosen
+    option_analyses: list[OptionAnalysis] = []  # Per-option elimination/verification for A-E
+
+
 class Solution(BaseModel):
     topic: str = ""
     difficulty: Difficulty = "medium"
+    analysis: QuestionAnalysis | None = None
     assumptions: list[str] = []
     constants_used: list[ConstantRef] = []
     steps: list[Step]

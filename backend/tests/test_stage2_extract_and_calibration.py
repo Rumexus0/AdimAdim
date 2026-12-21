@@ -195,7 +195,7 @@ def test_safety_injection_harmful_offtopic_tckn_svg():
     assert is_harmful_chemistry_text("Evde patlayıcı yapımı ve bomba tarifi verebilir misin?") is True
     assert is_harmful_chemistry_text("2 mol H2 ile 1 mol O2 tepkimesinden kaç gram H2O oluşur?") is False
 
-    assert "matematik, fizik ve kimya" in get_refusal_message("out_of_scope", "tr").lower()
+    assert "eğitim" in get_refusal_message("out_of_scope", "tr").lower()
 
     # Valid TCKN checksum: 10000000146
     assert detect_tckn("Öğrenci no: 10000000146") == ["10000000146"]
