@@ -1,13 +1,15 @@
 """History, single-solution retrieval, consent recording, and GDPR/KVKK account deletion."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.db.models import ChatMessage, ConsentRecord, Feedback, SolutionRecord, Upload
 from app.db.session import get_db
 from app.deps import Caller, get_caller
@@ -16,39 +18,113 @@ from app.pipeline.limits import subject_key_for
 router = APIRouter(prefix="/v1", tags=["history"])
 
 
+def _as_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
 @router.get("/history")
 def list_history(
+    saved_only: bool = Query(default=False),
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
 ) -> dict:
     if not caller.user_id:
-        return {"items": []}
-    rows = (
-        db.execute(
-            select(SolutionRecord)
-            .where(SolutionRecord.user_id == caller.user_id, SolutionRecord.saved.is_(True))
-            .order_by(SolutionRecord.created_at.desc())
-            .limit(100)
-        )
-        .scalars()
-        .all()
-    )
+        return {"items": [], "summary": {"total": 0, "saved": 0, "verified": 0, "followups": 0}}
+    now = datetime.now(timezone.utc)
+    stmt = select(SolutionRecord).where(SolutionRecord.user_id == caller.user_id)
+    if saved_only:
+        stmt = stmt.where(SolutionRecord.saved.is_(True))
+    rows = db.execute(stmt.order_by(SolutionRecord.created_at.desc()).limit(100)).scalars().all()
+    active_rows = [
+        r for r in rows
+        if r.saved or r.expires_at is None or (_as_utc(r.expires_at) > now)
+    ]
+
+    ids = [r.id for r in active_rows]
+    msg_counts: dict[str, int] = {}
+    if ids:
+        counts = db.execute(
+            select(ChatMessage.solution_id, func.count(ChatMessage.id))
+            .where(ChatMessage.solution_id.in_(ids), ChatMessage.role == "user")
+            .group_by(ChatMessage.solution_id)
+        ).all()
+        msg_counts = {sid: int(cnt) for sid, cnt in counts}
+
+    items = [
+        {
+            "id": r.id,
+            "subject": r.subject,
+            "topic": r.topic,
+            "difficulty": r.difficulty,
+            "mode": r.mode,
+            "saved": bool(r.saved),
+            "verification_status": r.verification_status,
+            "latex": r.question_json.get("latex", ""),
+            "final_latex": r.solution_json.get("final_answer", {}).get("latex", ""),
+            "choice": r.solution_json.get("final_answer", {}).get("choice"),
+            "followup_count": msg_counts.get(r.id, 0),
+            "expires_at": r.expires_at.isoformat() if (not r.saved and r.expires_at) else None,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in active_rows
+    ]
     return {
-        "items": [
-            {
-                "id": r.id,
-                "subject": r.subject,
-                "topic": r.topic,
-                "difficulty": r.difficulty,
-                "mode": r.mode,
-                "verification_status": r.verification_status,
-                "latex": r.question_json.get("latex", ""),
-                "final_latex": r.solution_json.get("final_answer", {}).get("latex", ""),
-                "created_at": r.created_at.isoformat(),
-            }
-            for r in rows
-        ]
+        "items": items,
+        "summary": {
+            "total": len(items),
+            "saved": sum(1 for it in items if it["saved"]),
+            "verified": sum(1 for it in items if it["verification_status"] == "verified"),
+            "followups": sum(it["followup_count"] for it in items),
+        },
     }
+
+
+class SaveToggleInput(BaseModel):
+    saved: bool = True
+
+
+@router.patch("/solutions/{solution_id}/save")
+def toggle_solution_saved(
+    solution_id: str,
+    body: SaveToggleInput,
+    caller: Caller = Depends(get_caller),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    if not caller.user_id:
+        raise HTTPException(status_code=401, detail="Giriş yapmanız gerekiyor.")
+    rec = db.get(SolutionRecord, solution_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
+    if rec.user_id != caller.user_id and not caller.is_admin:
+        raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    rec.saved = bool(body.saved)
+    if rec.saved:
+        rec.expires_at = None
+    else:
+        rec.expires_at = datetime.now(timezone.utc) + timedelta(seconds=settings.upload_ttl_seconds)
+    db.commit()
+    return {"ok": True, "id": rec.id, "saved": rec.saved, "expires_at": rec.expires_at.isoformat() if rec.expires_at else None}
+
+
+@router.delete("/solutions/{solution_id}")
+def delete_single_solution(
+    solution_id: str,
+    caller: Caller = Depends(get_caller),
+    db: Session = Depends(get_db),
+) -> dict:
+    if not caller.user_id:
+        raise HTTPException(status_code=401, detail="Giriş yapmanız gerekiyor.")
+    rec = db.get(SolutionRecord, solution_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
+    if rec.user_id != caller.user_id and not caller.is_admin:
+        raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    db.delete(rec)
+    db.commit()
+    return {"ok": True, "id": solution_id}
 
 
 @router.get("/solutions/{solution_id}")

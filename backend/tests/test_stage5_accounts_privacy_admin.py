@@ -139,3 +139,33 @@ def test_chat_feedback_admin_and_delete_account(client, auth_headers):
     d = client.delete("/v1/privacy/account", headers=u_headers)
     assert d.status_code == 200 and d.json()["deleted"]["solutions"] >= 1
     assert client.get("/v1/history", headers=u_headers).json()["items"] == []
+
+
+def test_account_history_lists_unsaved_active_and_supports_save_delete(client, auth_headers):
+    alice = {**auth_headers, "X-User-Id": "alice-h", "X-User-Email": "alice@test.local"}
+    bob = {**auth_headers, "X-User-Id": "bob-h", "X-User-Email": "bob@test.local"}
+
+    r = client.post("/v1/solve", headers=alice, json=_solve_req("x^2 - 5x + 6 = 0", save=False))
+    ev, data = _last_sse(r.text)
+    assert ev == "done"
+    sol_id = data["solution_id"]
+
+    # Appears in Alice's account list even before permanent save
+    hist_all = client.get("/v1/history", headers=alice).json()
+    assert hist_all["summary"]["total"] == 1
+    assert hist_all["summary"]["saved"] == 0
+    assert hist_all["items"][0]["saved"] is False
+    assert client.get("/v1/history?saved_only=true", headers=alice).json()["items"] == []
+
+    # Bob cannot save or delete Alice's solution
+    assert client.patch(f"/v1/solutions/{sol_id}/save", headers=bob, json={"saved": True}).status_code == 403
+    assert client.delete(f"/v1/solutions/{sol_id}", headers=bob).status_code == 403
+
+    # Alice saves permanently, then deletes
+    sv = client.patch(f"/v1/solutions/{sol_id}/save", headers=alice, json={"saved": True})
+    assert sv.status_code == 200 and sv.json()["saved"] is True
+    assert client.get("/v1/history?saved_only=true", headers=alice).json()["summary"]["saved"] == 1
+
+    dl = client.delete(f"/v1/solutions/{sol_id}", headers=alice)
+    assert dl.status_code == 200
+    assert client.get("/v1/history", headers=alice).json()["items"] == []

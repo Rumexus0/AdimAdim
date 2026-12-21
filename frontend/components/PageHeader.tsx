@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import type { Locale } from "@/lib/labels";
+import { AccountAvatar } from "./AccountAvatar";
 import { BrandMark } from "./BrandMark";
 import { SettingsMenu } from "./SettingsMenu";
 
@@ -11,7 +12,7 @@ interface PageHeaderProps {
   onBrandClick?: () => void;
   decimals?: number | null;
   onDecimalsChange?: (val: number | null) => void;
-  active?: "solve" | "history" | "privacy" | "admin";
+  active?: "solve" | "history" | "account" | "privacy" | "admin";
 }
 
 export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }: PageHeaderProps) {
@@ -21,7 +22,6 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
   const { data: session } = authClient.useSession();
 
   const user = session?.user;
-  const initials = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
 
   const navClass = (key: PageHeaderProps["active"]) =>
     active === key
@@ -78,33 +78,20 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
 
           {user ? (
             <div className="flex items-center gap-1.5 pl-1">
-              <span
-                className="hidden md:inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-xs font-medium max-w-[160px]"
+              <Link
+                href={`${prefix}/account`}
+                data-testid="account-link"
+                className="inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 text-xs font-medium max-w-[170px] transition-colors hover:border-[var(--border-strong)]"
                 style={{
-                  borderColor: "var(--border)",
-                  backgroundColor: "var(--surface)",
-                  color: "var(--text-secondary)",
+                  borderColor: active === "account" ? "var(--accent)" : "var(--border)",
+                  backgroundColor: active === "account" ? "var(--accent-soft)" : "var(--surface)",
+                  color: active === "account" ? "var(--accent)" : "var(--text-secondary)",
                 }}
-                title={user.email || user.name || ""}
+                title={locale === "en" ? "My account & solved questions" : "Hesabım ve çözdüğüm sorular"}
               >
-                {user.image ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={user.image}
-                    alt={user.name || ""}
-                    referrerPolicy="no-referrer"
-                    className="h-5 w-5 rounded-full object-cover shrink-0"
-                  />
-                ) : (
-                  <span
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
-                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                  >
-                    {initials}
-                  </span>
-                )}
-                <span className="truncate">{user.name || user.email}</span>
-              </span>
+                <AccountAvatar src={user.image} name={user.name} email={user.email} size="sm" />
+                <span className="hidden sm:inline truncate">{user.name || user.email}</span>
+              </Link>
               <button
                 type="button"
                 className="btn-secondary text-xs py-2"
