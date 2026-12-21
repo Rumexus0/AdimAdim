@@ -8,11 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db.models import RequestLog, Upload
-from app.llm.base import LLMProvider, Part
+from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError, Part
 from app.llm.cost import record_spend
 from app.llm.prompts import load_prompt
 from app.llm.router import pick_model, should_escalate_extraction
 from app.llm.structured import call_validated
+from app.logging import get_logger
 from app.pipeline.cache import cache_get, cache_set, make_cache_key
 from app.pipeline.preprocess import apply_crop_rotate, bytes_to_bgr, preprocess_for_llm
 from app.pipeline.safety import audit_extraction_safety
@@ -21,6 +22,8 @@ from app.schemas.extraction import CropBox, ExtractionResult
 from app.tools.chem import enrich_chemistry_structures
 from app.tools.faces import detect_faces
 from app.tools.graph_calibration import calibrate_visual_data
+
+log = get_logger(__name__)
 
 
 async def run_extraction(
@@ -86,25 +89,32 @@ async def run_extraction(
         max_retries=2,
     )
 
-    # Escalate to strong model if confidence < 0.8 or complex visual detected (only when light != strong)
+    # Escalate to strong model if confidence < 0.8 or complex visual detected (only when light != strong).
+    # If escalation fails (e.g. strong model 503), gracefully keep the already-valid primary extraction.
     if ext.questions:
         min_conf = min(q.confidence for q in ext.questions)
         vtype = next((q.visual_data.visual_type for q in ext.questions if q.visual_data), None)
         strong_model = pick_model("extract_escalated", settings=s)
         if strong_model != model and should_escalate_extraction(min_conf, vtype):
-            ext2, usage2 = await call_validated(
-                provider,
-                model=strong_model,
-                system=prompt.text,
-                parts=parts,
-                schema=ExtractionResult,
-                max_retries=2,
-            )
-            usage.input_tokens += usage2.input_tokens
-            usage.output_tokens += usage2.output_tokens
-            usage.cost_usd = round(usage.cost_usd + usage2.cost_usd, 6)
-            model = strong_model
-            ext = ext2
+            try:
+                ext2, usage2 = await call_validated(
+                    provider,
+                    model=strong_model,
+                    system=prompt.text,
+                    parts=parts,
+                    schema=ExtractionResult,
+                    max_retries=1,
+                )
+                usage.input_tokens += usage2.input_tokens
+                usage.output_tokens += usage2.output_tokens
+                usage.cost_usd = round(usage.cost_usd + usage2.cost_usd, 6)
+                model = strong_model
+                ext = ext2
+            except (LLMUnavailableError, LLMOutputError) as exc:
+                log.warning(
+                    "Extraction escalation failed; keeping primary result",
+                    extra={"data": {"strong_model": strong_model, "error": str(exc)[:180]}},
+                )
 
     # Numerical enrichment on visual_data: OpenCV graph calibration & RDKit chemistry checks
     for q in ext.questions:

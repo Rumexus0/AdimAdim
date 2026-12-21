@@ -5,14 +5,16 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
-from app.db.models import Upload
+from app.db.models import RequestLog, Upload
 from app.db.session import get_db
 from app.deps import Caller, get_caller, get_llm_provider
 from app.llm.base import LLMOutputError, LLMProvider, LLMUnavailableError
 from app.llm.cost import check_budget_available
+from app.logging import get_logger
 from app.pipeline.extract import run_extraction
 from app.schemas.extraction import ExtractRequest
 
+log = get_logger(__name__)
 router = APIRouter(prefix="/v1/extract", tags=["extract"])
 
 
@@ -47,9 +49,15 @@ async def extract_question(
             settings=settings,
         )
     except LLMOutputError as exc:
+        log.warning("Extraction invalid LLM output", extra={"data": {"error": str(exc)[:240]}})
+        db.add(RequestLog(endpoint="/v1/extract", status_code=502, ok=False, error_code="llm_output_invalid"))
+        db.commit()
         raise HTTPException(status_code=502, detail={"code": "llm_output_invalid", "message": "Soru şu anda okunamadı. Lütfen tekrar deneyin."}) from exc
     except LLMUnavailableError as exc:
-        raise HTTPException(status_code=503, detail={"code": "llm_unavailable", "message": "Yapay zekâ servisine ulaşılamadı."}) from exc
+        log.warning("Extraction LLM unavailable", extra={"data": {"error": str(exc)[:240]}})
+        db.add(RequestLog(endpoint="/v1/extract", status_code=503, ok=False, error_code="llm_unavailable"))
+        db.commit()
+        raise HTTPException(status_code=503, detail={"code": "llm_unavailable", "message": "Yapay zekâ servisi şu an yoğun. Lütfen birkaç saniye sonra tekrar deneyin."}) from exc
 
     return {
         "extraction": ext.model_dump(mode="json"),

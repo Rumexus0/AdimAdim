@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 import json
+import time
 
 from pydantic import BaseModel
 
@@ -14,6 +15,28 @@ from app.llm.cost import estimate_cost
 from app.logging import get_logger
 
 log = get_logger(__name__)
+
+# Short cooldown after repeated 503/504 responses so we prefer healthy models without permanent lockout.
+_MODEL_COOLDOWN_SECONDS = 60.0
+_model_cooldown_until: dict[str, float] = {}
+
+
+def _mark_overloaded(model: str, now_ts: float | None = None) -> None:
+    t = time.monotonic() if now_ts is None else now_ts
+    _model_cooldown_until[model] = t + _MODEL_COOLDOWN_SECONDS
+
+
+def _mark_healthy(model: str) -> None:
+    _model_cooldown_until.pop(model, None)
+
+
+def order_candidates(primary: str, fallback_csv: str, now_ts: float | None = None) -> list[str]:
+    """Order candidate models putting non-cooled-down models first; never returns empty if primary is set."""
+    all_cands = candidate_models(primary, fallback_csv)
+    t = time.monotonic() if now_ts is None else now_ts
+    healthy = [m for m in all_cands if _model_cooldown_until.get(m, 0.0) <= t]
+    cooled = [m for m in all_cands if _model_cooldown_until.get(m, 0.0) > t]
+    return healthy + cooled
 
 
 def _is_transient_error(exc: Exception) -> bool:
@@ -97,14 +120,15 @@ class GeminiProvider:
         parts: list[Part],
         schema: type[BaseModel],
     ) -> LLMResult:
-        models = candidate_models(model, self.settings.gemini_fallback_models)
+        models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
         cfg = self._config(system=system, schema=schema, temperature=0.2)
         per_attempt_timeout = min(self.settings.llm_timeout_seconds, 25.0)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
-            for attempt in range(2):
+            max_attempts = 3 if m_idx == 0 else 2
+            for attempt in range(max_attempts):
                 try:
                     resp = await asyncio.wait_for(
                         self._client.aio.models.generate_content(
@@ -114,6 +138,7 @@ class GeminiProvider:
                         ),
                         timeout=per_attempt_timeout,
                     )
+                    _mark_healthy(target)
                     if m_idx > 0 or attempt > 0:
                         log.info(
                             "Gemini generate_json succeeded after retry/failover",
@@ -124,10 +149,10 @@ class GeminiProvider:
                     last_exc = exc
                     if not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
-                    if attempt == 0:
-                        await asyncio.sleep(0.5)
+                    if attempt + 1 < max_attempts:
+                        await asyncio.sleep(0.6 * (attempt + 1))
                         continue
-                    # Move to next fallback model immediately instead of hammering an overloaded model
+                    _mark_overloaded(target)
                     log.warning(
                         "Gemini model overloaded, failing over",
                         extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
@@ -143,7 +168,7 @@ class GeminiProvider:
         schema: type[BaseModel],
         usage_out: Usage | None = None,
     ) -> AsyncIterator[str]:
-        models = candidate_models(model, self.settings.gemini_fallback_models)
+        models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
         cfg = self._config(system=system, schema=schema, temperature=0.2)
         last_exc: Exception | None = None
@@ -166,11 +191,13 @@ class GeminiProvider:
                     if chunk.text:
                         emitted = True
                         yield chunk.text
+                _mark_healthy(target)
                 return
             except Exception as exc:
                 last_exc = exc
                 if emitted or not _is_transient_error(exc):
                     raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
+                _mark_overloaded(target)
                 log.warning(
                     "Gemini stream_json overloaded before first chunk, failing over",
                     extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
@@ -193,7 +220,7 @@ class GeminiProvider:
         parts: list[Part],
         usage_out: Usage | None = None,
     ) -> AsyncIterator[str]:
-        models = candidate_models(model, self.settings.gemini_fallback_models)
+        models = order_candidates(model, self.settings.gemini_fallback_models)
         contents = self._build_contents(parts)
         cfg = self._config(system=system, schema=None, temperature=0.3)
         last_exc: Exception | None = None
@@ -216,9 +243,11 @@ class GeminiProvider:
                     if chunk.text:
                         emitted = True
                         yield chunk.text
+                _mark_healthy(target)
                 return
             except Exception as exc:
                 last_exc = exc
                 if emitted or not _is_transient_error(exc):
                     raise LLMUnavailableError(f"Gemini stream_text failed ({target}): {exc}") from exc
+                _mark_overloaded(target)
         raise LLMUnavailableError(f"Gemini stream_text failed across {models}: {last_exc}") from last_exc
