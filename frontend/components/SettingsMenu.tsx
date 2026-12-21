@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { Monitor, Moon, Settings2, Sun } from "lucide-react";
 
 interface SettingsMenuProps {
-  decimals: number | null;
-  onDecimalsChange: (val: number | null) => void;
+  decimals?: number | null;
+  onDecimalsChange?: (val: number | null) => void;
 }
 
 const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor } as const;
@@ -21,10 +21,29 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   const switchLocale = (target: "tr" | "en") => {
     if (target === locale) return;
@@ -34,7 +53,7 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
   };
 
   return (
-    <div className="relative">
+    <div ref={wrapRef} className="relative">
       <button
         type="button"
         className="btn-secondary p-2"
@@ -108,24 +127,26 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
             </div>
           </div>
 
-          <div>
-            <label htmlFor="decimals-select" className="text-xs font-medium block mb-2" style={{ color: "var(--text-muted)" }}>
-              {t("decimals")}
-            </label>
-            <select
-              id="decimals-select"
-              value={decimals === null ? "auto" : String(decimals)}
-              onChange={(e) => onDecimalsChange(e.target.value === "auto" ? null : Number(e.target.value))}
-              className="input-field w-full px-2.5 py-1.5 text-xs"
-            >
-              <option value="auto">{t("sigFigs")}</option>
-              {[0, 1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </div>
+          {typeof onDecimalsChange === "function" && (
+            <div>
+              <label htmlFor="decimals-select" className="text-xs font-medium block mb-2" style={{ color: "var(--text-muted)" }}>
+                {t("decimals")}
+              </label>
+              <select
+                id="decimals-select"
+                value={decimals === null || decimals === undefined ? "auto" : String(decimals)}
+                onChange={(e) => onDecimalsChange(e.target.value === "auto" ? null : Number(e.target.value))}
+                className="input-field w-full px-2.5 py-1.5 text-xs"
+              >
+                <option value="auto">{t("sigFigs")}</option>
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       )}
     </div>

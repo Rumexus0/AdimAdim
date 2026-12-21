@@ -55,23 +55,42 @@ db.exec(`
   );
 `);
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+const baseURL = process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+
+export function isGoogleAuthEnabled(): boolean {
+  return Boolean(googleClientId && googleClientSecret);
+}
+
+const trustedOrigins = Array.from(
+  new Set([baseURL, "http://localhost:3000", "http://127.0.0.1:3000"])
+);
+
 export const auth = betterAuth({
   database: db,
   secret: process.env.BETTER_AUTH_SECRET || "dev-better-auth-secret-32-chars-minimum",
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  baseURL,
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
   },
-  socialProviders:
-    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
-      ? {
-          google: {
-            clientId: process.env.GOOGLE_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-          },
-        }
-      : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
+  socialProviders: isGoogleAuthEnabled()
+    ? {
+        google: {
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+          prompt: "select_account",
+        },
+      }
+    : {},
 });
 
 export function countAuthUsers(): number {

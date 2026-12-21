@@ -16,8 +16,8 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "AdimAdim AI — Adım Adım Matematik, Fizik ve Kimya Çözücü",
-  description: "Fotoğraftan matematik, fizik ve kimya sorularını okuyup bağımsız doğrulamayla adım adım çözen öğretici uygulama.",
+  title: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
+  description: "Fotoğraftan matematik, fizik, kimya, biyoloji, Türkçe ve diğer ders sorularını okuyup analiz ederek adım adım çözen öğretici uygulama.",
 };
 
 export default async function LocaleLayout({

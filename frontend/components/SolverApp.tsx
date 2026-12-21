@@ -15,9 +15,9 @@ import { CropStep } from "./CropStep";
 import { ExampleGallery } from "./ExampleGallery";
 import { ExtractionReview } from "./ExtractionReview";
 import { FeedbackBar } from "./FeedbackBar";
+import { PageHeader } from "./PageHeader";
 import { ResultView } from "./ResultView";
 import { RichMathText } from "./RichMathText";
-import { SettingsMenu } from "./SettingsMenu";
 import { StepSkeleton } from "./Skeletons";
 import { Uploader } from "./Uploader";
 
@@ -177,61 +177,12 @@ export function SolverApp() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header
-        className="sticky top-0 z-30 border-b"
-        style={{
-          borderColor: "var(--border)",
-          backgroundColor: "color-mix(in srgb, var(--bg) 92%, transparent)",
-          backdropFilter: "blur(10px)",
-        }}
-      >
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "RESET" })}
-            className="flex items-center gap-2.5 group"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
-              <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--primary-bg)" />
-              <path
-                d="M7 16.5L10.5 13L13.5 13L17 7.5"
-                stroke="var(--primary-fg)"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="17" cy="7.5" r="1.4" fill="var(--primary-fg)" />
-            </svg>
-            <span className="font-display text-lg font-semibold tracking-tight whitespace-nowrap">{t("brand")}</span>
-          </button>
-
-          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main navigation">
-            <Link href={`${prefix}/history`} className="btn-ghost hidden sm:inline-flex">
-              {t("nav.history")}
-            </Link>
-            <Link href={`${prefix}/privacy`} className="btn-ghost hidden sm:inline-flex">
-              {t("nav.privacy")}
-            </Link>
-            <Link href={`${prefix}/admin`} className="btn-ghost hidden md:inline-flex">
-              {t("nav.admin")}
-            </Link>
-            {session?.user ? (
-              <button
-                type="button"
-                className="btn-secondary text-xs py-2"
-                onClick={() => authClient.signOut()}
-              >
-                {t("nav.logout")}
-              </button>
-            ) : (
-              <Link href={`${prefix}/login`} className="btn-secondary text-xs py-2">
-                {t("nav.login")}
-              </Link>
-            )}
-            <SettingsMenu decimals={decimals} onDecimalsChange={setDecimals} />
-          </nav>
-        </div>
-      </header>
+      <PageHeader
+        active="solve"
+        onBrandClick={() => dispatch({ type: "RESET" })}
+        decimals={decimals}
+        onDecimalsChange={setDecimals}
+      />
 
       <main className="mx-auto max-w-5xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-8">
         {(state.phase === "idle" || state.phase === "uploading") && (

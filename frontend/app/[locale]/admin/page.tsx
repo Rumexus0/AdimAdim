@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import { StepSkeleton } from "@/components/Skeletons";
+import { subjectLabel, type Locale } from "@/lib/labels";
 
 interface AdminOverview {
   counts: {
@@ -34,87 +39,149 @@ interface AdminOverview {
 }
 
 export default function AdminPage() {
+  const locale = (useLocale() === "en" ? "en" : "tr") as Locale;
+  const prefix = locale === "en" ? "/en" : "";
+  const isEn = locale === "en";
+
   const [data, setData] = useState<AdminOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/admin")
       .then(async (r) => {
         if (!r.ok) {
-          setErr(r.status === 403 ? "Bu sayfa yalnızca yönetici hesaplarına açıktır." : "Veriler yüklenemedi.");
+          setErr(
+            r.status === 403
+              ? isEn
+                ? "This page is restricted to admin accounts."
+                : "Bu sayfa yalnızca yönetici hesaplarına açıktır."
+              : isEn
+              ? "Failed to load admin metrics."
+              : "Veriler yüklenemedi."
+          );
           return;
         }
         setData(await r.json());
       })
-      .catch(() => setErr("Bağlantı hatası."));
-  }, []);
+      .catch(() => setErr(isEn ? "Connection error." : "Bağlantı hatası."))
+      .finally(() => setLoading(false));
+  }, [isEn]);
+
+  const kpis = data
+    ? [
+        { label: isEn ? "Registered Users" : "Kayıtlı Kullanıcı", value: String(data.counts.registered_users ?? 0) },
+        { label: isEn ? "Total Solutions" : "Toplam Çözüm", value: String(data.counts.total_solutions) },
+        { label: isEn ? "Failed Requests" : "Başarısız İstek", value: String(data.counts.failed_requests) },
+        { label: isEn ? "Avg / p95 Latency" : "Ort. / p95 Süre", value: `${data.latency.avg_ms} / ${data.latency.p95_ms} ms` },
+        { label: isEn ? "Today's Cost" : "Bugünkü Maliyet", value: `$${data.budget.today_usd.toFixed(4)}` },
+        { label: isEn ? "Total Cost" : "Toplam Maliyet", value: `$${data.budget.total_usd.toFixed(4)}` },
+        { label: isEn ? "Helpful / Not" : "Beğeni / Beğenmeme", value: `${data.counts.feedback_up} / ${data.counts.feedback_down}` },
+      ]
+    : [];
 
   return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Yönetim Paneli</h1>
-        <Link href="/" className="btn-secondary text-xs">
-          ← Ana Sayfa
-        </Link>
-      </div>
+    <div className="min-h-screen flex flex-col">
+      <PageHeader active="admin" />
 
-      {err && (
-        <div className="card p-4 text-sm" style={{ backgroundColor: "var(--bad-soft)", color: "var(--bad)" }}>
-          {err}
+      <main className="mx-auto max-w-5xl w-full flex-1 px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-medium tracking-tight">
+            {isEn ? "Admin Dashboard" : "Yönetim Paneli"}
+          </h1>
+          <Link href={prefix || "/"} className="btn-secondary text-xs">
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+            <span>{isEn ? "Home" : "Ana Sayfa"}</span>
+          </Link>
         </div>
-      )}
 
-      {data && (
-        <>
-          {data.budget.warning_active && (
-            <div className="card p-3 text-sm font-semibold" style={{ backgroundColor: "var(--warn-soft)", color: "var(--warn)" }}>
-              Günlük harcama uyarı eşiği aşıldı: ${data.budget.today_usd} / ${data.budget.daily_limit_usd}
-            </div>
-          )}
+        {loading && <StepSkeleton count={2} />}
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div className="card p-4"><div className="text-xs text-slate-500">Kayıtlı Kullanıcı</div><div className="text-2xl font-bold">{data.counts.registered_users ?? 0}</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Toplam Çözüm</div><div className="text-2xl font-bold">{data.counts.total_solutions}</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Başarısız İstek</div><div className="text-2xl font-bold">{data.counts.failed_requests}</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Ortalama / p95 Süre</div><div className="text-lg font-bold">{data.latency.avg_ms} / {data.latency.p95_ms} ms</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Bugünkü Maliyet</div><div className="text-xl font-bold">${data.budget.today_usd.toFixed(4)}</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Toplam Maliyet</div><div className="text-xl font-bold">${data.budget.total_usd.toFixed(4)}</div></div>
-            <div className="card p-4"><div className="text-xs text-slate-500">Beğeni / Beğenmeme</div><div className="text-xl font-bold">{data.counts.feedback_up} / {data.counts.feedback_down}</div></div>
+        {err && (
+          <div
+            role="alert"
+            className="card p-5 text-sm border"
+            style={{ backgroundColor: "var(--bad-soft)", borderColor: "var(--bad)", color: "var(--bad)" }}
+          >
+            {err}
           </div>
+        )}
 
-          <section className="card p-4 space-y-3">
-            <h2 className="font-bold text-sm">İnceleme Kuyruğu (Doğrulanamayan / Başarısız / Okunamadı — görselsiz)</h2>
-            {data.review_queue.length === 0 ? (
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>İncelenecek kayıt yok.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-xs border" style={{ borderColor: "var(--border)" }}>
-                  <thead>
-                    <tr>
-                      <th className="border px-2 py-1 text-left">Konu</th>
-                      <th className="border px-2 py-1 text-left">Durum</th>
-                      <th className="border px-2 py-1 text-left">Soru Özeti</th>
-                      <th className="border px-2 py-1 text-left">Detay</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.review_queue.map((r) => (
-                      <tr key={r.id}>
-                        <td className="border px-2 py-1">{r.subject}</td>
-                        <td className="border px-2 py-1 font-semibold">
-                          {r.verification_status} {r.has_unreadable ? "(okunamadı)" : ""}
-                        </td>
-                        <td className="border px-2 py-1">{r.question_text}</td>
-                        <td className="border px-2 py-1">{r.verification_detail}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        {data && (
+          <div className="space-y-6 enter-rise">
+            {data.budget.warning_active && (
+              <div
+                className="card p-4 flex items-center gap-2.5 text-sm font-medium border"
+                style={{ backgroundColor: "var(--warn-soft)", borderColor: "var(--warn)", color: "var(--warn)" }}
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+                <span>
+                  {isEn ? "Daily spend threshold reached:" : "Günlük harcama uyarı eşiği aşıldı:"}{" "}
+                  <span className="font-mono-num">
+                    ${data.budget.today_usd.toFixed(4)} / ${data.budget.daily_limit_usd}
+                  </span>
+                </span>
               </div>
             )}
-          </section>
-        </>
-      )}
-    </main>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {kpis.map((k) => (
+                <div key={k.label} className="card p-4 space-y-1.5">
+                  <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                    {k.label}
+                  </div>
+                  <div className="font-mono-num text-xl font-semibold" style={{ color: "var(--text)" }}>
+                    {k.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <section className="card p-5 space-y-3">
+              <h2 className="text-sm font-semibold">
+                {isEn
+                  ? "Review Queue (Unverified / Failed / Unreadable — text only)"
+                  : "İnceleme Kuyruğu (Doğrulanamayan / Başarısız / Okunamadı — görselsiz)"}
+              </h2>
+              {data.review_queue.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  {isEn ? "No items in review queue." : "İncelenecek kayıt yok."}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: "var(--border-strong)", color: "var(--text-muted)" }}>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Subject" : "Ders"}</th>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Status" : "Durum"}</th>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Summary" : "Soru Özeti"}</th>
+                        <th className="py-2 text-left font-medium">{isEn ? "Detail" : "Detay"}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.review_queue.map((r) => (
+                        <tr key={r.id} className="border-b align-top" style={{ borderColor: "var(--border)" }}>
+                          <td className="py-2.5 pr-3 whitespace-nowrap">{subjectLabel(r.subject, locale)}</td>
+                          <td className="py-2.5 pr-3 whitespace-nowrap font-medium">
+                            {r.verification_status}
+                            {r.has_unreadable ? (isEn ? " (unreadable)" : " (okunamadı)") : ""}
+                          </td>
+                          <td className="py-2.5 pr-3 max-w-xs" style={{ color: "var(--text-secondary)" }}>
+                            {r.question_text}
+                          </td>
+                          <td className="py-2.5" style={{ color: "var(--text-muted)" }}>
+                            {r.verification_detail}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
