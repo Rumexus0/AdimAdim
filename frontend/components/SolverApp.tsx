@@ -63,6 +63,7 @@ export function SolverApp() {
   } | null>(null);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [switchingPage, setSwitchingPage] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
   const [slowHint, setSlowHint] = useState(false);
 
   const isWaitingBackend =
@@ -123,6 +124,7 @@ export function SolverApp() {
   const handlePdfPageSelect = async (page: number) => {
     if (!sourceFile || !state.upload || switchingPage) return;
     setSwitchingPage(true);
+    setPageError(null);
     setLastExtract(null);
     try {
       const form = new FormData();
@@ -139,16 +141,30 @@ export function SolverApp() {
       } catch {
         data = null;
       }
-      if (res.ok && data) {
-        const nextUpload = data as unknown as UploadInfo;
-        dispatch({
-          type: "UPLOAD_DONE",
-          upload: {
-            ...nextUpload,
-            pdf_ticket: nextUpload.pdf_ticket || state.upload.pdf_ticket,
-          },
-        });
+      if (!res.ok || !data) {
+        const detail = data?.detail as { message?: string } | string | undefined;
+        setPageError(
+          (typeof detail === "object" ? detail?.message : detail) ||
+            (locale === "en"
+              ? `Could not switch to page ${page}. Please try again.`
+              : `Sayfa ${page} yüklenemedi. Lütfen tekrar deneyin.`)
+        );
+        return;
       }
+      const nextUpload = data as unknown as UploadInfo;
+      dispatch({
+        type: "UPLOAD_DONE",
+        upload: {
+          ...nextUpload,
+          pdf_ticket: nextUpload.pdf_ticket || state.upload.pdf_ticket,
+        },
+      });
+    } catch {
+      setPageError(
+        locale === "en"
+          ? "Connection error while switching PDF page."
+          : "Sayfa değiştirilirken bağlantı hatası oluştu."
+      );
     } finally {
       setSwitchingPage(false);
     }
@@ -321,16 +337,29 @@ export function SolverApp() {
         )}
 
         {state.phase === "crop" && state.upload && (
-          <CropStep
-            upload={state.upload}
-            onConfirm={handleExtract}
-            onBack={() => {
-              setSourceFile(null);
-              dispatch({ type: "RESET" });
-            }}
-            onSelectPage={handlePdfPageSelect}
-            switchingPage={switchingPage}
-          />
+          <div className="space-y-3">
+            {pageError && (
+              <div
+                role="alert"
+                className="rounded-xl border px-4 py-2.5 text-xs font-medium"
+                style={{ backgroundColor: "var(--bad-soft)", borderColor: "var(--bad)", color: "var(--bad)" }}
+              >
+                {pageError}
+              </div>
+            )}
+            <CropStep
+              key={state.upload.upload_id}
+              upload={state.upload}
+              onConfirm={handleExtract}
+              onBack={() => {
+                setSourceFile(null);
+                setPageError(null);
+                dispatch({ type: "RESET" });
+              }}
+              onSelectPage={handlePdfPageSelect}
+              switchingPage={switchingPage}
+            />
+          </div>
         )}
 
         {state.phase === "extracting" && (

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import OrderedDict, deque
 import json
+import secrets
 import time
 from typing import Callable
 
@@ -130,9 +131,14 @@ class SecurityShieldMiddleware:
                 await _send_json_error(send, 400, "bad_content_length", "Geçersiz Content-Length başlığı.")
                 return
 
-        # 3. Per-client sliding-window burst limit & concurrent heavy-stream cap (skip /health)
+        # 3. Per-client sliding-window burst limit & concurrent heavy-stream cap (skip /health).
+        # Security: ONLY trust X-Client-Key when caller presents a valid X-Internal-Token; otherwise
+        # key strictly by peer socket IP so direct attackers cannot rotate fake headers to bypass limits.
         client_host = (scope.get("client") or ("127.0.0.1", 0))[0] or "127.0.0.1"
-        client_id = hdr_map.get(b"x-client-key", b"").decode("latin-1", errors="ignore").strip()[:64] or f"ip:{client_host}"
+        tok_raw = hdr_map.get(b"x-internal-token", b"").decode("latin-1", errors="ignore")
+        has_valid_internal = bool(tok_raw and s.internal_token and secrets.compare_digest(tok_raw, s.internal_token))
+        ck_raw = hdr_map.get(b"x-client-key", b"").decode("latin-1", errors="ignore").strip()[:64] if has_valid_internal else ""
+        client_id = ck_raw or f"ip:{client_host}"
         heavy = _is_heavy_path(path, method)
 
         if path != "/health":
@@ -160,8 +166,16 @@ class SecurityShieldMiddleware:
                     extra_headers=[(b"retry-after", b"5")],
                 )
                 return
+            # Refuse new heavy work if active-client table is full instead of evicting live clients
             if client_id not in _inflight_heavy and len(_inflight_heavy) >= MAX_TRACKED_CLIENTS:
-                _inflight_heavy.popitem(last=False)
+                await _send_json_error(
+                    send,
+                    503,
+                    "server_busy",
+                    "Sunucu şu an çok yoğun. Lütfen birkaç saniye sonra tekrar deneyin.",
+                    extra_headers=[(b"retry-after", b"5")],
+                )
+                return
             _inflight_heavy[client_id] = cur + 1
             tracked_heavy = True
 

@@ -5,6 +5,7 @@ import { formatNumber, formatValueWithUnit, confidenceLevel } from "./format";
 import { ExtractionResultSchema, VisualDataSchema } from "./schemas";
 import { parseRichMath } from "@/components/RichMathText";
 import { difficultyLabel, geomKindLabel, subjectLabel, visualTypeLabel } from "./labels";
+import { createPdfPageTicket, verifyPdfPageTicket } from "./security";
 
 describe("flowReducer", () => {
   it("transitions idle -> uploading -> crop -> extracting -> review -> solving -> result", () => {
@@ -156,5 +157,17 @@ describe("parseRichMath and labels", () => {
     expect(difficultyLabel("easy", "tr")).toBe("Kolay");
     expect(visualTypeLabel("geometry", "tr")).toBe("Geometri şekli");
     expect(geomKindLabel("point", "tr")).toBe("Nokta");
+  });
+});
+
+describe("security pdf_ticket binding", () => {
+  it("binds ticket strictly to both caller IP and exact PDF SHA-256", () => {
+    const shaA = "a".repeat(64);
+    const shaB = "b".repeat(64);
+    const ticket = createPdfPageTicket("203.0.113.10", shaA);
+    expect(verifyPdfPageTicket(ticket, "203.0.113.10", shaA)).toBe(true);
+    expect(verifyPdfPageTicket(ticket, "203.0.113.10", shaB)).toBe(false);
+    expect(verifyPdfPageTicket(ticket, "203.0.113.99", shaA)).toBe(false);
+    expect(verifyPdfPageTicket("invalid", "203.0.113.10", shaA)).toBe(false);
   });
 });

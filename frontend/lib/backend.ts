@@ -40,12 +40,15 @@ export function extractClientIp(h: Headers): string {
   return "127.0.0.1";
 }
 
-export function computeClientKey(ip: string): string {
+export function getIpHmacSecret(): string {
   assertProductionSecrets();
-  const day = new Date().toISOString().slice(0, 10);
+  return IP_HMAC_SECRET;
+}
+
+export function computeClientKey(ip: string): string {
   return crypto
-    .createHmac("sha256", IP_HMAC_SECRET)
-    .update(`${day}:${ip}`)
+    .createHmac("sha256", getIpHmacSecret())
+    .update(`${new Date().toISOString().slice(0, 10)}:${ip}`)
     .digest("hex")
     .slice(0, 32);
 }

@@ -469,6 +469,18 @@ def test_ddos_shield_payload_caps_burst_limits_and_lru_bound(client, auth_header
         lim.allow(f"bot-{idx}", limit=5, now_ts=10.0)
     assert len(lim._windows) <= 16
 
+    # 7. Unauthenticated direct caller rotating fake X-Client-Key headers CANNOT bypass burst limit
+    # (middleware ignores X-Client-Key unless X-Internal-Token is valid, keying on peer socket IP instead)
+    from app.security_middleware import reset_security_shield_state
+    reset_security_shield_state()
+    spoof_codes = [
+        client.post("/v1/extract", headers={"X-Client-Key": f"fake-{i}"}, json={"upload_id": "missing"}).status_code
+        for i in range(32)
+    ]
+    assert 429 in spoof_codes
+    assert all(c in (401, 429) for c in spoof_codes)
+
+
 
 
 

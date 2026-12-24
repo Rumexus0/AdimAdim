@@ -1,8 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { extractClientIp } from "./backend";
-
-const IP_HMAC_SECRET = process.env.IP_HMAC_SECRET?.trim() || "dev-ip-secret-change-me";
+import { extractClientIp, getIpHmacSecret } from "./backend";
 
 const MAX_RATE_KEYS = 8192;
 const BUCKET_LIMITS = {
@@ -54,8 +52,9 @@ export function enforceEdgeRateLimit(
 function getAllowedHosts(req: NextRequest): Set<string> {
   const allowed = new Set<string>();
   const h = req.headers;
+  const trustForwardedHost = Boolean(h.get("x-vercel-forwarded-for") || h.get("x-vercel-id"));
   for (const cand of [
-    h.get("x-forwarded-host")?.split(",")[0]?.trim(),
+    trustForwardedHost ? h.get("x-forwarded-host")?.split(",")[0]?.trim() : undefined,
     h.get("host")?.trim(),
     req.nextUrl.host,
     process.env.VERCEL_URL?.trim(),
@@ -105,54 +104,85 @@ export function assertSameOrigin(req: NextRequest): NextResponse | null {
   return null;
 }
 
-export async function readBoundedBody(
+export async function readBoundedBytes(
   req: NextRequest,
-  maxBytes: number
-): Promise<{ ok: true; text: string } | { ok: false; res: NextResponse }> {
+  maxBytes: number,
+  tooLargeMessage = "İstek boyutu sınırı aşıyor.",
+  code = "payload_too_large"
+): Promise<{ ok: true; buffer: Buffer } | { ok: false; res: NextResponse }> {
   const cl = req.headers.get("content-length");
   if (cl) {
     const parsed = Number(cl);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > maxBytes) {
       return {
         ok: false,
-        res: NextResponse.json(
-          { detail: { code: "payload_too_large", message: "İstek boyutu sınırı aşıyor." } },
-          { status: 413 }
-        ),
+        res: NextResponse.json({ detail: { code, message: tooLargeMessage } }, { status: 413 }),
       };
     }
   }
-  const text = await req.text();
-  if (Buffer.byteLength(text, "utf8") > maxBytes) {
-    return {
-      ok: false,
-      res: NextResponse.json(
-        { detail: { code: "payload_too_large", message: "İstek boyutu sınırı aşıyor." } },
-        { status: 413 }
-      ),
-    };
+  if (!req.body) {
+    return { ok: true, buffer: Buffer.alloc(0) };
   }
-  return { ok: true, text };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return {
+            ok: false,
+            res: NextResponse.json({ detail: { code, message: tooLargeMessage } }, { status: 413 }),
+          };
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return { ok: true, buffer: Buffer.concat(chunks, total) };
 }
 
-function pdfTicketForBucket(ip: string, bucket: number): string {
+export async function readBoundedBody(
+  req: NextRequest,
+  maxBytes: number
+): Promise<{ ok: true; text: string } | { ok: false; res: NextResponse }> {
+  const res = await readBoundedBytes(req, maxBytes);
+  if (!res.ok) return res;
+  return { ok: true, text: res.buffer.toString("utf8") };
+}
+
+function pdfTicketForBucket(ip: string, fileSha256: string, bucket: number): string {
   return crypto
-    .createHmac("sha256", IP_HMAC_SECRET)
-    .update(`pdf-switch:${ip}:${bucket}`)
+    .createHmac("sha256", getIpHmacSecret())
+    .update(`pdf-switch:${ip}:${fileSha256}:${bucket}`)
     .digest("hex")
-    .slice(0, 28);
+    .slice(0, 32);
 }
 
-export function createPdfPageTicket(ip: string): string {
+/**
+ * Binds the PDF page-switch ticket strictly to the caller IP AND exact PDF bytes (SHA-256)
+ * so it can never be reused to bypass Turnstile on different files.
+ */
+export function createPdfPageTicket(ip: string, fileSha256: string): string {
   const bucket = Math.floor(Date.now() / 900_000); // 15-minute window
-  return pdfTicketForBucket(ip, bucket);
+  return pdfTicketForBucket(ip, fileSha256, bucket);
 }
 
-export function verifyPdfPageTicket(ticket: string | null | undefined, ip: string): boolean {
-  if (!ticket || ticket.length !== 28) return false;
+export function verifyPdfPageTicket(
+  ticket: string | null | undefined,
+  ip: string,
+  fileSha256: string
+): boolean {
+  if (!ticket || ticket.length !== 32 || !fileSha256) return false;
   const bucket = Math.floor(Date.now() / 900_000);
   for (const b of [bucket, bucket - 1]) {
-    const expected = pdfTicketForBucket(ip, b);
+    const expected = pdfTicketForBucket(ip, fileSha256, b);
     if (
       expected.length === ticket.length &&
       crypto.timingSafeEqual(Buffer.from(expected, "utf8"), Buffer.from(ticket, "utf8"))
