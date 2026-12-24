@@ -480,6 +480,17 @@ def test_ddos_shield_payload_caps_burst_limits_and_lru_bound(client, auth_header
     assert 429 in spoof_codes
     assert all(c in (401, 429) for c in spoof_codes)
 
+    # 8. Hybrid user_id + IP limiting: student A flooding from a shared IP gets 429,
+    # while signed-in student B on the EXACT SAME IP/X-Client-Key is completely unaffected
+    reset_security_shield_state()
+    shared_ck = compute_client_key("198.51.100.55", secret="test-ip-secret")
+    student_a = {**auth_headers, "X-Client-Key": shared_ck, "X-User-Id": "student-a"}
+    student_b = {**auth_headers, "X-Client-Key": shared_ck, "X-User-Id": "student-b"}
+    a_codes = [client.post("/v1/extract", headers=student_a, json={"upload_id": "missing"}).status_code for _ in range(32)]
+    assert 429 in a_codes
+    assert client.post("/v1/extract", headers=student_b, json={"upload_id": "missing"}).status_code == 404
+
+
 
 
 

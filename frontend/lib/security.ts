@@ -4,22 +4,15 @@ import { extractClientIp, getIpHmacSecret } from "./backend";
 
 const MAX_RATE_KEYS = 8192;
 const BUCKET_LIMITS = {
-  auth: 15, // 15 login/signup attempts per minute per IP
-  heavy: 25, // 25 upload/extract/solve/chat requests per minute per IP
-  general: 120, // 120 read/save/feedback calls per minute per IP
+  auth: 40, // 40 login/signup attempts per minute per IP (accommodates shared school/CGNAT IPs)
+  heavy: 25, // 25 upload/extract/solve/chat requests per minute per user or guest IP
+  general: 120, // 120 read/save/feedback calls per minute per user or guest IP
 } as const;
 
 const rateWindows = new Map<string, number[]>();
 
-export function enforceEdgeRateLimit(
-  req: NextRequest,
-  bucket: keyof typeof BUCKET_LIMITS
-): NextResponse | null {
-  const ip = extractClientIp(req.headers);
-  const key = `${bucket}:${ip}`;
-  const now = Date.now();
+function hitWindow(key: string, limit: number, now: number): boolean {
   const cutoff = now - 60_000;
-
   let timestamps = rateWindows.get(key);
   if (timestamps) {
     timestamps = timestamps.filter((t) => t > cutoff);
@@ -33,8 +26,30 @@ export function enforceEdgeRateLimit(
     timestamps = [];
     rateWindows.set(key, timestamps);
   }
+  if (timestamps.length >= limit) {
+    return false;
+  }
+  timestamps.push(now);
+  return true;
+}
 
-  if (timestamps.length >= BUCKET_LIMITS[bucket]) {
+/**
+ * Hybrid rate limiter:
+ * - Signed-in users (`userId` provided) are limited per `user_id`, backed by a 4x shared-IP DDoS ceiling
+ *   (fair on mobile CGNAT / school Wi-Fi while stopping fake-account floods).
+ * - Guests and `/api/auth` are limited per IP.
+ */
+export function enforceEdgeRateLimit(
+  req: NextRequest,
+  bucket: keyof typeof BUCKET_LIMITS,
+  userId?: string | null
+): NextResponse | null {
+  const ip = extractClientIp(req.headers);
+  const now = Date.now();
+  const limit = BUCKET_LIMITS[bucket];
+  const subjectKey = userId && bucket !== "auth" ? `${bucket}:u:${userId}` : `${bucket}:ip:${ip}`;
+
+  if (!hitWindow(subjectKey, limit, now)) {
     return NextResponse.json(
       {
         detail: {
@@ -45,7 +60,20 @@ export function enforceEdgeRateLimit(
       { status: 429, headers: { "Retry-After": "30" } }
     );
   }
-  timestamps.push(now);
+  if (userId && bucket !== "auth") {
+    const ipCeiling = Math.max(limit * 4, 120);
+    if (!hitWindow(`${bucket}:ipcap:${ip}`, ipCeiling, now)) {
+      return NextResponse.json(
+        {
+          detail: {
+            code: "rate_limited",
+            message: "Ağınızdan çok fazla istek gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.",
+          },
+        },
+        { status: 429, headers: { "Retry-After": "30" } }
+      );
+    }
+  }
   return null;
 }
 

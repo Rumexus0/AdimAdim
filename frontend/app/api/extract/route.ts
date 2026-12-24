@@ -7,12 +7,12 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   const csrfErr = assertSameOrigin(req);
   if (csrfErr) return csrfErr;
-  const rateErr = enforceEdgeRateLimit(req, "heavy");
+  const { headers, user } = await getBackendHeaders(req.headers);
+  const rateErr = enforceEdgeRateLimit(req, "heavy", user?.id);
   if (rateErr) return rateErr;
   const body = await readBoundedBody(req, 64 * 1024);
   if (!body.ok) return body.res;
 
-  const { headers } = await getBackendHeaders(req.headers);
   const mockHint = req.headers.get("x-mock-hint");
   const upstream = await fetch(`${BACKEND_URL}/v1/extract`, {
     method: "POST",

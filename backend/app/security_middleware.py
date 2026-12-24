@@ -131,20 +131,24 @@ class SecurityShieldMiddleware:
                 await _send_json_error(send, 400, "bad_content_length", "Geçersiz Content-Length başlığı.")
                 return
 
-        # 3. Per-client sliding-window burst limit & concurrent heavy-stream cap (skip /health).
-        # Security: ONLY trust X-Client-Key when caller presents a valid X-Internal-Token; otherwise
-        # key strictly by peer socket IP so direct attackers cannot rotate fake headers to bypass limits.
+        # 3. Hybrid per-subject sliding-window burst limit & concurrent heavy-stream cap (skip /health).
+        # Security: ONLY trust X-Client-Key / X-User-Id when caller presents a valid X-Internal-Token;
+        # otherwise key strictly by peer socket IP so direct attackers cannot rotate fake headers.
+        # Signed-in users get their own per-user bucket (fair on shared school Wi-Fi / mobile CGNAT),
+        # backed by a higher shared-IP DDoS ceiling.
         client_host = (scope.get("client") or ("127.0.0.1", 0))[0] or "127.0.0.1"
         tok_raw = hdr_map.get(b"x-internal-token", b"").decode("latin-1", errors="ignore")
         has_valid_internal = bool(tok_raw and s.internal_token and secrets.compare_digest(tok_raw, s.internal_token))
         ck_raw = hdr_map.get(b"x-client-key", b"").decode("latin-1", errors="ignore").strip()[:64] if has_valid_internal else ""
-        client_id = ck_raw or f"ip:{client_host}"
+        uid_raw = hdr_map.get(b"x-user-id", b"").decode("latin-1", errors="ignore").strip()[:64] if has_valid_internal else ""
+        ip_id = ck_raw or f"ip:{client_host}"
+        subject_id = f"u:{uid_raw}" if uid_raw else f"g:{ip_id}"
         heavy = _is_heavy_path(path, method)
 
         if path != "/health":
-            bucket = f"{'heavy' if heavy else 'gen'}:{client_id}"
+            kind = "heavy" if heavy else "gen"
             limit = s.burst_heavy_per_min if heavy else s.burst_general_per_min
-            if not _burst_limiter.allow(bucket, limit=limit, window_sec=60.0):
+            if not _burst_limiter.allow(f"{kind}:{subject_id}", limit=limit, window_sec=60.0):
                 await _send_json_error(
                     send,
                     429,
@@ -153,10 +157,21 @@ class SecurityShieldMiddleware:
                     extra_headers=[(b"retry-after", b"20")],
                 )
                 return
+            if uid_raw:
+                ip_cap = max(limit * max(1, s.burst_ip_safety_multiplier), 120)
+                if not _burst_limiter.allow(f"{kind}_ip:{ip_id}", limit=ip_cap, window_sec=60.0):
+                    await _send_json_error(
+                        send,
+                        429,
+                        "rate_limited",
+                        "Ağınızdan çok fazla istek gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.",
+                        extra_headers=[(b"retry-after", b"20")],
+                    )
+                    return
 
         tracked_heavy = False
         if heavy:
-            cur = _inflight_heavy.get(client_id, 0)
+            cur = _inflight_heavy.get(subject_id, 0)
             if cur >= s.max_concurrent_heavy_per_client:
                 await _send_json_error(
                     send,
@@ -167,7 +182,7 @@ class SecurityShieldMiddleware:
                 )
                 return
             # Refuse new heavy work if active-client table is full instead of evicting live clients
-            if client_id not in _inflight_heavy and len(_inflight_heavy) >= MAX_TRACKED_CLIENTS:
+            if subject_id not in _inflight_heavy and len(_inflight_heavy) >= MAX_TRACKED_CLIENTS:
                 await _send_json_error(
                     send,
                     503,
@@ -176,7 +191,7 @@ class SecurityShieldMiddleware:
                     extra_headers=[(b"retry-after", b"5")],
                 )
                 return
-            _inflight_heavy[client_id] = cur + 1
+            _inflight_heavy[subject_id] = cur + 1
             tracked_heavy = True
 
         seen_bytes = 0
@@ -219,8 +234,8 @@ class SecurityShieldMiddleware:
                 await _send_json_error(send, 413, "file_too_large" if is_upload else "payload_too_large", msg)
         finally:
             if tracked_heavy:
-                rem = _inflight_heavy.get(client_id, 1) - 1
+                rem = _inflight_heavy.get(subject_id, 1) - 1
                 if rem <= 0:
-                    _inflight_heavy.pop(client_id, None)
+                    _inflight_heavy.pop(subject_id, None)
                 else:
-                    _inflight_heavy[client_id] = rem
+                    _inflight_heavy[subject_id] = rem

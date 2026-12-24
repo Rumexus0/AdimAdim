@@ -18,7 +18,9 @@ const MAX_MULTIPART_BYTES = MAX_UPLOAD_FILE_BYTES + 1024 * 1024;
 export async function POST(req: NextRequest) {
   const csrfErr = assertSameOrigin(req);
   if (csrfErr) return csrfErr;
-  const rateErr = enforceEdgeRateLimit(req, "heavy");
+
+  const { headers, user, ip } = await getBackendHeaders(req.headers);
+  const rateErr = enforceEdgeRateLimit(req, "heavy", user?.id);
   if (rateErr) return rateErr;
 
   // Stream-cap request body BEFORE multipart parsing to block chunked upload RAM floods
@@ -81,8 +83,6 @@ export async function POST(req: NextRequest) {
 
   const fileBytes = Buffer.from(await file.arrayBuffer());
   const fileSha256 = crypto.createHash("sha256").update(fileBytes).digest("hex");
-
-  const { headers, user, ip } = await getBackendHeaders(req.headers);
 
   if (!user) {
     const pdfTicket = form.get("pdf_ticket");

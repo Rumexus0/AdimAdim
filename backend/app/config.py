@@ -42,7 +42,9 @@ class Settings(BaseSettings):
 
     burst_heavy_per_min: int = 30
     burst_general_per_min: int = 120
+    burst_ip_safety_multiplier: int = 4
     max_concurrent_heavy_per_client: int = 4
+    max_concurrent_vision: int = 4
 
     guest_daily_limit: int = 5
     user_daily_limit: int = 50

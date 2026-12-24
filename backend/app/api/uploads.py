@@ -14,7 +14,7 @@ from app.config import Settings, get_settings
 from app.db.models import Upload
 from app.db.session import get_db
 from app.deps import Caller, assert_upload_access, get_caller
-from app.pipeline.limits import check_upload_burst
+from app.pipeline.limits import check_upload_burst, subject_key_for
 from app.pipeline.preprocess import apply_crop_rotate
 from app.pipeline.upload_validation import UploadValidationError, normalize_image
 from app.schemas.extraction import CropBox
@@ -22,7 +22,17 @@ from app.tools.faces import detect_faces
 
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
 # Cap simultaneous heavy image/PDF rasterization jobs to prevent RAM exhaustion under upload floods
-_VISION_SEM = asyncio.Semaphore(4)
+_vision_sem_cap: int = 0
+_vision_sem: asyncio.Semaphore | None = None
+
+
+def _get_vision_sem(cap: int) -> asyncio.Semaphore:
+    global _vision_sem_cap, _vision_sem
+    safe_cap = max(1, int(cap))
+    if _vision_sem is None or _vision_sem_cap != safe_cap:
+        _vision_sem_cap = safe_cap
+        _vision_sem = asyncio.Semaphore(safe_cap)
+    return _vision_sem
 
 
 def _normalize_and_store_sync(raw: bytes, settings: Settings, pdf_page: int = 1):
@@ -49,7 +59,8 @@ async def create_upload(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    if not check_upload_burst(caller.client_key):
+    burst_key = subject_key_for(user_id=caller.user_id, client_key=caller.client_key)
+    if not check_upload_burst(burst_key):
         raise HTTPException(
             status_code=429,
             detail="Çok fazla yükleme isteği. Lütfen bir dakika bekleyin.",
@@ -58,8 +69,9 @@ async def create_upload(
 
     # Read up to max_upload_bytes + 1 so oversized payloads are rejected early
     raw = await file.read(settings.max_upload_bytes + 1)
+    sem = _get_vision_sem(settings.max_concurrent_vision)
     try:
-        await asyncio.wait_for(_VISION_SEM.acquire(), timeout=12.0)
+        await asyncio.wait_for(sem.acquire(), timeout=12.0)
     except asyncio.TimeoutError as exc:
         raise HTTPException(
             status_code=503,
@@ -71,7 +83,7 @@ async def create_upload(
     except UploadValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
     finally:
-        _VISION_SEM.release()
+        sem.release()
     now = datetime.now(timezone.utc)
     rec = Upload(
         id=upload_id,
