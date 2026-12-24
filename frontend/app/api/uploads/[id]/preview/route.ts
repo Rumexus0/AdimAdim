@@ -4,7 +4,8 @@ import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const { headers } = await getBackendHeaders(req.headers);
-  const upstream = await fetch(`${BACKEND_URL}/v1/uploads/${encodeURIComponent(id)}/preview`, { headers });
+  const qs = req.nextUrl.search || "";
+  const upstream = await fetch(`${BACKEND_URL}/v1/uploads/${encodeURIComponent(id)}/preview${qs}`, { headers });
   if (!upstream.ok) {
     return new NextResponse(await upstream.text(), { status: upstream.status });
   }

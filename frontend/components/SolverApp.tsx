@@ -85,6 +85,7 @@ export function SolverApp() {
   }, []);
 
   const handleFile = async (file: File, turnstileToken?: string) => {
+    setLastExtract(null);
     dispatch({ type: "START_UPLOAD" });
     try {
       const form = new FormData();
@@ -155,6 +156,7 @@ export function SolverApp() {
   };
 
   const handleTextQuestion = (text: string) => {
+    setLastExtract(null);
     const q: ExtractedQuestion = {
       id: "typed-1",
       latex: text,
@@ -184,6 +186,8 @@ export function SolverApp() {
             question: state.selectedQuestion,
             upload_id: state.upload?.upload_id ?? null,
             image_sha256: state.upload?.sha256 ?? null,
+            crop: state.upload ? (lastExtract?.crop ?? null) : null,
+            rotation: state.upload ? (lastExtract?.rotation ?? 0) : 0,
             summary_confirmed: summaryConfirmed,
             settings: {
               mode,
@@ -318,7 +322,17 @@ export function SolverApp() {
           <ExtractionReview
             extraction={state.extraction}
             question={state.selectedQuestion}
-            previewUrl={state.upload?.preview_url ?? null}
+            previewUrl={(() => {
+              if (!state.upload) return null;
+              const params = new URLSearchParams();
+              if (lastExtract?.rotation) params.set("rotation", String(lastExtract.rotation));
+              if (lastExtract?.crop) {
+                const c = lastExtract.crop;
+                params.set("crop", `${c.x},${c.y},${c.width},${c.height}`);
+              }
+              const qs = params.toString();
+              return qs ? `${state.upload.preview_url}?${qs}` : state.upload.preview_url;
+            })()}
             mode={mode}
             onModeChange={setMode}
             variableSolve={variableSolve}

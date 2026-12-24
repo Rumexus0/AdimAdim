@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.extraction import Difficulty, ExtractedQuestion
+from app.schemas.extraction import CropBox, Difficulty, ExtractedQuestion
 
 VerificationStatus = Literal["verified", "partial", "unverified", "failed"]
 Mode = Literal["short", "detailed", "tutor"]
@@ -112,4 +112,6 @@ class SolveRequest(BaseModel):
     settings: SolveSettings = SolveSettings()
     upload_id: str | None = None
     image_sha256: str | None = None
+    crop: CropBox | None = None
+    rotation: Literal[0, 90, 180, 270] = 0
     summary_confirmed: bool = False  # user confirmed "what I saw" for unknown visuals

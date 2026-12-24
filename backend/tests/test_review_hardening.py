@@ -167,3 +167,43 @@ def test_dc_circuit_sign_convention_and_n0_ground():
 
     wrong_sign_v = check_circuit(_formal("V(n0,n1)", netlist), FinalAnswer(latex="12", value=12.0, unit="V"))
     assert any(c.name.startswith("circuit:mna:V") and c.passed is False for c in wrong_sign_v)
+
+
+def test_cropped_rotated_image_propagates_to_preview_solve_and_chat(client, auth_headers, db_session, test_settings):
+    from app.pipeline.solve import load_upload_image_part
+    from app.schemas.extraction import CropBox
+
+    alice = _guest(auth_headers, "198.51.100.99")
+    up = client.post("/v1/uploads", headers=alice, files={"file": ("diag.png", _png(), "image/png")}).json()
+    uid = up["upload_id"]
+
+    # Preview with rotation=90 and crop=10,10,40,30 produces a 40x30 PNG
+    prev = client.get(f"/v1/uploads/{uid}/preview?rotation=90&crop=10,10,40,30", headers=alice)
+    assert prev.status_code == 200
+    with Image.open(io.BytesIO(prev.content)) as im:
+        assert im.size == (40, 30)
+
+    # Solve stores _crop & _rotation on SolutionRecord so follow-up chat also loads the cropped/rotated image
+    req = {
+        **_solve_req("Şekildeki açıyı bulunuz.", upload_id=uid),
+        "crop": {"x": 10, "y": 10, "width": 40, "height": 30},
+        "rotation": 90,
+    }
+    sol_id = _final(client.post("/v1/solve", headers=alice, json=req).text)["solution_id"]
+
+    part = load_upload_image_part(
+        db_session,
+        upload_id=uid,
+        user_id=None,
+        client_key=alice["X-Client-Key"],
+        s=test_settings,
+        crop=CropBox(x=10, y=10, width=40, height=30),
+        rotation=90,
+    )
+    assert part is not None and part.image_bytes
+    with Image.open(io.BytesIO(part.image_bytes)) as im2:
+        assert im2.size == (40, 30)
+
+    c_resp = client.post(f"/v1/solutions/{sol_id}/chat", headers=alice, json={"message": "Şekildeki dik üçgeni açıklar mısın?"})
+    assert c_resp.status_code == 200 and "done" in c_resp.text
+

@@ -20,7 +20,9 @@ from app.llm.prompts import load_prompt
 from app.llm.router import pick_model
 from app.pipeline.limits import check_daily_action, refund_quota
 from app.pipeline.safety import detect_injection, get_refusal_message, is_harmful_chemistry_text
+from app.pipeline.solve import load_upload_image_part
 from app.schemas.events import ERRORS, sse
+from app.schemas.extraction import CropBox
 
 router = APIRouter(prefix="/v1/solutions", tags=["chat"])
 
@@ -89,6 +91,22 @@ async def follow_up_chat(
         system = prompt.text.replace("{lang}", lang_dir).replace("{context_json}", ctx_json)
 
         parts: list[Part] = []
+        if rec.upload_id:
+            crop_raw = rec.question_json.get("_crop") if isinstance(rec.question_json, dict) else None
+            rot_raw = rec.question_json.get("_rotation", 0) if isinstance(rec.question_json, dict) else 0
+            crop_obj = CropBox.model_validate(crop_raw) if isinstance(crop_raw, dict) else None
+            img_part = load_upload_image_part(
+                db,
+                upload_id=rec.upload_id,
+                user_id=caller.user_id,
+                client_key=caller.client_key,
+                s=settings,
+                crop=crop_obj,
+                rotation=int(rot_raw) if isinstance(rot_raw, int) else 0,
+            )
+            if img_part is not None:
+                parts.append(Part(kind="text", text="Reference question image:"))
+                parts.append(img_part)
         for m in history_rows:
             parts.append(Part(kind="text", text=f"{m.role.upper()}: {m.content}"))
         msg_text = req.message

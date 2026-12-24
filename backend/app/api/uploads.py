@@ -14,7 +14,9 @@ from app.db.models import Upload
 from app.db.session import get_db
 from app.deps import Caller, assert_upload_access, get_caller
 from app.pipeline.limits import check_upload_burst
+from app.pipeline.preprocess import apply_crop_rotate
 from app.pipeline.upload_validation import UploadValidationError, normalize_image
+from app.schemas.extraction import CropBox
 from app.tools.faces import detect_faces
 
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
@@ -105,6 +107,8 @@ def read_upload_bytes(rec: Upload, *, data_dir: Path | None = None) -> bytes | N
 @router.get("/{upload_id}/preview", response_model=None)
 def get_preview(
     upload_id: str,
+    crop: str | None = None,
+    rotation: int = 0,
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
 ) -> FileResponse | Response:
@@ -112,10 +116,23 @@ def get_preview(
     if rec is None:
         raise HTTPException(status_code=404, detail="Yükleme bulunamadı veya süresi doldu.")
     assert_upload_access(rec, caller)
-    p = Path(rec.file_path)
-    if p.is_file():
-        return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
+    crop_box: CropBox | None = None
+    if crop:
+        try:
+            cx, cy, cw, ch = [int(v) for v in crop.split(",")]
+            crop_box = CropBox(x=cx, y=cy, width=cw, height=ch)
+        except Exception:
+            crop_box = None
+    rot = rotation if rotation in (0, 90, 180, 270) else 0
+
+    if crop_box is None and rot == 0:
+        p = Path(rec.file_path)
+        if p.is_file():
+            return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
     raw = read_upload_bytes(rec)
     if raw is None:
         raise HTTPException(status_code=404, detail="Görsel dosyası silinmiş.")
+    if crop_box is not None or rot != 0:
+        raw = apply_crop_rotate(raw, crop_box, rot)  # type: ignore[arg-type]
     return Response(content=raw, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})

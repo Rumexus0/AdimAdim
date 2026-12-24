@@ -157,8 +157,7 @@ def _is_eligible(req: SolveRequest) -> bool:
     q = req.question
     # Visual, multi-part, or unreadable questions always use the full multimodal LLM pipeline
     if q.visual_data is not None and q.visual_data.visual_type not in ("none", None):
-        if q.visual_data.unreadable or q.visual_data.axes or q.visual_data.geometry or q.visual_data.circuit or q.visual_data.vectors or q.visual_data.tables or q.visual_data.points_and_curves or q.visual_data.chemistry_structures:
-            return False
+        return False
     if q.parts:
         return False
     if req.settings.variable_solve:

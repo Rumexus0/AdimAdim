@@ -27,9 +27,11 @@ from app.logging import get_logger
 from app.pipeline.cache import cache_get, cache_set, make_cache_key
 from app.pipeline.limits import check_and_consume, refund_quota
 from app.pipeline.local_solver import try_solve_locally
+from app.pipeline.preprocess import apply_crop_rotate
 from app.pipeline.safety import get_refusal_message, is_harmful_chemistry_text, sanitize_svg
 from app.pipeline.stream_parser import StepStreamParser
 from app.schemas.events import ERRORS, sse
+from app.schemas.extraction import CropBox
 from app.schemas.formal import FormalProblem
 from app.schemas.solution import Solution, SolveRequest, Step
 from app.tools.constants import format_table_for_prompt
@@ -142,18 +144,20 @@ def _build_solve_system(mode: str, lang: str, repair_feedback: str, s: Settings)
     return text, f"{prompt.version}:{prompt.sha}"
 
 
-def _load_reference_image_part(
+def load_upload_image_part(
     db: Session,
-    req: SolveRequest,
+    *,
+    upload_id: str | None,
     user_id: str | None,
     s: Settings,
-    *,
     client_key: str | None = None,
+    crop: CropBox | None = None,
+    rotation: int = 0,
 ) -> Part | None:
-    """Load the sanitized uploaded PNG (when available & owned) so solve/formalize can cross-check visuals."""
-    if not req.upload_id:
+    """Load the sanitized uploaded PNG (cropped & rotated when specified) for solve, formalize, and chat."""
+    if not upload_id:
         return None
-    up = db.get(Upload, req.upload_id)
+    up = db.get(Upload, upload_id)
     if up is None:
         return None
     if up.user_id is not None:
@@ -165,9 +169,34 @@ def _load_reference_image_part(
         raw = read_upload_bytes(up, data_dir=s.data_dir)
         if not raw:
             return None
+        if crop is not None or rotation in (90, 180, 270):
+            rot = rotation if rotation in (0, 90, 180, 270) else 0
+            try:
+                raw = apply_crop_rotate(raw, crop, rot)  # type: ignore[arg-type]
+            except Exception:
+                pass
         return Part(kind="image", image_bytes=raw, mime_type="image/png")
     except Exception:
         return None
+
+
+def _load_reference_image_part(
+    db: Session,
+    req: SolveRequest,
+    user_id: str | None,
+    s: Settings,
+    *,
+    client_key: str | None = None,
+) -> Part | None:
+    return load_upload_image_part(
+        db,
+        upload_id=req.upload_id,
+        user_id=user_id,
+        s=s,
+        client_key=client_key,
+        crop=req.crop,
+        rotation=req.rotation,
+    )
 
 
 def _question_user_part(req: SolveRequest) -> Part:
@@ -275,6 +304,11 @@ def _persist_solution(
 
     vd = req.question.visual_data
     has_unreadable = bool(vd and vd.unreadable)
+    q_dump = req.question.model_dump(mode="json")
+    if req.crop is not None:
+        q_dump["_crop"] = req.crop.model_dump(mode="json")
+    if req.rotation:
+        q_dump["_rotation"] = req.rotation
     rec = SolutionRecord(
         id=solution_id,
         user_id=user_id,
@@ -288,7 +322,7 @@ def _persist_solution(
         lang=req.settings.lang,
         verification_status=solution.verification.status,
         has_unreadable=has_unreadable,
-        question_json=req.question.model_dump(mode="json"),
+        question_json=q_dump,
         solution_json=solution.model_dump(mode="json"),
         prompt_version=prompt_version,
         model_used=model_used,
@@ -399,6 +433,8 @@ async def solve_stream(
         "solve",
         {
             "image_sha": req.image_sha256,
+            "crop": req.crop.model_dump() if req.crop else None,
+            "rotation": req.rotation,
             "question": req.question.model_dump(mode="json"),
             "mode": req.settings.mode,
             "lang": lang,
