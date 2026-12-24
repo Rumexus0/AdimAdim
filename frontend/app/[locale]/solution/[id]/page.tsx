@@ -121,7 +121,7 @@ export default function SolutionDetailPage() {
               ) : (
                 <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
               )}
-              <span>{doc.saved ? (isEn ? "Saved permanently" : "Kalıcı Kaydedildi") : isEn ? "Save permanently" : "Kalıcı Kaydet"}</span>
+              <span>{doc.saved ? (isEn ? "Archived (24h)" : "Arşivde (24 sa)") : isEn ? "Archive for 1 day" : "Arşivle (1 gün)"}</span>
             </button>
           )}
         </div>

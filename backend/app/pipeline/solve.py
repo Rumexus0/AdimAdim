@@ -317,7 +317,7 @@ def _persist_solution(
 ) -> None:
     save = bool(req.settings.save_history and user_id)
     now = datetime.now(timezone.utc)
-    expires = None if save else now + timedelta(seconds=s.upload_ttl_seconds)
+    expires = now + timedelta(seconds=s.saved_ttl_seconds if save else s.upload_ttl_seconds)
 
     if save and req.upload_id:
         up = db.get(Upload, req.upload_id)
@@ -331,6 +331,7 @@ def _persist_solution(
                 up.file_path = str(dst)
             up.saved = True
             up.user_id = user_id
+            up.expires_at = expires
 
     vd = req.question.visual_data
     has_unreadable = bool(vd and vd.unreadable)

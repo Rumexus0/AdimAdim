@@ -80,8 +80,8 @@ def verify_share_token(solution_id: str, token: str | None, settings: Settings |
     return secrets.compare_digest(token.strip(), expected)
 
 
-def _is_expired(saved: bool, expires_at: datetime | None) -> bool:
-    if saved or expires_at is None:
+def _is_expired(_saved: bool, expires_at: datetime | None) -> bool:
+    if expires_at is None:
         return False
     exp = expires_at if expires_at.tzinfo is not None else expires_at.replace(tzinfo=timezone.utc)
     return exp <= datetime.now(timezone.utc)

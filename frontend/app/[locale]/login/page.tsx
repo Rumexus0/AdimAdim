@@ -120,13 +120,13 @@ export default function LoginPage() {
   const accountFacts = isEn
     ? [
         { title: "50 solved questions per day", desc: "10× higher daily limit compared to anonymous guest sessions (5/day)." },
-        { title: "Personal question notebook", desc: "Filter your past problems by subject, reopen steps, and print clean PDF study sheets." },
+        { title: "Personal question notebook", desc: "Archive solved problems for 1 day (24h, max 10 MB per file), reopen steps, and export PDFs." },
         { title: "Persistent follow-up discussions", desc: "Continue asking follow-up questions on any saved problem without losing context." },
         { title: "Full KVKK & GDPR control", desc: "Zero ad cookies; download your entire history as JSON or erase your account in one click." },
       ]
     : [
         { title: "Günlük 50 soru çözüm hakkı", desc: "Misafir oturumundaki 5 soru sınırına kıyasla tüm derslerde 10 kat daha geniş günlük kota." },
-        { title: "Kişisel soru ve çözüm defteri", desc: "Çözdüğün soruları derse göre filtrele, adımlara tekrar dön veya temiz PDF çalışma kağıdı al." },
+        { title: "24 saatlik çözüm arşivi", desc: "Çözdüğün soruları 1 gün (24 sa, maks. 10 MB dosya sınırı) boyunca sakla, filtrele veya PDF al." },
         { title: "Kaldığın yerden takip sohbeti", desc: "Kaydettiğin bir sorunun çözüm adımları üzerine daha sonra yeni sorular sormaya devam et." },
         { title: "KVKK uyumlu tam veri kontrolü", desc: "Reklam çerezi yoktur; tüm kayıtlarını tek tıkla JSON olarak indirebilir veya hesabını anında silebilirsin." },
       ];

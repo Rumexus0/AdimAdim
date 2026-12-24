@@ -56,7 +56,7 @@
     "notToScale": "Figure is not to scale — proportions are schematic; only given data is used.",
     "solveBtn": "Solve step by step",
     "backCrop": "Back to crop",
-    "saveHistory": "Save solution to my history (stores image)",
+    "saveHistory": "Archive solution for 1 day (24h, max 10 MB)",
     "modeHintShort": "Quick steps and crisp answer",
     "modeHintDetailed": "Reasoning and theorem at each step",
     "modeHintTutor": "Hints first, step-by-step Socratic guide"

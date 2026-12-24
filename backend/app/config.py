@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     max_json_body_bytes: int = 256 * 1024
     max_pixels: int = 40_000_000
     upload_ttl_seconds: int = 3600
+    saved_ttl_seconds: int = 86400  # 1 day (24h) archive retention for free accounts
     cleanup_interval_seconds: int = 300
 
     burst_heavy_per_min: int = 30

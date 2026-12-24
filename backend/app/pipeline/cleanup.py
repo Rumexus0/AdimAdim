@@ -1,4 +1,4 @@
-"""Privacy TTL sweeper: deletes guest/unsaved uploads and unsaved solutions after 1 hour."""
+"""Privacy TTL sweeper: deletes unsaved items after 1 hour and free-account archived items after 24 hours."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -18,14 +18,14 @@ def _as_utc(dt: datetime) -> datetime:
 
 
 def run_cleanup_once(db: Session, *, now: datetime | None = None) -> dict[str, int]:
-    """Delete expired unsaved uploads/solutions (1h TTL) and prune stale cache, quota, and log rows."""
+    """Delete expired uploads/solutions (1h unsaved, 24h free archive) and prune stale cache, quota, and log rows."""
     ts = _as_utc(now or datetime.now(timezone.utc))
     deleted_uploads = 0
     deleted_solutions = 0
 
-    uploads = db.execute(select(Upload).where(Upload.saved.is_(False))).scalars().all()
+    uploads = db.execute(select(Upload)).scalars().all()
     for u in uploads:
-        if _as_utc(u.expires_at) <= ts:
+        if u.expires_at is not None and _as_utc(u.expires_at) <= ts:
             p = Path(u.file_path)
             try:
                 if p.exists():
@@ -36,7 +36,7 @@ def run_cleanup_once(db: Session, *, now: datetime | None = None) -> dict[str, i
             deleted_uploads += 1
 
     expired_sol_ids: list[str] = []
-    sols = db.execute(select(SolutionRecord).where(SolutionRecord.saved.is_(False))).scalars().all()
+    sols = db.execute(select(SolutionRecord)).scalars().all()
     for sol in sols:
         if sol.expires_at is not None and _as_utc(sol.expires_at) <= ts:
             expired_sol_ids.append(sol.id)

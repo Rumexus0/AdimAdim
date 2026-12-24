@@ -491,6 +491,31 @@ def test_ddos_shield_payload_caps_burst_limits_and_lru_bound(client, auth_header
     assert client.post("/v1/extract", headers=student_b, json={"upload_id": "missing"}).status_code == 404
 
 
+def test_free_account_archive_expires_after_24_hours(client, auth_headers, db_session):
+    from app.db.models import SolutionRecord
+
+    user = {**auth_headers, "X-User-Id": "archive-24h", "X-User-Email": "arch@test.local"}
+    up = client.post("/v1/uploads", headers=user, files={"file": ("a.png", _png(), "image/png")}).json()
+    uid = up["upload_id"]
+    req = _solve_req(save=True, upload_id=uid)
+    sol_id = _final(client.post("/v1/solve", headers=user, json=req).text)["solution_id"]
+
+    # Survives past 1h unsaved window (checked at +2h)
+    now = datetime.now(timezone.utc)
+    run_cleanup_once(db_session, now=now + timedelta(hours=2))
+    db_session.expire_all()
+    assert db_session.get(SolutionRecord, sol_id) is not None
+    assert db_session.get(Upload, uid) is not None
+
+    # Automatically expires and gets swept after 24h (checked at +25h)
+    stats = run_cleanup_once(db_session, now=now + timedelta(hours=25))
+    assert stats["deleted_solutions"] >= 1 and stats["deleted_uploads"] >= 1
+    db_session.expire_all()
+    assert db_session.get(SolutionRecord, sol_id) is None
+    assert db_session.get(Upload, uid) is None
+
+
+
 
 
 

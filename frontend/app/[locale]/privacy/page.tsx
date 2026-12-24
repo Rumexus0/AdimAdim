@@ -246,8 +246,8 @@ export default function PrivacyPage() {
                   <td className="py-2">{isEn ? "Access blocked at 1 hour; automatically purged from disk & DB." : "1 saat dolduğu anda erişime kapatılır ve arka planda disk + veritabanından otomatik silinir."}</td>
                 </tr>
                 <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                  <td className="py-2 pr-3 font-medium">{isEn ? "Saved Solutions ('Save Permanently')" : "Kalıcı Kaydedilen Çözümler ve Hesap"}</td>
-                  <td className="py-2">{isEn ? "Until you delete the item or delete your account." : "Kullanıcı tekil olarak silene veya hesabını kapatana kadar."}</td>
+                  <td className="py-2 pr-3 font-medium">{isEn ? "Free Account Archive (max 10 MB / file)" : "Ücretsiz Hesap Arşivi (maks. 10 MB / dosya)"}</td>
+                  <td className="py-2">{isEn ? "1 day (24 hours), then automatically deleted from disk & DB (or earlier if deleted manually)." : "1 gün (24 saat) sonunda disk ve veritabanından otomatik silinir (kullanıcı isterse daha önce silebilir)."}</td>
                 </tr>
                 <tr className="border-b" style={{ borderColor: "var(--border)" }}>
                   <td className="py-2 pr-3 font-medium">{isEn ? "Daily Salted Quota Counters" : "Günlük Tuzlu Kota Sayaçları (IP-HMAC)"}</td>

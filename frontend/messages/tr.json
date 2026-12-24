@@ -56,7 +56,7 @@
     "notToScale": "Şekil ölçekli değildir — çizim oranlarına değil yalnızca verilen bilgilere güvenilir.",
     "solveBtn": "Adım adım çöz",
     "backCrop": "Kırpmaya dön",
-    "saveHistory": "Çözümü geçmişime kaydet (görsel saklanır)",
+    "saveHistory": "Çözümü 1 günlüğüne (24 sa) arşivime kaydet (maks. 10 MB)",
     "modeHintShort": "Hızlı adımlar ve net sonuç",
     "modeHintDetailed": "Her adımda gerekçe ve kural adı",
     "modeHintTutor": "İpucuyla kademeli, Sokratik öğrenme"

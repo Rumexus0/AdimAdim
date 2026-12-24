@@ -188,8 +188,8 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
             </h1>
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>
               {isEn
-                ? "View all your solved questions, follow-up chats, and permanently saved solutions."
-                : "Çözdüğün tüm sorular, takip sohbetleri ve kalıcı olarak kaydettiğin çözümler burada."}
+                ? "View your solved questions, follow-up chats, and 1-day archived solutions (max 10 MB per file)."
+                : "Çözdüğün sorular, takip sohbetleri ve 1 gün (24 saat) boyunca saklanan arşiv kayıtların burada."}
             </p>
           </div>
           <Link href={prefix || "/"} className="btn-secondary text-xs">
@@ -218,7 +218,7 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
               {[
                 { label: isEn ? "Active / Solved" : "Toplam Soru", value: summary.total },
-                { label: isEn ? "Saved" : "Kalıcı Kayıt", value: summary.saved },
+                { label: isEn ? "Archived (24h)" : "Arşiv (24 sa)", value: summary.saved },
                 { label: isEn ? "Verified" : "Doğrulanan", value: summary.verified },
                 { label: isEn ? "Follow-ups" : "Takip Sorusu", value: summary.followups },
               ].map((s) => (
@@ -263,8 +263,8 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
                   {(
                     [
                       { id: "all", label: isEn ? `All (${summary.total})` : `Tümü (${summary.total})` },
-                      { id: "saved", label: isEn ? `Saved (${summary.saved})` : `Kalıcı (${summary.saved})` },
-                      { id: "recent", label: isEn ? "Recent (1h)" : "Geçici (1 sa)" },
+                      { id: "saved", label: isEn ? `Archived 24h (${summary.saved})` : `Arşiv (${summary.saved})` },
+                      { id: "recent", label: isEn ? "Temp (1h)" : "Geçici (1 sa)" },
                     ] as const
                   ).map((tab) => {
                     const active = scope === tab.id;
@@ -386,7 +386,7 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
                               style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                             >
                               <BookmarkCheck className="h-3 w-3" strokeWidth={1.7} />
-                              <span>{isEn ? "Saved" : "Kalıcı"}</span>
+                              <span>{isEn ? "Archive (24h)" : "Arşiv (24 sa)"}</span>
                             </span>
                           ) : (
                             <span
@@ -449,7 +449,7 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
                             disabled={isBusy}
                             onClick={() => toggleSave(it)}
                             className="btn-secondary text-xs py-1.5 px-2.5"
-                            title={it.saved ? (isEn ? "Remove permanent save" : "Kalıcı kaydı kaldır") : isEn ? "Save permanently" : "Kalıcı kaydet"}
+                            title={it.saved ? (isEn ? "Remove from 24h archive" : "24 saatlik arşivden çıkar") : isEn ? "Archive for 24h" : "24 saatliğine arşivle"}
                           >
                             {it.saved ? (
                               <BookmarkCheck className="h-3.5 w-3.5" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
@@ -457,7 +457,7 @@ export function AccountQuestionsView({ mode }: { mode: "account" | "history" }) 
                               <Bookmark className="h-3.5 w-3.5" strokeWidth={1.6} />
                             )}
                             <span className="hidden sm:inline">
-                              {it.saved ? (isEn ? "Saved" : "Kaydedildi") : isEn ? "Save" : "Kaydet"}
+                              {it.saved ? (isEn ? "Archived" : "Arşivlendi") : isEn ? "Archive (1d)" : "Arşivle (1 gün)"}
                             </span>
                           </button>
                           <Link

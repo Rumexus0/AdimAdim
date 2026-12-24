@@ -40,7 +40,7 @@ def list_history(
     rows = db.execute(stmt.order_by(SolutionRecord.created_at.desc()).limit(100)).scalars().all()
     active_rows = [
         r for r in rows
-        if r.saved or r.expires_at is None or (_as_utc(r.expires_at) > now)
+        if r.expires_at is None or (_as_utc(r.expires_at) > now)
     ]
 
     ids = [r.id for r in active_rows]
@@ -66,7 +66,7 @@ def list_history(
             "final_latex": r.solution_json.get("final_answer", {}).get("latex", ""),
             "choice": r.solution_json.get("final_answer", {}).get("choice"),
             "followup_count": msg_counts.get(r.id, 0),
-            "expires_at": r.expires_at.isoformat() if (not r.saved and r.expires_at) else None,
+            "expires_at": r.expires_at.isoformat() if r.expires_at else None,
             "created_at": r.created_at.isoformat(),
         }
         for r in active_rows
@@ -101,11 +101,12 @@ def toggle_solution_saved(
         raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
     if rec.user_id != caller.user_id and not caller.is_admin:
         raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
+    now = datetime.now(timezone.utc)
     rec.saved = bool(body.saved)
     if rec.saved:
-        rec.expires_at = None
+        rec.expires_at = now + timedelta(seconds=settings.saved_ttl_seconds)
     else:
-        rec.expires_at = datetime.now(timezone.utc) + timedelta(seconds=settings.upload_ttl_seconds)
+        rec.expires_at = now + timedelta(seconds=settings.upload_ttl_seconds)
 
     if rec.upload_id:
         up = db.get(Upload, rec.upload_id)
@@ -123,6 +124,9 @@ def toggle_solution_saved(
                 up.file_path = str(dst)
                 up.saved = True
                 up.user_id = rec.user_id
+                cur_exp = _as_utc(up.expires_at)
+                if cur_exp is None or cur_exp < rec.expires_at:
+                    up.expires_at = rec.expires_at
             else:
                 other_saved = db.execute(
                     select(func.count(SolutionRecord.id)).where(

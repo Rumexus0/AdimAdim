@@ -496,10 +496,15 @@ export function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
                     <td className="py-2.5 pl-2 text-right font-semibold" style={{ color: "var(--text)" }}>0 token</td>
                   </tr>
                   <tr className="border-b" style={{ borderColor: "var(--border)" }}>
-                    <td className="py-2.5 pr-2 font-sans">{isEn ? "Image retention" : "Görsel saklama süresi"}</td>
+                    <td className="py-2.5 pr-2 font-sans">{isEn ? "Max file size (Photo / PDF)" : "Maksimum dosya boyutu"}</td>
+                    <td className="py-2.5 px-2 text-right">10 MB</td>
+                    <td className="py-2.5 pl-2 text-right font-semibold" style={{ color: "var(--text)" }}>10 MB</td>
+                  </tr>
+                  <tr className="border-b" style={{ borderColor: "var(--border)" }}>
+                    <td className="py-2.5 pr-2 font-sans">{isEn ? "Archive & image retention" : "Arşiv ve görsel saklama"}</td>
                     <td className="py-2.5 px-2 text-right font-sans">{isEn ? "1h auto-delete" : "1 saatte imha"}</td>
                     <td className="py-2.5 pl-2 text-right font-sans" style={{ color: "var(--text)" }}>
-                      {isEn ? "Optional archive" : "İsteğe bağlı arşiv"}
+                      {isEn ? "1 day (24h)" : "1 gün (24 sa)"}
                     </td>
                   </tr>
                   <tr>
