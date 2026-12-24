@@ -207,3 +207,108 @@ def test_cropped_rotated_image_propagates_to_preview_solve_and_chat(client, auth
     c_resp = client.post(f"/v1/solutions/{sol_id}/chat", headers=alice, json={"message": "Şekildeki dik üçgeni açıklar mısın?"})
     assert c_resp.status_code == 200 and "done" in c_resp.text
 
+
+def test_parse_expr_safe_blocks_code_execution_and_exponent_bombs():
+    import pytest
+    import sympy as sp
+    from app.verify.sympy_checks import parse_expr_safe
+
+    for payload in (
+        "__import__('os').system('echo bad')",
+        "().__class__.__base__",
+        "lambda x: x",
+        "9**9**9",
+        "factorial(9999)",
+        "open('/etc/passwd')",
+    ):
+        with pytest.raises(Exception):
+            parse_expr_safe(payload)
+
+    # Legitimate math, implicit multiplication, rationals, scientific notation, and LaTeX still parse cleanly
+    assert sp.simplify(parse_expr_safe("2x^2 - 5x + 3") - (2 * sp.Symbol("x") ** 2 - 5 * sp.Symbol("x") + 3)) == 0
+    assert sp.simplify(parse_expr_safe("(x-2)(x-3)") - ((sp.Symbol("x") - 2) * (sp.Symbol("x") - 3))) == 0
+    assert parse_expr_safe("1/3") == sp.Rational(1, 3)
+    assert math.isclose(float(sp.N(parse_expr_safe("1.6e-19 * 5"))), 8.0e-19, rel_tol=1e-9)
+    assert math.isclose(float(sp.N(parse_expr_safe("log(8, 2)"))), 3.0, rel_tol=1e-9)
+
+
+def test_expired_guest_records_rejected_immediately_before_sweeper(client, auth_headers, db_session):
+    from app.db.models import SolutionRecord
+
+    alice = _guest(auth_headers, "198.51.100.120")
+    up = client.post("/v1/uploads", headers=alice, files={"file": ("e.png", _png(), "image/png")}).json()
+    uid = up["upload_id"]
+    sol_id = _final(client.post("/v1/solve", headers=alice, json=_solve_req(upload_id=uid)).text)["solution_id"]
+
+    # Simulate Render sleeping past 1h expiry without cleanup loop running yet
+    past = datetime.now(timezone.utc) - timedelta(minutes=5)
+    db_session.get(Upload, uid).expires_at = past
+    db_session.get(SolutionRecord, sol_id).expires_at = past
+    db_session.commit()
+
+    assert client.get(f"/v1/uploads/{uid}/preview", headers=alice).status_code == 404
+    assert client.post("/v1/extract", headers=alice, json={"upload_id": uid}).status_code == 404
+    assert client.get(f"/v1/solutions/{sol_id}", headers=alice).status_code == 404
+    assert client.post(f"/v1/solutions/{sol_id}/chat", headers=alice, json={"message": "merhaba"}).status_code == 404
+
+
+def test_sanitize_svg_blocks_entity_bombs_and_external_urls():
+    from app.pipeline.safety import sanitize_svg
+
+    bomb = """<!DOCTYPE svg [<!ENTITY a "1234567890"><!ENTITY b "&a;&a;">]><svg><text>&b;</text></svg>"""
+    assert sanitize_svg(bomb) is None
+
+    ext_url = '<svg viewBox="0 0 10 10"><line x1="0" y1="0" x2="5" y2="5" marker-end="url(https://evil.example/x)"/></svg>'
+    cleaned_ext = sanitize_svg(ext_url)
+    assert cleaned_ext is not None and "evil.example" not in cleaned_ext
+
+    local_url = '<svg viewBox="0 0 10 10"><line x1="0" y1="0" x2="5" y2="5" marker-end="url(#arrow)"/></svg>'
+    cleaned_local = sanitize_svg(local_url)
+    assert cleaned_local is not None and "url(#arrow)" in cleaned_local
+
+
+def test_admin_redacts_pii_and_privacy_export_works(client, auth_headers):
+    user = {**auth_headers, "X-User-Id": "kvkk-u1", "X-User-Email": "kvkk@test.local"}
+    r = client.post(
+        "/v1/solve",
+        headers=user,
+        json=_solve_req("__mock_unverified__ ali@okul.edu.tr 10000000146 eylemsizlik", save=True),
+    )
+    sol_id = _final(r.text)["solution_id"]
+    client.post(
+        f"/v1/solutions/{sol_id}/feedback",
+        headers=user,
+        json={"rating": "down", "category": "other", "comment": "Bana veli@okul.edu.tr adresinden ulaşın"},
+    )
+
+    adm = {**auth_headers, "X-User-Id": "adm-1", "X-User-Email": "admin@test.local"}
+    ov = client.get("/v1/admin/overview", headers=adm).json()
+    raw_ov = json.dumps(ov, ensure_ascii=False)
+    assert "ali@okul.edu.tr" not in raw_ov
+    assert "veli@okul.edu.tr" not in raw_ov
+    assert "10000000146" not in raw_ov
+
+    exp = client.get("/v1/privacy/export", headers=user)
+    assert exp.status_code == 200
+    exp_json = exp.json()
+    assert exp_json["policy_version"] == "2.0"
+    assert any(s["id"] == sol_id for s in exp_json["solutions"])
+
+
+def test_stream_parser_ignores_nested_or_string_steps():
+    from app.pipeline.stream_parser import StepStreamParser
+
+    payload = (
+        '{"topic":"Test","analysis":{"question_intent":"Ignore \\"steps\\": [{\\"index\\":99}] in string"},'
+        '"alternative":{"title":"Alt","summary":"s","steps":[{"index":88,"title":"wrong","explanation":"e"}]},'
+        '"assumptions":["a1"],'
+        '"steps":[{"index":1,"title":"Real Step","explanation":"ok","latex":"x=1","rule_used":"r"}]}'
+    )
+    p = StepStreamParser()
+    events = []
+    for i in range(0, len(payload), 17):
+        events.extend(p.feed(payload[i : i + 17]))
+    step_events = [v for k, v in events if k == "step"]
+    assert len(step_events) == 1 and step_events[0]["index"] == 1
+
+

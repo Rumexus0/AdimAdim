@@ -10,6 +10,8 @@ from PIL import Image, ImageOps
 import pillow_heif
 
 pillow_heif.register_heif_opener()
+# Process-wide safety ceiling against decompression bombs (per-call max_pixels check runs below).
+Image.MAX_IMAGE_PIXELS = 50_000_000
 
 ImageKind = Literal["jpeg", "png", "webp", "heic"]
 _HEIC_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"}
@@ -74,14 +76,12 @@ def normalize_image(
             "Desteklenmeyen dosya biçimi. Yalnızca JPG, PNG, WEBP veya HEIC yükleyebilirsiniz.",
         )
 
-    old_limit = Image.MAX_IMAGE_PIXELS
-    Image.MAX_IMAGE_PIXELS = max_pixels
     try:
         with Image.open(io.BytesIO(data)) as raw:
-            raw.load()
             orig_w, orig_h = raw.size
             if orig_w * orig_h > max_pixels:
                 raise UploadValidationError("image_too_large", "Görüntü çözünürlüğü çok yüksek.")
+            raw.load()
             transposed = ImageOps.exif_transpose(raw)
             if transposed.mode in ("RGBA", "LA") or (
                 transposed.mode == "P" and "transparency" in transposed.info
@@ -98,8 +98,6 @@ def normalize_image(
         raise UploadValidationError("image_too_large", "Görüntü çözünürlüğü sınırı aşıyor.") from exc
     except Exception as exc:
         raise UploadValidationError("corrupt_image", "Görüntü dosyası okunamadı veya bozuk.") from exc
-    finally:
-        Image.MAX_IMAGE_PIXELS = old_limit
 
     w, h = rgb.size
     longest = max(w, h)

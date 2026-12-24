@@ -9,7 +9,7 @@ from app.schemas.formal import ForceItem, FormalProblem
 from app.schemas.solution import CheckResult, FinalAnswer
 from app.schemas.visual import Vector
 from app.tools.units import parse_quantity
-from app.verify.sympy_checks import _LOCAL_FUNCS
+from app.verify.sympy_checks import parse_expr_safe
 
 
 def net_force(vectors: list[tuple[float, float]]) -> tuple[float, float, float, float]:
@@ -47,7 +47,7 @@ def check_forces(formal: FormalProblem, final_answer: FinalAnswer, visual_vector
 
     for f in formal.forces:
         try:
-            expr = sp.sympify(f.magnitude.replace("^", "**"), locals=_LOCAL_FUNCS)
+            expr = parse_expr_safe(f.magnitude)
             m = float(expr.subs(q_vals))
             vecs.append((m, float(f.direction_deg)))
         except Exception:
@@ -74,7 +74,7 @@ def check_forces(formal: FormalProblem, final_answer: FinalAnswer, visual_vector
         try:
             env = dict(q_vals)
             env.update({"Fx": fx, "Fy": fy, "F_net": mag, "angle": ang})
-            expr = sp.sympify(formal.target_expr.replace("^", "**"), locals=_LOCAL_FUNCS)
+            expr = parse_expr_safe(formal.target_expr)
             comp = float(expr.subs(env))
             claimed = float(final_answer.value[0] if isinstance(final_answer.value, list) else final_answer.value)
             ok = math.isclose(comp, claimed, rel_tol=max(formal.tolerance_rel, 0.01), abs_tol=1e-5)

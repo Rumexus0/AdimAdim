@@ -102,7 +102,11 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
             className="hidden"
             data-testid="file-input"
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              handleFile(f);
+            }}
           />
           <input
             ref={camRef}
@@ -110,7 +114,11 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
             accept="image/*"
             capture="environment"
             className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              handleFile(f);
+            }}
           />
           <button type="button" className="btn-primary" disabled={uploading} onClick={() => fileRef.current?.click()}>
             <Upload className="h-4 w-4" strokeWidth={1.6} />

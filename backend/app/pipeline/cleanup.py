@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.db.models import CacheEntry, RequestLog, SolutionRecord, Upload, UsageCounter
+from app.db.models import CacheEntry, Feedback, RequestLog, SolutionRecord, Upload, UsageCounter
 from app.logging import get_logger
 
 log = get_logger(__name__)
@@ -35,15 +35,26 @@ def run_cleanup_once(db: Session, *, now: datetime | None = None) -> dict[str, i
             db.delete(u)
             deleted_uploads += 1
 
+    expired_sol_ids: list[str] = []
     sols = db.execute(select(SolutionRecord).where(SolutionRecord.saved.is_(False))).scalars().all()
     for sol in sols:
         if sol.expires_at is not None and _as_utc(sol.expires_at) <= ts:
+            expired_sol_ids.append(sol.id)
             db.delete(sol)
             deleted_solutions += 1
 
     usage_cutoff_day = (ts - timedelta(days=14)).strftime("%Y-%m-%d")
     cache_cutoff = ts - timedelta(days=30)
     logs_cutoff = ts - timedelta(days=90)
+
+    deleted_feedback = 0
+    if expired_sol_ids:
+        deleted_feedback += int(
+            db.execute(delete(Feedback).where(Feedback.solution_id.in_(expired_sol_ids))).rowcount or 0
+        )
+    deleted_feedback += int(
+        db.execute(delete(Feedback).where(Feedback.created_at < logs_cutoff)).rowcount or 0
+    )
 
     deleted_usage = int(
         db.execute(delete(UsageCounter).where(UsageCounter.day < usage_cutoff_day)).rowcount or 0

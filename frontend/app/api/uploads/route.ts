@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
 import { verifyTurnstile } from "@/lib/turnstile";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   const { headers, user, ip } = await getBackendHeaders(req.headers);
   const form = await req.formData();

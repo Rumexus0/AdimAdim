@@ -134,9 +134,9 @@
     "sigFigs": "Anlamlı basamak (otomatik)"
   },
   "consent": {
-    "title": "Gizlilik ve Açık Rıza",
-    "body": "Yüklediğin soru fotoğrafları yalnızca soruyu okumak ve çözmek için işlenir. 'Geçmişe kaydet' seçeneğini işaretlemediğin sürece görseller 1 saat içinde otomatik olarak silinir ve log kayıtlarında kişisel veri tutulmaz.",
-    "link": "KVKK / GDPR Aydınlatma Metnini Oku",
-    "accept": "Okudum, onaylıyorum"
+    "title": "KVKK Aydınlatma ve Yurt Dışı İşleme Açık Rıza Bildirimi",
+    "body": "Yalnızca zorunlu teknik çerezler kullanılır (reklam/izleme çerezi yoktur). Yüklediğin soru görselleri EXIF/konum verisi silinerek okuma ve çözüm amacıyla yurt dışındaki bulut yapay zekâ altyapısına (Google Gemini API ve AB/ABD barındırma sunucuları) iletilir; 'Kalıcı Kaydet' seçilmedikçe 1 saat sonunda otomatik imha edilir.",
+    "link": "KVKK Aydınlatma Metni, Çerez ve Yurt Dışı Aktarım Detayları",
+    "accept": "Aydınlatmayı okudum, açık rıza veriyorum"
   }
 }

@@ -271,6 +271,32 @@ async def _formalize_independent(
         return None, Usage(model=model)
 
 
+def _build_final_payload(
+    solution_id: str,
+    sol: Solution,
+    s: Settings,
+    *,
+    local_engine: str | None = None,
+) -> dict:
+    out = {
+        "solution_id": solution_id,
+        "share_token": compute_share_token(solution_id, s),
+        "analysis": sol.analysis.model_dump(mode="json") if sol.analysis else None,
+        "final_answer": sol.final_answer.model_dump(mode="json"),
+        "common_mistakes": sol.common_mistakes,
+        "similar_problem": sol.similar_problem,
+        "alternative": sol.alternative.model_dump(mode="json") if sol.alternative else None,
+        "constants_used": [c.model_dump(mode="json") for c in sol.constants_used],
+        "variable_cases": [vc.model_dump(mode="json") for vc in sol.variable_cases],
+        "fbd_svg": sol.fbd_svg,
+        "topic": sol.topic,
+        "difficulty": sol.difficulty,
+    }
+    if local_engine is not None:
+        out["local_engine"] = local_engine
+    return out
+
+
 def _persist_solution(
     db: Session,
     *,
@@ -399,24 +425,7 @@ async def solve_stream(
         for st in local_sol.steps:
             yield sse("step", st)
         yield sse("verification", local_sol.verification)
-        yield sse(
-            "final",
-            {
-                "solution_id": solution_id,
-                "share_token": compute_share_token(solution_id, s),
-                "local_engine": local_engine,
-                "analysis": local_sol.analysis.model_dump(mode="json") if local_sol.analysis else None,
-                "final_answer": local_sol.final_answer.model_dump(mode="json"),
-                "common_mistakes": local_sol.common_mistakes,
-                "similar_problem": local_sol.similar_problem,
-                "alternative": local_sol.alternative.model_dump(mode="json") if local_sol.alternative else None,
-                "constants_used": [c.model_dump(mode="json") for c in local_sol.constants_used],
-                "variable_cases": [vc.model_dump(mode="json") for vc in local_sol.variable_cases],
-                "fbd_svg": local_sol.fbd_svg,
-                "topic": local_sol.topic,
-                "difficulty": local_sol.difficulty,
-            },
-        )
+        yield sse("final", _build_final_payload(solution_id, local_sol, s, local_engine=local_engine))
         _persist_solution(
             db, solution_id=solution_id, req=req, solution=local_sol, user_id=user_id, client_key=client_key,
             prompt_version="local:v1", model_used=local_engine, latency_ms=int((time.perf_counter() - t0) * 1000), cost_usd=0.0, s=s,
@@ -452,23 +461,7 @@ async def solve_stream(
         for st in sol.steps:
             yield sse("step", st)
         yield sse("verification", sol.verification)
-        yield sse(
-            "final",
-            {
-                "solution_id": solution_id,
-                "share_token": compute_share_token(solution_id, s),
-                "analysis": sol.analysis.model_dump(mode="json") if sol.analysis else None,
-                "final_answer": sol.final_answer.model_dump(mode="json"),
-                "common_mistakes": sol.common_mistakes,
-                "similar_problem": sol.similar_problem,
-                "alternative": sol.alternative.model_dump(mode="json") if sol.alternative else None,
-                "constants_used": [c.model_dump(mode="json") for c in sol.constants_used],
-                "variable_cases": [vc.model_dump(mode="json") for vc in sol.variable_cases],
-                "fbd_svg": sol.fbd_svg,
-                "topic": sol.topic,
-                "difficulty": sol.difficulty,
-            },
-        )
+        yield sse("final", _build_final_payload(solution_id, sol, s))
         _persist_solution(
             db, solution_id=solution_id, req=req, solution=sol, user_id=user_id, client_key=client_key,
             prompt_version=prompt_ver, model_used=model, latency_ms=int((time.perf_counter() - t0) * 1000), cost_usd=0.0, s=s,
@@ -603,6 +596,9 @@ async def solve_stream(
                 total_usage.output_tokens += rep_usage.output_tokens
                 total_usage.cost_usd = round(total_usage.cost_usd + rep_usage.cost_usd, 6)
                 repaired.fbd_svg = sanitize_svg(repaired.fbd_svg)
+                inferred2 = infer_final_choice(req.question.choices, repaired)
+                if inferred2:
+                    repaired.final_answer.choice = inferred2
                 ver2 = await asyncio.to_thread(
                     verify_solution,
                     question=req.question,
@@ -612,9 +608,6 @@ async def solve_stream(
                     use_sympy_subprocess=use_sympy_subprocess,
                 )
                 if ver2.status != "failed":
-                    inferred2 = infer_final_choice(req.question.choices, repaired)
-                    if inferred2:
-                        repaired.final_answer.choice = inferred2
                     solution = repaired
                     ver = ver2
                     yield sse("reset", {"reason": "verification_repair"})
@@ -685,23 +678,7 @@ async def solve_stream(
 
         # Emit verification BEFORE final answer (strict spec rule 4)
         yield sse("verification", solution.verification)
-        yield sse(
-            "final",
-            {
-                "solution_id": solution_id,
-                "share_token": compute_share_token(solution_id, s),
-                "analysis": solution.analysis.model_dump(mode="json") if solution.analysis else None,
-                "final_answer": solution.final_answer.model_dump(mode="json"),
-                "common_mistakes": solution.common_mistakes,
-                "similar_problem": solution.similar_problem,
-                "alternative": solution.alternative.model_dump(mode="json") if solution.alternative else None,
-                "constants_used": [c.model_dump(mode="json") for c in solution.constants_used],
-                "variable_cases": [vc.model_dump(mode="json") for vc in solution.variable_cases],
-                "fbd_svg": solution.fbd_svg,
-                "topic": solution.topic,
-                "difficulty": solution.difficulty,
-            },
-        )
+        yield sse("final", _build_final_payload(solution_id, solution, s))
 
         latency_ms = int((time.perf_counter() - t0) * 1000)
         if total_usage.cost_usd > 0 or total_usage.input_tokens > 0:

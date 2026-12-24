@@ -8,7 +8,7 @@ import sympy as sp
 from app.schemas.formal import FormalProblem
 from app.schemas.solution import CheckResult, FinalAnswer
 from app.tools.units import parse_quantity, parse_unit, same_dimension, ureg
-from app.verify.sympy_checks import _LOCAL_FUNCS
+from app.verify.sympy_checks import parse_expr_safe
 
 
 def check_numeric_with_units(formal: FormalProblem, final_answer: FinalAnswer) -> list[CheckResult]:
@@ -36,7 +36,7 @@ def check_numeric_with_units(formal: FormalProblem, final_answer: FinalAnswer) -
     if not formal.target_expr or final_answer.value is None:
         return checks
     try:
-        expr = sp.sympify(formal.target_expr.replace("^", "**"), locals=_LOCAL_FUNCS)
+        expr = parse_expr_safe(formal.target_expr)
         try:
             expr = sp.simplify(sp.expand_log(expr, force=True))
         except Exception:

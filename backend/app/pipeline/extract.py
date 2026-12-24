@@ -1,6 +1,7 @@
 """Extraction pipeline: crop/rotate -> CLAHE -> optional tiling -> LLM -> OpenCV/RDKit -> safety -> cache."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import time
 
@@ -59,14 +60,18 @@ async def run_extraction(
         ext = ExtractionResult.model_validate(cached)
         return ext, {"cached": True, "latency_ms": int((time.perf_counter() - t0) * 1000), "cost_usd": 0.0}
 
-    png_bytes = read_upload_bytes(upload)
-    if png_bytes is None:
-        raise FileNotFoundError("Uploaded image bytes not found on disk or database")
-    cropped = apply_crop_rotate(png_bytes, crop, rotation)  # type: ignore[arg-type]
-    enhanced_png, _gray = preprocess_for_llm(cropped)
-    bgr = bytes_to_bgr(cropped)
-    faces = detect_faces(cropped)
-    tiles = make_tiles(enhanced_png, original_longest_side=max(upload.width, upload.height))
+    def _prepare_images_sync():
+        png_bytes = read_upload_bytes(upload)
+        if png_bytes is None:
+            raise FileNotFoundError("Uploaded image bytes not found on disk or database")
+        cropped = apply_crop_rotate(png_bytes, crop, rotation)  # type: ignore[arg-type]
+        enhanced_png, _gray = preprocess_for_llm(cropped)
+        bgr_arr = bytes_to_bgr(cropped)
+        detected_faces = detect_faces(cropped)
+        tile_list = make_tiles(enhanced_png, original_longest_side=max(upload.width, upload.height))
+        return enhanced_png, bgr_arr, detected_faces, tile_list
+
+    enhanced_png, bgr, faces, tiles = await asyncio.to_thread(_prepare_images_sync)
 
     parts: list[Part] = [
         Part(
@@ -120,14 +125,17 @@ async def run_extraction(
                 )
 
     # Numerical enrichment on visual_data: OpenCV graph calibration & RDKit chemistry checks
-    for q in ext.questions:
-        if q.visual_data is not None:
-            if q.visual_data.axes:
-                calibrate_visual_data(bgr, q.visual_data)
-            if q.visual_data.chemistry_structures:
-                enrich_chemistry_structures(q.visual_data.chemistry_structures)
-            if q.confidence < 0.4:
-                ext.retake_suggested = True
+    def _enrich_visuals_sync() -> None:
+        for q in ext.questions:
+            if q.visual_data is not None:
+                if q.visual_data.axes:
+                    calibrate_visual_data(bgr, q.visual_data)
+                if q.visual_data.chemistry_structures:
+                    enrich_chemistry_structures(q.visual_data.chemistry_structures)
+                if q.confidence < 0.4:
+                    ext.retake_suggested = True
+
+    await asyncio.to_thread(_enrich_visuals_sync)
 
     if ext.image_quality == "poor":
         ext.retake_suggested = True

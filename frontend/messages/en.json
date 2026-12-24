@@ -134,9 +134,9 @@
     "sigFigs": "Significant figures (auto)"
   },
   "consent": {
-    "title": "Privacy & Explicit Consent",
-    "body": "Uploaded photos are processed solely to read and solve your question. Unless you opt in to save history, images are automatically deleted within 1 hour and logs never store personal data.",
-    "link": "Read Privacy & GDPR/KVKK Notice",
-    "accept": "I understand and consent"
+    "title": "KVKK / GDPR Privacy Notice & Cross-Border AI Consent",
+    "body": "We use strictly necessary session/preference storage only (no ad or tracking cookies). Uploaded question images are stripped of EXIF/GPS metadata and sent to cloud AI infrastructure (Google Gemini API and EU/US hosting) strictly to extract and solve your question, then automatically purged after 1 hour unless you save them.",
+    "link": "Read Full KVKK / GDPR Privacy, Cookie & Subprocessor Notice",
+    "accept": "I acknowledge & consent"
   }
 }

@@ -7,7 +7,7 @@ import shutil
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -154,6 +154,7 @@ def delete_single_solution(
         raise HTTPException(status_code=403, detail="Bu çözüme erişim yetkiniz yok.")
     linked_upload_id = rec.upload_id
     owner_id = rec.user_id
+    db.execute(delete(Feedback).where(Feedback.solution_id == solution_id))
     db.delete(rec)
     db.flush()
 
@@ -217,7 +218,7 @@ def get_solution(
 
 
 class ConsentInput(BaseModel):
-    policy_version: str = "1.0"
+    policy_version: str = "2.0"
     save_history_opt_in: bool = False
 
 
@@ -236,6 +237,78 @@ def record_consent(
     db.add(rec)
     db.commit()
     return {"ok": True, "id": rec.id}
+
+
+@router.get("/privacy/export")
+def export_user_data(
+    caller: Caller = Depends(get_caller),
+    db: Session = Depends(get_db),
+) -> dict:
+    """KVKK Art. 11 / GDPR Art. 15 & 20 right of access and data portability."""
+    if not caller.user_id:
+        raise HTTPException(status_code=401, detail="Giriş yapmanız gerekiyor.")
+
+    sols = (
+        db.execute(
+            select(SolutionRecord)
+            .where(SolutionRecord.user_id == caller.user_id)
+            .order_by(SolutionRecord.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    fbs = (
+        db.execute(select(Feedback).where(Feedback.user_id == caller.user_id).order_by(Feedback.id.desc()))
+        .scalars()
+        .all()
+    )
+    cons = (
+        db.execute(
+            select(ConsentRecord)
+            .where(ConsentRecord.subject_key == f"u:{caller.user_id}")
+            .order_by(ConsentRecord.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "policy_version": "2.0",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "solutions": [
+            {
+                "id": s.id,
+                "subject": s.subject,
+                "topic": s.topic,
+                "difficulty": s.difficulty,
+                "mode": s.mode,
+                "saved": s.saved,
+                "verification_status": s.verification_status,
+                "question": s.question_json,
+                "solution": s.solution_json,
+                "created_at": s.created_at.isoformat(),
+            }
+            for s in sols
+        ],
+        "feedback": [
+            {
+                "id": f.id,
+                "solution_id": f.solution_id,
+                "rating": f.rating,
+                "category": f.category,
+                "comment": f.comment,
+                "created_at": f.created_at.isoformat(),
+            }
+            for f in fbs
+        ],
+        "consents": [
+            {
+                "policy_version": c.policy_version,
+                "save_history_opt_in": c.save_history_opt_in,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in cons
+        ],
+    }
 
 
 @router.delete("/privacy/account")
@@ -260,11 +333,17 @@ def delete_user_data(
         deleted["uploads"] += 1
 
     sols = db.execute(select(SolutionRecord).where(SolutionRecord.user_id == caller.user_id)).scalars().all()
+    sol_ids = [s.id for s in sols]
     for s in sols:
         db.delete(s)
         deleted["solutions"] += 1
 
-    fbs = db.execute(select(Feedback).where(Feedback.user_id == caller.user_id)).scalars().all()
+    fb_cond = (
+        or_(Feedback.user_id == caller.user_id, Feedback.solution_id.in_(sol_ids))
+        if sol_ids
+        else (Feedback.user_id == caller.user_id)
+    )
+    fbs = db.execute(select(Feedback).where(fb_cond)).scalars().all()
     for f in fbs:
         db.delete(f)
         deleted["feedback"] += 1

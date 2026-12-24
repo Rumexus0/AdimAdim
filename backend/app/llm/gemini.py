@@ -42,8 +42,26 @@ def order_candidates(primary: str, fallback_csv: str, now_ts: float | None = Non
 
 
 def _is_transient_error(exc: Exception) -> bool:
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        return True
     msg = str(exc)
     return any(tok in msg for tok in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "429", "RESOURCE_EXHAUSTED"))
+
+
+async def _iter_stream_with_timeout(
+    stream_coro,
+    *,
+    open_timeout: float,
+    chunk_timeout: float,
+):
+    stream = await asyncio.wait_for(stream_coro, timeout=open_timeout)
+    aiter = stream.__aiter__()
+    while True:
+        try:
+            chunk = await asyncio.wait_for(aiter.__anext__(), timeout=chunk_timeout)
+        except StopAsyncIteration:
+            break
+        yield chunk
 
 
 def _is_quota_error(exc: Exception) -> bool:
@@ -255,17 +273,23 @@ class GeminiProvider:
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
         last_exc: Exception | None = None
 
+        open_timeout = min(self.settings.llm_timeout_seconds, 18.0)
+        chunk_timeout = min(self.settings.llm_timeout_seconds, 22.0)
+
         for m_idx, target in enumerate(models):
             emitted = False
             active_cfg = cfg
             for think_try in range(2):
                 try:
-                    stream = await self._client.aio.models.generate_content_stream(
-                        model=target,
-                        contents=contents,
-                        config=active_cfg,
-                    )
-                    async for chunk in stream:
+                    async for chunk in _iter_stream_with_timeout(
+                        self._client.aio.models.generate_content_stream(
+                            model=target,
+                            contents=contents,
+                            config=active_cfg,
+                        ),
+                        open_timeout=open_timeout,
+                        chunk_timeout=chunk_timeout,
+                    ):
                         if usage_out is not None and getattr(chunk, "usage_metadata", None):
                             u = self._usage_from_resp(chunk, target)
                             usage_out.input_tokens = u.input_tokens
@@ -313,15 +337,21 @@ class GeminiProvider:
         cfg = self._config(system=system, schema=None, temperature=0.3)
         last_exc: Exception | None = None
 
+        open_timeout = min(self.settings.llm_timeout_seconds, 15.0)
+        chunk_timeout = min(self.settings.llm_timeout_seconds, 20.0)
+
         for target in models:
             emitted = False
             try:
-                stream = await self._client.aio.models.generate_content_stream(
-                    model=target,
-                    contents=contents,
-                    config=cfg,
-                )
-                async for chunk in stream:
+                async for chunk in _iter_stream_with_timeout(
+                    self._client.aio.models.generate_content_stream(
+                        model=target,
+                        contents=contents,
+                        config=cfg,
+                    ),
+                    open_timeout=open_timeout,
+                    chunk_timeout=chunk_timeout,
+                ):
                     if usage_out is not None and getattr(chunk, "usage_metadata", None):
                         u = self._usage_from_resp(chunk, target)
                         usage_out.input_tokens = u.input_tokens

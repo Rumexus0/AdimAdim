@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import secrets
@@ -79,12 +80,21 @@ def verify_share_token(solution_id: str, token: str | None, settings: Settings |
     return secrets.compare_digest(token.strip(), expected)
 
 
+def _is_expired(saved: bool, expires_at: datetime | None) -> bool:
+    if saved or expires_at is None:
+        return False
+    exp = expires_at if expires_at.tzinfo is not None else expires_at.replace(tzinfo=timezone.utc)
+    return exp <= datetime.now(timezone.utc)
+
+
 def assert_upload_access(
     up: Upload,
     caller: Caller,
     *,
     detail: str = "Bu görsele erişim yetkiniz yok.",
 ) -> None:
+    if _is_expired(bool(up.saved), up.expires_at):
+        raise HTTPException(status_code=404, detail="Yükleme bulunamadı veya süresi doldu.")
     if caller.is_admin:
         return
     if up.user_id:
@@ -104,8 +114,10 @@ def assert_solution_access(
     settings: Settings | None = None,
     detail: str = "Bu çözüme erişim yetkiniz yok.",
 ) -> bool:
-    """Verify caller owns the solution (or holds a valid read-only share_token).
+    """Verify solution has not expired and caller owns it (or holds a valid read-only share_token).
     Returns True when accessed strictly via read-only share token, False when owner/admin."""
+    if _is_expired(bool(rec.saved), rec.expires_at):
+        raise HTTPException(status_code=404, detail="Çözüm bulunamadı veya süresi doldu.")
     if caller.is_admin:
         return False
     if rec.user_id:

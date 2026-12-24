@@ -26,7 +26,7 @@ interface AdminOverview {
     exceeded: boolean;
     total_usd: number;
   };
-  recent_feedback: Array<{ id: number; solution_id: string; rating: string; category?: string; comment?: string }>;
+  recent_feedback: Array<{ id: number; solution_id: string; rating: string; category?: string; comment?: string; created_at?: string }>;
   review_queue: Array<{
     id: string;
     subject: string;
@@ -171,6 +171,50 @@ export default function AdminPage() {
                           </td>
                           <td className="py-2.5" style={{ color: "var(--text-muted)" }}>
                             {r.verification_detail}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="card p-5 space-y-3">
+              <h2 className="text-sm font-semibold">
+                {isEn
+                  ? "Recent User Feedback (PII-redacted)"
+                  : "Son Kullanıcı Geri Bildirimleri (Kişisel veriler maskelenmiş)"}
+              </h2>
+              {data.recent_feedback.length === 0 ? (
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  {isEn ? "No feedback submitted yet." : "Henüz kullanıcı geri bildirimi yok."}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b" style={{ borderColor: "var(--border-strong)", color: "var(--text-muted)" }}>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Rating" : "Değerlendirme"}</th>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Category" : "Kategori"}</th>
+                        <th className="py-2 pr-3 text-left font-medium">{isEn ? "Comment" : "Yorum"}</th>
+                        <th className="py-2 text-left font-medium">{isEn ? "Solution" : "Çözüm No"}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.recent_feedback.map((f) => (
+                        <tr key={f.id} className="border-b align-top" style={{ borderColor: "var(--border)" }}>
+                          <td className="py-2.5 pr-3 whitespace-nowrap font-medium" style={{ color: f.rating === "up" ? "var(--ok)" : "var(--bad)" }}>
+                            {f.rating === "up" ? (isEn ? "Helpful" : "Faydalı") : isEn ? "Issue" : "Sorunlu"}
+                          </td>
+                          <td className="py-2.5 pr-3 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>
+                            {f.category || "—"}
+                          </td>
+                          <td className="py-2.5 pr-3 max-w-md" style={{ color: "var(--text-secondary)" }}>
+                            {f.comment || "—"}
+                          </td>
+                          <td className="py-2.5 font-mono-num whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
+                            {f.solution_id.slice(0, 8)}
                           </td>
                         </tr>
                       ))}

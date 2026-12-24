@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 libgl1 libheif1 && rm -rf /var/lib/apt/lists/*
 
 COPY backend/pyproject.toml ./pyproject.toml
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]" pydantic pydantic-settings python-multipart sqlalchemy alembic "psycopg[binary]" httpx google-genai pillow pillow-heif numpy opencv-python-headless sympy "antlr4-python3-runtime==4.11.*" pint rdkit pyyaml
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]" pydantic pydantic-settings python-multipart sqlalchemy "psycopg[binary]" httpx google-genai pillow pillow-heif numpy opencv-python-headless sympy "antlr4-python3-runtime==4.11.*" pint rdkit pyyaml
 
 COPY backend/app ./app
 COPY prompts ./prompts

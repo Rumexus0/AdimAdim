@@ -35,7 +35,7 @@ export function ConsentDialog() {
       await fetch("/api/privacy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ policy_version: "1.0", save_history_opt_in: false }),
+        body: JSON.stringify({ policy_version: "2.0", save_history_opt_in: false }),
       });
     } catch {
       // best effort

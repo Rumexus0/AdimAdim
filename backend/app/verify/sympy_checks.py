@@ -1,6 +1,7 @@
 """Independent SymPy verification checks with hard wall-clock timeout isolation."""
 from __future__ import annotations
 
+import ast
 import atexit
 import math
 import multiprocessing as mp
@@ -17,45 +18,164 @@ from sympy.parsing.latex import parse_latex
 
 from app.schemas.solution import CheckResult
 
-_LOCAL_FUNCS = {
-    "sqrt": sp.sqrt,
-    "sin": sp.sin,
-    "cos": sp.cos,
-    "tan": sp.tan,
-    "asin": sp.asin,
-    "acos": sp.acos,
-    "atan": sp.atan,
-    "exp": sp.exp,
-    "log": sp.log,
-    "ln": sp.log,
-    "abs": sp.Abs,
-    "Abs": sp.Abs,
+_SAFE_CONSTS: dict[str, sp.Expr] = {
     "pi": sp.pi,
     "E": sp.E,
     "oo": sp.oo,
+    "I": sp.I,
+}
+
+_SAFE_CALLABLES: dict[str, Any] = {
+    "sqrt": sp.sqrt,
+    "cbrt": sp.cbrt,
+    "root": sp.root,
+    "sin": sp.sin,
+    "cos": sp.cos,
+    "tan": sp.tan,
+    "cot": sp.cot,
+    "sec": sp.sec,
+    "csc": sp.csc,
+    "asin": sp.asin,
+    "acos": sp.acos,
+    "atan": sp.atan,
+    "atan2": sp.atan2,
+    "sinh": sp.sinh,
+    "cosh": sp.cosh,
+    "tanh": sp.tanh,
+    "exp": sp.exp,
+    "log": sp.log,
+    "ln": sp.log,
+    "log10": lambda x: sp.log(x, 10),
+    "abs": sp.Abs,
+    "Abs": sp.Abs,
+    "sign": sp.sign,
+    "floor": sp.floor,
+    "ceiling": sp.ceiling,
+    "ceil": sp.ceiling,
     "factorial": sp.factorial,
     "binomial": sp.binomial,
+    "gcd": sp.gcd,
+    "lcm": sp.lcm,
+    "Min": sp.Min,
+    "Max": sp.Max,
+    "min": sp.Min,
+    "max": sp.Max,
+    "Rational": sp.Rational,
+    "Integer": sp.Integer,
+    "Float": sp.Float,
 }
+
+_LOCAL_FUNCS = {**_SAFE_CALLABLES, **_SAFE_CONSTS}
+
+_IMPLICIT_MUL_NUM_RE = re.compile(r"(?<![A-Za-z_0-9])(\d+(?:\.\d+)?)(?=[A-Za-z_(])")
+_IMPLICIT_MUL_PAREN_RE = re.compile(r"(\))(?=\s*[A-Za-z0-9_(])")
+
+
+def _eval_ast_to_sympy(node: ast.AST) -> sp.Expr:
+    if isinstance(node, ast.Expression):
+        return _eval_ast_to_sympy(node.body)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+            raise ValueError("Unsupported literal in math expression")
+        if isinstance(node.value, int):
+            if abs(node.value) > 10**18:
+                raise ValueError("Integer literal too large")
+            return sp.Integer(node.value)
+        if not math.isfinite(node.value):
+            raise ValueError("Non-finite float literal")
+        return sp.Float(node.value)
+    if isinstance(node, ast.Name):
+        name = node.id
+        if name.startswith("_") or len(name) > 32:
+            raise ValueError(f"Disallowed symbol name: {name}")
+        if name in _SAFE_CONSTS:
+            return _SAFE_CONSTS[name]
+        return sp.Symbol(name)
+    if isinstance(node, ast.UnaryOp):
+        operand = _eval_ast_to_sympy(node.operand)
+        if isinstance(node.op, ast.UAdd):
+            return operand
+        if isinstance(node.op, ast.USub):
+            return -operand
+        raise ValueError(f"Disallowed unary operator: {type(node.op).__name__}")
+    if isinstance(node, ast.BinOp):
+        lhs = _eval_ast_to_sympy(node.left)
+        rhs = _eval_ast_to_sympy(node.right)
+        if isinstance(node.op, ast.Add):
+            return lhs + rhs
+        if isinstance(node.op, ast.Sub):
+            return lhs - rhs
+        if isinstance(node.op, ast.Mult):
+            return lhs * rhs
+        if isinstance(node.op, ast.Div):
+            return lhs / rhs
+        if isinstance(node.op, ast.FloorDiv):
+            return lhs // rhs
+        if isinstance(node.op, ast.Mod):
+            return lhs % rhs
+        if isinstance(node.op, ast.Pow):
+            if rhs.is_Number:
+                exp_mag = abs(float(sp.N(rhs)))
+                if exp_mag > 200 and (lhs.is_Number or exp_mag > 1000):
+                    raise ValueError("Exponent magnitude exceeds safe bound")
+            return lhs**rhs
+        raise ValueError(f"Disallowed binary operator: {type(node.op).__name__}")
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.keywords:
+            raise ValueError("Disallowed function call syntax")
+        fn_name = node.func.id
+        fn = _SAFE_CALLABLES.get(fn_name)
+        if fn is None:
+            raise ValueError(f"Disallowed function: {fn_name}")
+        args = [_eval_ast_to_sympy(a) for a in node.args]
+        if fn_name == "factorial" and args and args[0].is_Number and float(sp.N(args[0])) > 500:
+            raise ValueError("Factorial argument exceeds safe bound")
+        return fn(*args)
+    raise ValueError(f"Disallowed AST node: {type(node).__name__}")
+
+
+def _parse_plain_ast(expr_str: str) -> sp.Expr:
+    """Safely parse a math string into a SymPy expression using Python's AST without `eval()`/`sympify()`."""
+    src = expr_str.strip().replace("^", "**").replace("−", "-").replace("–", "-")
+    if not src or len(src) > 400 or "__" in src:
+        raise ValueError("Invalid or unsafe math expression")
+    # Protect scientific notation like `1.6e-19` before inserting `*` for implicit multiplication
+    sci_tokens: list[str] = []
+    protected = re.sub(
+        r"\d+(?:\.\d+)?[eE][+\-]?\d+",
+        lambda m: (sci_tokens.append(m.group(0)), f"@@SCI{len(sci_tokens) - 1}@@")[1],
+        src,
+    )
+    expanded = _IMPLICIT_MUL_NUM_RE.sub(r"\1*", protected)
+    expanded = _IMPLICIT_MUL_PAREN_RE.sub(r"\1*", expanded)
+    for idx, tok in enumerate(sci_tokens):
+        expanded = expanded.replace(f"@@SCI{idx}@@", tok)
+    tree = ast.parse(expanded, mode="eval")
+    if sum(1 for _ in ast.walk(tree)) > 250:
+        raise ValueError("Expression AST too complex")
+    return _eval_ast_to_sympy(tree)
 
 
 def parse_expr_safe(text: str) -> sp.Expr:
     s = (text or "").strip()
     if not s:
         raise ValueError("Empty expression")
+    if len(s) > 500 or "__" in s:
+        raise ValueError("Unsafe or oversized expression")
     # Remove outer $ or \( \)
     s = re.sub(r"^\$+|\$+$", "", s).strip()
-    # Try plain SymPy syntax first when no LaTeX commands
+    s = re.sub(r"^\\\(|\\\)$", "", s).strip()
+    # Try AST-whitelisted plain syntax first when no LaTeX commands
     if "\\" not in s and "{" not in s:
         try:
-            return sp.sympify(s.replace("^", "**"), locals=_LOCAL_FUNCS)
+            return _parse_plain_ast(s)
         except Exception:
             pass
     # Strip trailing text/units like \text{ m}
     cleaned = re.sub(r"\\text\{[^}]*\}", "", s).strip()
-    try:
+    if "\\" in cleaned or "{" in cleaned:
         return parse_latex(cleaned)
-    except Exception:
-        return sp.sympify(cleaned.replace("^", "**"), locals=_LOCAL_FUNCS)
+    return _parse_plain_ast(cleaned)
 
 
 def _close(a: float, b: float, rel_tol: float) -> bool:

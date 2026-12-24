@@ -126,11 +126,15 @@ def audit_extraction_safety(ext: ExtractionResult, *, faces: list[list[float]] |
 
 
 def sanitize_svg(svg: str | None) -> str | None:
-    """Strict allowlist SVG sanitizer for optional free-body diagrams."""
+    """Strict allowlist SVG sanitizer for optional free-body diagrams (blocks XML entity bombs & external URLs)."""
     if not svg or not svg.strip():
         return None
+    raw = svg.strip()
+    low = raw.lower()
+    if len(raw) > 32_000 or "<!doctype" in low or "<!entity" in low:
+        return None
     try:
-        root = ET.fromstring(svg.strip())
+        root = ET.fromstring(raw)
     except ET.ParseError:
         return None
 
@@ -140,6 +144,17 @@ def sanitize_svg(svg: str | None) -> str | None:
     if _local(root.tag) != "svg":
         return None
 
+    def _safe_attr_val(v: str) -> bool:
+        lv = v.lower().strip()
+        if "javascript:" in lv or "data:" in lv:
+            return False
+        if "url(" in lv:
+            # Allow only internal fragment references like url(#arrow)
+            for m in re.finditer(r"url\(\s*['\"]?([^)'\"\s]+)", lv):
+                if not m.group(1).startswith("#"):
+                    return False
+        return True
+
     def _clean(el: ET.Element) -> ET.Element | None:
         tag = _local(el.tag)
         if tag not in _ALLOWED_SVG_TAGS:
@@ -147,7 +162,7 @@ def sanitize_svg(svg: str | None) -> str | None:
         clean_el = ET.Element(tag)
         for k, v in el.attrib.items():
             attr = _local(k)
-            if attr in _ALLOWED_SVG_ATTRS and "javascript:" not in v.lower() and "data:" not in v.lower():
+            if attr in _ALLOWED_SVG_ATTRS and _safe_attr_val(v):
                 clean_el.set(attr, v)
         clean_el.text = el.text
         clean_el.tail = el.tail

@@ -11,6 +11,7 @@ from app.db.models import DailySpend, Feedback, RequestLog, SolutionRecord
 from app.db.session import get_db
 from app.deps import Caller, require_admin
 from app.llm.cost import utc_day
+from app.logging import redact
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
 
@@ -89,7 +90,7 @@ def admin_overview(
                 "solution_id": f.solution_id,
                 "rating": f.rating,
                 "category": f.category,
-                "comment": f.comment,
+                "comment": redact(f.comment) if f.comment else None,
                 "created_at": f.created_at.isoformat(),
             }
             for f in recent_fb
@@ -101,8 +102,8 @@ def admin_overview(
                 "topic": r.topic,
                 "verification_status": r.verification_status,
                 "has_unreadable": r.has_unreadable,
-                "question_text": (r.question_json.get("plain_text") or "")[:240],
-                "verification_detail": (r.solution_json.get("verification") or {}).get("detail", ""),
+                "question_text": redact((r.question_json.get("plain_text") or "")[:240]),
+                "verification_detail": redact((r.solution_json.get("verification") or {}).get("detail", "")),
                 "created_at": r.created_at.isoformat(),
             }
             for r in review_rows

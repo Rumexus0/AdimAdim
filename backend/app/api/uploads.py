@@ -1,6 +1,7 @@
 """Upload endpoint: magic-byte validation, EXIF strip, PNG re-encode, face PII check, 1h TTL."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import uuid
@@ -22,6 +23,21 @@ from app.tools.faces import detect_faces
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
 
 
+def _normalize_and_store_sync(raw: bytes, settings: Settings) -> tuple[str, Path, object, list[list[float]]]:
+    norm = normalize_image(
+        raw,
+        max_bytes=settings.max_upload_bytes,
+        max_pixels=settings.max_pixels,
+    )
+    upload_id = str(uuid.uuid4())
+    uploads_dir = settings.data_dir / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    file_path = uploads_dir / f"{upload_id}.png"
+    file_path.write_bytes(norm.png_bytes)
+    faces = detect_faces(norm.png_bytes)
+    return upload_id, file_path, norm, faces
+
+
 @router.post("")
 async def create_upload(
     file: UploadFile = File(...),
@@ -35,21 +51,9 @@ async def create_upload(
     # Read up to max_upload_bytes + 1 so oversized payloads are rejected early
     raw = await file.read(settings.max_upload_bytes + 1)
     try:
-        norm = normalize_image(
-            raw,
-            max_bytes=settings.max_upload_bytes,
-            max_pixels=settings.max_pixels,
-        )
+        upload_id, file_path, norm, faces = await asyncio.to_thread(_normalize_and_store_sync, raw, settings)
     except UploadValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
-
-    upload_id = str(uuid.uuid4())
-    uploads_dir = settings.data_dir / "uploads"
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-    file_path = uploads_dir / f"{upload_id}.png"
-    file_path.write_bytes(norm.png_bytes)
-
-    faces = detect_faces(norm.png_bytes)
     now = datetime.now(timezone.utc)
     rec = Upload(
         id=upload_id,

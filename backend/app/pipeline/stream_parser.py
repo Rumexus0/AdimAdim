@@ -44,22 +44,49 @@ class StepStreamParser:
         return events
 
     def _find_key_array_open(self, key_literal: str) -> int | None:
+        """Find `[` for a top-level key (`brace_depth == 1`, outside strings) so nested objects or
+        string contents mentioning `"steps": [` never hijack stream parsing."""
         buf = self._buf
-        pos = buf.find(key_literal)
-        if pos == -1:
-            return None
-        i = pos + len(key_literal)
         n = len(buf)
-        while i < n and buf[i] in " \t\r\n":
+        klen = len(key_literal)
+        brace_depth = 0
+        bracket_depth = 0
+        in_str = False
+        esc = False
+        i = 0
+        while i < n:
+            ch = buf[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+                i += 1
+                continue
+            if ch == '"':
+                if brace_depth == 1 and bracket_depth == 0 and buf.startswith(key_literal, i):
+                    j = i + klen
+                    while j < n and buf[j] in " \t\r\n":
+                        j += 1
+                    if j < n and buf[j] == ":":
+                        j += 1
+                        while j < n and buf[j] in " \t\r\n":
+                            j += 1
+                        if j < n and buf[j] == "[":
+                            return j
+                in_str = True
+            elif ch == "{":
+                brace_depth += 1
+            elif ch == "}":
+                brace_depth = max(0, brace_depth - 1)
+            elif ch == "[":
+                bracket_depth += 1
+            elif ch == "]":
+                bracket_depth = max(0, bracket_depth - 1)
             i += 1
-        if i >= n or buf[i] != ":":
-            return None
-        i += 1
-        while i < n and buf[i] in " \t\r\n":
-            i += 1
-        if i >= n or buf[i] != "[":
-            return None
-        return i
+        return None
 
     def _try_extract_array(self, key_literal: str) -> list | None:
         start = self._find_key_array_open(key_literal)
