@@ -61,15 +61,27 @@ def test_magic_bytes_each_format():
 
 
 def test_pdf_renamed_jpg_rejected(client, auth_headers):
-    pdf = b"%PDF-1.7\n1 0 obj <<>> endobj\n%%EOF"
-    assert sniff_type(pdf) is None
-    r = client.post(
+    # Unsupported script/executable disguised as .jpg is strictly rejected by magic bytes
+    fake_exe = b"MZ\x90\x00\x03\x00\x00\x00<html><script>alert(1)</script></html>"
+    assert sniff_type(fake_exe) is None
+    r_exe = client.post(
         "/v1/uploads",
         headers=auth_headers,
-        files={"file": ("homework.jpg", pdf, "image/jpeg")},
+        files={"file": ("homework.jpg", fake_exe, "image/jpeg")},
     )
-    assert r.status_code == 400
-    assert r.json()["detail"]["code"] == "unsupported_format"
+    assert r_exe.status_code == 400
+    assert r_exe.json()["detail"]["code"] == "unsupported_format"
+
+    # Real PDF magic bytes are now intentionally supported and validated by PDFium (malformed PDFs rejected)
+    bad_pdf = b"%PDF-1.7\n1 0 obj <<>> endobj\n%%EOF"
+    assert sniff_type(bad_pdf) == "pdf"
+    r_pdf = client.post(
+        "/v1/uploads",
+        headers=auth_headers,
+        files={"file": ("homework.jpg", bad_pdf, "image/jpeg")},
+    )
+    assert r_pdf.status_code == 400
+    assert r_pdf.json()["detail"]["code"] == "corrupt_pdf"
 
 
 def test_over_10mb_rejected_413(client, auth_headers):

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { flowReducer, initialFlowState } from "@/lib/flow";
+import { flowReducer, initialFlowState, type UploadInfo } from "@/lib/flow";
 import { subjectLabel, type Locale } from "@/lib/labels";
 import { consumeSSE } from "@/lib/sse";
 import type { ExtractedQuestion, ExtractionResult, FinalPayload, Mode, Step, Verification } from "@/lib/schemas";
@@ -61,6 +61,8 @@ export function SolverApp() {
     crop: { x: number; y: number; width: number; height: number } | null;
     rotation: 0 | 90 | 180 | 270;
   } | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [switchingPage, setSwitchingPage] = useState(false);
   const [slowHint, setSlowHint] = useState(false);
 
   const isWaitingBackend =
@@ -87,10 +89,12 @@ export function SolverApp() {
 
   const handleFile = async (file: File, turnstileToken?: string) => {
     setLastExtract(null);
+    setSourceFile(file);
     dispatch({ type: "START_UPLOAD" });
     try {
       const form = new FormData();
       form.append("file", file);
+      form.append("page", "1");
       if (turnstileToken) form.append("turnstile_token", turnstileToken);
       const res = await fetch("/api/uploads", { method: "POST", body: form });
       const raw = await res.text();
@@ -110,9 +114,43 @@ export function SolverApp() {
         dispatch({ type: "FAIL", message: msg, retryable: true });
         return;
       }
-      dispatch({ type: "UPLOAD_DONE", upload: data as unknown as Parameters<typeof dispatch>[0] extends { type: "UPLOAD_DONE"; upload: infer U } ? U : never });
+      dispatch({ type: "UPLOAD_DONE", upload: data as unknown as UploadInfo });
     } catch {
       dispatch({ type: "FAIL", message: "Yükleme sırasında bağlantı hatası oluştu.", retryable: true });
+    }
+  };
+
+  const handlePdfPageSelect = async (page: number) => {
+    if (!sourceFile || !state.upload || switchingPage) return;
+    setSwitchingPage(true);
+    setLastExtract(null);
+    try {
+      const form = new FormData();
+      form.append("file", sourceFile);
+      form.append("page", String(page));
+      if (state.upload.pdf_ticket) {
+        form.append("pdf_ticket", state.upload.pdf_ticket);
+      }
+      const res = await fetch("/api/uploads", { method: "POST", body: form });
+      const raw = await res.text();
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = null;
+      }
+      if (res.ok && data) {
+        const nextUpload = data as unknown as UploadInfo;
+        dispatch({
+          type: "UPLOAD_DONE",
+          upload: {
+            ...nextUpload,
+            pdf_ticket: nextUpload.pdf_ticket || state.upload.pdf_ticket,
+          },
+        });
+      }
+    } finally {
+      setSwitchingPage(false);
     }
   };
 
@@ -286,7 +324,12 @@ export function SolverApp() {
           <CropStep
             upload={state.upload}
             onConfirm={handleExtract}
-            onBack={() => dispatch({ type: "RESET" })}
+            onBack={() => {
+              setSourceFile(null);
+              dispatch({ type: "RESET" });
+            }}
+            onSelectPage={handlePdfPageSelect}
+            switchingPage={switchingPage}
           />
         )}
 

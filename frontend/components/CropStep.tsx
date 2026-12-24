@@ -3,18 +3,20 @@
 import { useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ArrowLeft, RotateCw, ScanText } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, FileText, Loader2, RotateCw, ScanText } from "lucide-react";
 import type { UploadInfo } from "@/lib/flow";
 
 interface CropStepProps {
   upload: UploadInfo;
   onConfirm: (crop: { x: number; y: number; width: number; height: number } | null, rotation: 0 | 90 | 180 | 270) => void;
   onBack: () => void;
+  onSelectPage?: (page: number) => void;
+  switchingPage?: boolean;
 }
 
 type AspectPreset = "photo" | "wide" | "16:9" | "4:3" | "1:1";
 
-export function CropStep({ upload, onConfirm, onBack }: CropStepProps) {
+export function CropStep({ upload, onConfirm, onBack, onSelectPage, switchingPage = false }: CropStepProps) {
   const t = useTranslations("crop");
   const isEn = useLocale() === "en";
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -75,25 +77,73 @@ export function CropStep({ upload, onConfirm, onBack }: CropStepProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={isEn ? "Crop aspect ratio" : "Kırpma çerçevesi oranı"}>
-        {presets.map((p) => {
-          const active = aspectPreset === p.id;
-          return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={isEn ? "Crop aspect ratio" : "Kırpma çerçevesi oranı"}>
+          {presets.map((p) => {
+            const active = aspectPreset === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setAspectPreset(p.id)}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors"
+                style={{
+                  borderColor: active ? "var(--accent)" : "var(--border)",
+                  backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                  color: active ? "var(--accent)" : "var(--text-secondary)",
+                }}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {(upload.page_count ?? 1) > 1 && onSelectPage && (
+          <div
+            className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs"
+            style={{ backgroundColor: "var(--surface-muted)", borderColor: "var(--border)" }}
+            data-testid="pdf-page-switcher"
+          >
+            <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <button
-              key={p.id}
               type="button"
-              onClick={() => setAspectPreset(p.id)}
-              className="rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors"
-              style={{
-                borderColor: active ? "var(--accent)" : "var(--border)",
-                backgroundColor: active ? "var(--accent-soft)" : "transparent",
-                color: active ? "var(--accent)" : "var(--text-secondary)",
-              }}
+              disabled={switchingPage || (upload.current_page ?? 1) <= 1}
+              onClick={() => onSelectPage((upload.current_page ?? 1) - 1)}
+              aria-label={isEn ? "Previous PDF page" : "Önceki PDF sayfası"}
+              className="btn-ghost p-1 min-h-0"
             >
-              {p.label}
+              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
-          );
-        })}
+            <select
+              aria-label={isEn ? "Select PDF page" : "PDF sayfası seç"}
+              disabled={switchingPage}
+              value={upload.current_page ?? 1}
+              onChange={(e) => onSelectPage(Number(e.target.value))}
+              className="bg-transparent font-mono-num font-medium focus:outline-none px-1"
+              style={{ color: "var(--text)" }}
+            >
+              {Array.from({ length: upload.page_count ?? 1 }, (_, i) => i + 1).map((pg) => (
+                <option key={pg} value={pg} style={{ backgroundColor: "var(--surface)", color: "var(--text)" }}>
+                  {isEn ? `Page ${pg} / ${upload.page_count}` : `Sayfa ${pg} / ${upload.page_count}`}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={switchingPage || (upload.current_page ?? 1) >= (upload.page_count ?? 1)}
+              onClick={() => onSelectPage((upload.current_page ?? 1) + 1)}
+              aria-label={isEn ? "Next PDF page" : "Sonraki PDF sayfası"}
+              className="btn-ghost p-1 min-h-0"
+            >
+              {switchingPage ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       <div

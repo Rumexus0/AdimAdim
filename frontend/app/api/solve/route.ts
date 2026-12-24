@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
+import { assertSameOrigin, enforceEdgeRateLimit, readBoundedBody } from "@/lib/security";
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const csrfErr = assertSameOrigin(req);
+  if (csrfErr) return csrfErr;
+  const rateErr = enforceEdgeRateLimit(req, "heavy");
+  if (rateErr) return rateErr;
+  const body = await readBoundedBody(req, 192 * 1024);
+  if (!body.ok) return body.res;
+
   const { headers } = await getBackendHeaders(req.headers);
-  const payload = await req.text();
   const upstream = await fetch(`${BACKEND_URL}/v1/solve`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: payload,
+    body: body.text,
   });
   if (!upstream.ok || !upstream.body) {
     return new NextResponse(await upstream.text(), {

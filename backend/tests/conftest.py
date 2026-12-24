@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings, get_settings
 from app.db.session import get_session_factory, init_engine
 from app.main import create_app
+from app.security_middleware import reset_security_shield_state
 
 
 @pytest.fixture()
@@ -42,6 +43,7 @@ def db_session(test_settings: Settings):
 
 @pytest.fixture()
 def client(test_settings: Settings):
+    reset_security_shield_state()
     init_engine(test_settings.database_url)
     test_settings.data_dir.mkdir(parents=True, exist_ok=True)
     app = create_app()

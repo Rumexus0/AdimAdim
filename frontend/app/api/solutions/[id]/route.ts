@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BACKEND_URL, getBackendHeaders } from "@/lib/backend";
+import { assertSameOrigin, enforceEdgeRateLimit } from "@/lib/security";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const rateErr = enforceEdgeRateLimit(req, "general");
+  if (rateErr) return rateErr;
   const { id } = await ctx.params;
   const { headers } = await getBackendHeaders(req.headers);
   const share = req.nextUrl.searchParams.get("share");
@@ -14,6 +17,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 }
 
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const csrfErr = assertSameOrigin(req);
+  if (csrfErr) return csrfErr;
+  const rateErr = enforceEdgeRateLimit(req, "general");
+  if (rateErr) return rateErr;
   const { id } = await ctx.params;
   const { headers } = await getBackendHeaders(req.headers);
   const upstream = await fetch(`${BACKEND_URL}/v1/solutions/${encodeURIComponent(id)}`, {

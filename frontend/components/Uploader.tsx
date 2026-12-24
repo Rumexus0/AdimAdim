@@ -18,7 +18,7 @@ interface UploaderProps {
 }
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
+const ALLOWED_EXT = /\.(jpe?g|png|webp|heic|heif|pdf)$/i;
 
 export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGuest = true }: UploaderProps) {
   const t = useTranslations("upload");
@@ -38,7 +38,7 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
       setLocalError(t("tooLarge"));
       return;
     }
-    const okType = file.type.startsWith("image/") || ALLOWED_EXT.test(file.name);
+    const okType = file.type.startsWith("image/") || file.type === "application/pdf" || ALLOWED_EXT.test(file.name);
     if (!okType) {
       setLocalError(t("badType"));
       return;
@@ -99,7 +99,7 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.heic,.heif,.pdf"
             className="hidden"
             data-testid="file-input"
             onChange={(e) => {

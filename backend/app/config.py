@@ -35,9 +35,14 @@ class Settings(BaseSettings):
     ip_hmac_secret: str = "dev-ip-secret-change-me"
 
     max_upload_bytes: int = 10 * 1024 * 1024
+    max_json_body_bytes: int = 256 * 1024
     max_pixels: int = 40_000_000
     upload_ttl_seconds: int = 3600
     cleanup_interval_seconds: int = 300
+
+    burst_heavy_per_min: int = 30
+    burst_general_per_min: int = 120
+    max_concurrent_heavy_per_client: int = 4
 
     guest_daily_limit: int = 5
     user_daily_limit: int = 50

@@ -128,8 +128,9 @@ def refund_quota(db: Session, *, subject_key: str, now: datetime | None = None) 
     db.commit()
 
 
-# Bounded in-memory per-minute upload burst limiter (prunes stale keys to avoid unbounded growth)
-_upload_windows: dict[str, deque[float]] = defaultdict(deque)
+# Bounded in-memory per-minute upload burst limiter (capped at 8,192 keys against spoofed-key OOM)
+_MAX_UPLOAD_KEYS = 8192
+_upload_windows: dict[str, deque[float]] = {}
 _last_prune_ts: float = 0.0
 
 
@@ -137,12 +138,17 @@ def check_upload_burst(client_key: str, *, max_per_minute: int = 20, now_ts: flo
     global _last_prune_ts
     t = now_ts if now_ts is not None else time.monotonic()
     cutoff = t - 60.0
-    if t - _last_prune_ts > 120.0 or len(_upload_windows) > 5000:
+    if t - _last_prune_ts > 60.0 or len(_upload_windows) >= _MAX_UPLOAD_KEYS:
         stale = [k for k, dq in _upload_windows.items() if not dq or dq[-1] < cutoff]
         for k in stale:
             _upload_windows.pop(k, None)
+        while len(_upload_windows) >= _MAX_UPLOAD_KEYS:
+            _upload_windows.pop(next(iter(_upload_windows)), None)
         _last_prune_ts = t
-    q = _upload_windows[client_key]
+    q = _upload_windows.get(client_key)
+    if q is None:
+        q = deque()
+        _upload_windows[client_key] = q
     while q and q[0] < cutoff:
         q.popleft()
     if len(q) >= max_per_minute:

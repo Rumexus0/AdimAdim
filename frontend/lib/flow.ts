@@ -18,6 +18,10 @@ export interface UploadInfo {
   height: number;
   sha256: string;
   faces_detected: number;
+  original_kind?: string;
+  page_count?: number;
+  current_page?: number;
+  pdf_ticket?: string;
 }
 
 export interface FlowState {

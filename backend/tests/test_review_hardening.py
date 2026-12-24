@@ -356,4 +356,119 @@ def test_deskew_shadow_tiling_and_pedagogical_local_solver():
     assert sol.key_takeaway
 
 
+def _make_pdf_bytes(page_sizes: list[tuple[int, int]]) -> bytes:
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument.new()
+    try:
+        for pw, ph in page_sizes:
+            p = doc.new_page(pw, ph)
+            p.close()
+        buf = io.BytesIO()
+        doc.save(buf)
+        return buf.getvalue()
+    finally:
+        doc.close()
+
+
+def test_multipage_pdf_upload_polyglot_block_and_page_selection(client, auth_headers):
+    alice = _guest(auth_headers, "198.51.100.201")
+    pdf_bytes = _make_pdf_bytes([(300, 400), (500, 300), (400, 400)])
+
+    # Page 1 upload rasterizes cleanly to PNG
+    r1 = client.post(
+        "/v1/uploads",
+        headers=alice,
+        files={"file": ("deneme.pdf", pdf_bytes, "application/pdf")},
+        data={"page": "1"},
+    )
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["original_kind"] == "pdf"
+    assert b1["page_count"] == 3 and b1["current_page"] == 1
+    prev1 = client.get(f"/v1/uploads/{b1['upload_id']}/preview", headers=alice)
+    assert prev1.status_code == 200 and prev1.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+    # Page 2 upload selects landscape page 2
+    r2 = client.post(
+        "/v1/uploads",
+        headers=alice,
+        files={"file": ("deneme.pdf", pdf_bytes, "application/pdf")},
+        data={"page": "2"},
+    )
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["current_page"] == 2 and b2["width"] > b2["height"]
+
+    # Out-of-range page rejected cleanly
+    r_bad_page = client.post(
+        "/v1/uploads",
+        headers=alice,
+        files={"file": ("deneme.pdf", pdf_bytes, "application/pdf")},
+        data={"page": "9"},
+    )
+    assert r_bad_page.status_code == 400
+
+    # HTML+PDF polyglot prepended with script bytes is rejected by magic-byte sniffer
+    polyglot = b"<html><script>alert(1)</script></html>" + pdf_bytes
+    r_poly = client.post(
+        "/v1/uploads",
+        headers=alice,
+        files={"file": ("evil.pdf", polyglot, "application/pdf")},
+    )
+    assert r_poly.status_code == 400
+
+    # Corrupt PDF rejected cleanly without crashing
+    r_corrupt = client.post(
+        "/v1/uploads",
+        headers=alice,
+        files={"file": ("broken.pdf", b"%PDF-1.7\nnot-a-valid-pdf-stream", "application/pdf")},
+    )
+    assert r_corrupt.status_code == 400
+
+
+def test_ddos_shield_payload_caps_burst_limits_and_lru_bound(client, auth_headers):
+    from app.security_middleware import _BoundedSlidingLimiter
+
+    attacker = _guest(auth_headers, "203.0.113.250")
+    normal_student = _guest(auth_headers, "203.0.113.251")
+
+    # 1. Defensive headers present
+    h_resp = client.get("/health")
+    assert h_resp.headers.get("x-content-type-options") == "nosniff"
+    assert h_resp.headers.get("x-frame-options") == "DENY"
+
+    # 2. Oversized URI (>4096 bytes) blocked with 414
+    assert client.get("/v1/history?" + ("a" * 5000), headers=attacker).status_code == 414
+
+    # 3. Header flood (>100 headers) blocked with 431
+    many_headers = {**attacker, **{f"X-Flood-{i}": "1" for i in range(105)}}
+    assert client.get("/v1/history", headers=many_headers).status_code == 431
+
+    # 4. Oversized JSON payload (>256 KB) blocked at ASGI stream level with 413
+    huge_json = json.dumps({"upload_id": "x" * (300 * 1024)})
+    r_big = client.post(
+        "/v1/extract",
+        headers={**attacker, "Content-Type": "application/json"},
+        content=huge_json,
+    )
+    assert r_big.status_code == 413
+
+    # 5. Per-client heavy burst limit triggers 429 for attacker without affecting normal_student
+    codes = [
+        client.post("/v1/extract", headers=attacker, json={"upload_id": "missing"}).status_code
+        for _ in range(32)
+    ]
+    assert 429 in codes
+    # Innocent student on another IP is completely unaffected (gets normal 404 for missing upload_id, not 429)
+    assert client.post("/v1/extract", headers=normal_student, json={"upload_id": "missing"}).status_code == 404
+
+    # 6. Memory-bounded LRU rate limiter never grows past max_keys under spoofed-IP botnet flood
+    lim = _BoundedSlidingLimiter(max_keys=16)
+    for idx in range(200):
+        lim.allow(f"bot-{idx}", limit=5, now_ts=10.0)
+    assert len(lim._windows) <= 16
+
+
+
 

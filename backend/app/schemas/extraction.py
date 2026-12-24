@@ -23,28 +23,28 @@ Difficulty = Literal["easy", "medium", "hard"]
 
 
 class QuestionPart(BaseModel):
-    label: str  # "a", "b", ...
-    latex: str
-    plain_text: str = ""
-    depends_on: list[str] = []
+    label: str = Field(max_length=16)  # "a", "b", ...
+    latex: str = Field(max_length=6000)
+    plain_text: str = Field(default="", max_length=6000)
+    depends_on: list[str] = Field(default_factory=list, max_length=15)
 
 
 class Choice(BaseModel):
-    label: str  # "A", "B", ...
-    latex: str
+    label: str = Field(max_length=12)  # "A", "B", ...
+    latex: str = Field(max_length=2000)
 
 
 class ExtractedQuestion(BaseModel):
-    id: str = "q1"
-    latex: str
-    plain_text: str
+    id: str = Field(default="q1", max_length=32)
+    latex: str = Field(max_length=16000)
+    plain_text: str = Field(max_length=16000)
     subject: Subject
-    topic: str = ""
+    topic: str = Field(default="", max_length=256)
     difficulty: Difficulty = "medium"
     confidence: float = Field(ge=0, le=1)
-    warnings: list[str] = []
-    parts: list[QuestionPart] = []
-    choices: list[Choice] = []
+    warnings: list[str] = Field(default_factory=list, max_length=25)
+    parts: list[QuestionPart] = Field(default_factory=list, max_length=15)
+    choices: list[Choice] = Field(default_factory=list, max_length=12)
     visual_data: VisualData | None = None
 
 

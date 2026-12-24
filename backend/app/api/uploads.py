@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
@@ -21,13 +21,16 @@ from app.schemas.extraction import CropBox
 from app.tools.faces import detect_faces
 
 router = APIRouter(prefix="/v1/uploads", tags=["uploads"])
+# Cap simultaneous heavy image/PDF rasterization jobs to prevent RAM exhaustion under upload floods
+_VISION_SEM = asyncio.Semaphore(4)
 
 
-def _normalize_and_store_sync(raw: bytes, settings: Settings) -> tuple[str, Path, object, list[list[float]]]:
+def _normalize_and_store_sync(raw: bytes, settings: Settings, pdf_page: int = 1):
     norm = normalize_image(
         raw,
         max_bytes=settings.max_upload_bytes,
         max_pixels=settings.max_pixels,
+        pdf_page=pdf_page,
     )
     upload_id = str(uuid.uuid4())
     uploads_dir = settings.data_dir / "uploads"
@@ -41,19 +44,34 @@ def _normalize_and_store_sync(raw: bytes, settings: Settings) -> tuple[str, Path
 @router.post("")
 async def create_upload(
     file: UploadFile = File(...),
+    page: int = Form(default=1, ge=1, le=50),
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict:
     if not check_upload_burst(caller.client_key):
-        raise HTTPException(status_code=429, detail="Çok fazla yükleme isteği. Lütfen bir dakika bekleyin.")
+        raise HTTPException(
+            status_code=429,
+            detail="Çok fazla yükleme isteği. Lütfen bir dakika bekleyin.",
+            headers={"Retry-After": "60"},
+        )
 
     # Read up to max_upload_bytes + 1 so oversized payloads are rejected early
     raw = await file.read(settings.max_upload_bytes + 1)
     try:
-        upload_id, file_path, norm, faces = await asyncio.to_thread(_normalize_and_store_sync, raw, settings)
+        await asyncio.wait_for(_VISION_SEM.acquire(), timeout=12.0)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "server_busy", "message": "Görsel işleme kuyruğu yoğun. Lütfen birkaç saniye sonra tekrar deneyin."},
+            headers={"Retry-After": "5"},
+        ) from exc
+    try:
+        upload_id, file_path, norm, faces = await asyncio.to_thread(_normalize_and_store_sync, raw, settings, page)
     except UploadValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+    finally:
+        _VISION_SEM.release()
     now = datetime.now(timezone.utc)
     rec = Upload(
         id=upload_id,
@@ -79,6 +97,8 @@ async def create_upload(
         "height": norm.height,
         "sha256": norm.sha256,
         "original_kind": norm.original_kind,
+        "page_count": norm.page_count,
+        "current_page": norm.current_page,
         "faces_detected": len(faces),
         "face_boxes": faces,
     }

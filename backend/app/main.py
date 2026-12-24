@@ -11,6 +11,7 @@ from app.config import get_settings, validate_production_settings
 from app.db.session import get_session_factory, init_engine
 from app.logging import get_logger, setup_logging
 from app.pipeline.cleanup import run_cleanup_once
+from app.security_middleware import SecurityShieldMiddleware
 
 log = get_logger(__name__)
 
@@ -54,7 +55,18 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AdimAdim AI Backend", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="AdimAdim AI Backend",
+        version="0.2.0",
+        lifespan=lifespan,
+        docs_url=None if get_settings().env.lower() == "production" else "/docs",
+        redoc_url=None,
+        openapi_url=None if get_settings().env.lower() == "production" else "/openapi.json",
+    )
+    app.add_middleware(
+        SecurityShieldMiddleware,
+        settings_getter=lambda: app.dependency_overrides.get(get_settings, get_settings)(),
+    )
     app.include_router(health.router)
     app.include_router(uploads.router)
     app.include_router(extract.router)
