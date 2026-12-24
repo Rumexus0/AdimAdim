@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { AlertCircle, ArrowLeft, Eye, EyeOff, Info, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, Info, Loader2, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { MathBlock } from "@/components/MathBlock";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { authClient } from "@/lib/auth-client";
 
@@ -116,6 +117,20 @@ export default function LoginPage() {
     }
   };
 
+  const accountFacts = isEn
+    ? [
+        { title: "50 solved questions per day", desc: "10× higher daily limit compared to anonymous guest sessions (5/day)." },
+        { title: "Personal question notebook", desc: "Filter your past problems by subject, reopen steps, and print clean PDF study sheets." },
+        { title: "Persistent follow-up discussions", desc: "Continue asking follow-up questions on any saved problem without losing context." },
+        { title: "Full KVKK & GDPR control", desc: "Zero ad cookies; download your entire history as JSON or erase your account in one click." },
+      ]
+    : [
+        { title: "Günlük 50 soru çözüm hakkı", desc: "Misafir oturumundaki 5 soru sınırına kıyasla tüm derslerde 10 kat daha geniş günlük kota." },
+        { title: "Kişisel soru ve çözüm defteri", desc: "Çözdüğün soruları derse göre filtrele, adımlara tekrar dön veya temiz PDF çalışma kağıdı al." },
+        { title: "Kaldığın yerden takip sohbeti", desc: "Kaydettiğin bir sorunun çözüm adımları üzerine daha sonra yeni sorular sormaya devam et." },
+        { title: "KVKK uyumlu tam veri kontrolü", desc: "Reklam çerezi yoktur; tüm kayıtlarını tek tıkla JSON olarak indirebilir veya hesabını anında silebilirsin." },
+      ];
+
   return (
     <div className="min-h-dvh flex flex-col">
       <header className="mx-auto w-full max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -126,188 +141,288 @@ export default function LoginPage() {
         <div className="flex items-center gap-2">
           <Link href={prefix || "/"} className="btn-ghost text-xs">
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
-            <span>{isEn ? "Back" : "Ana Sayfa"}</span>
+            <span>{isEn ? "Back to Solver" : "Soru Çözücüye Dön"}</span>
           </Link>
           <SettingsMenu />
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="card w-full max-w-md p-6 sm:p-8 space-y-6 enter-rise" style={{ boxShadow: "var(--shadow-md)" }}>
-          <div className="space-y-1.5 text-center">
-            <h1 className="font-display text-3xl font-medium tracking-tight">
-              {mode === "signin" ? (isEn ? "Sign in" : "Giriş Yap") : isEn ? "Create account" : "Hesap Oluştur"}
-            </h1>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              {isEn
-                ? "Unlock 50 daily solves and save your step-by-step solutions across sessions."
-                : "Günlük 50 çözüm hakkı ve çözüm geçmişini kaydetmek için hesabına giriş yap."}
-            </p>
-          </div>
+      <main className="mx-auto max-w-5xl w-full flex-1 flex items-center px-4 sm:px-6 py-8 sm:py-12">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center enter-rise">
+          <section className="lg:col-span-7 space-y-6 order-2 lg:order-1">
+            <div className="space-y-2.5 max-w-xl">
+              <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-tight leading-[1.14]">
+                {isEn
+                  ? "Keep your worked solutions, proofs, and follow-up notes in one study notebook"
+                  : "Çözdüğün soruları, kanıt adımlarını ve takip notlarını tek bir çalışma defterinde tut"}
+              </h1>
+              <p className="text-sm sm:text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {isEn
+                  ? "Signing in is free and optional. Use an account when preparing for TYT, AYT, LGS, or school exams so important solutions stay organized instead of expiring after one hour."
+                  : "Üyelik ücretsizdir ve zorunlu değildir. Sınav hazırlığında önemli gördüğün çözümlerin 1 saat sonunda silinmemesi ve ders ders arşivlenmesi için hesabını kullanabilirsin."}
+              </p>
+            </div>
 
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              data-testid="google-signin-btn"
-              disabled={googleLoading || googleEnabled === false}
-              onClick={signInGoogle}
-              className="btn-secondary w-full py-2.5 text-sm font-medium"
-              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border-strong)" }}
+            <ul className="space-y-3.5 border-t pt-5" style={{ borderColor: "var(--border)" }}>
+              {accountFacts.map((item) => (
+                <li key={item.title} className="flex items-start gap-3">
+                  <span
+                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      borderColor: "color-mix(in srgb, var(--accent) 28%, transparent)",
+                      color: "var(--accent)",
+                    }}
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3 w-3" strokeWidth={2} />
+                  </span>
+                  <div className="space-y-0.5 text-sm">
+                    <div className="font-medium" style={{ color: "var(--text)" }}>
+                      {item.title}
+                    </div>
+                    <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      {item.desc}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div
+              className="card p-4 flex flex-wrap items-center justify-between gap-3 text-xs"
+              style={{ backgroundColor: "var(--surface-muted)" }}
             >
-              {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleGlyph />}
-              <span>{isEn ? "Continue with Google" : "Google ile devam et"}</span>
-            </button>
-
-            {googleEnabled === false && (
-              <div
-                className="flex items-start gap-2 rounded-lg border p-3 text-xs leading-relaxed"
-                style={{
-                  backgroundColor: "var(--surface-muted)",
-                  borderColor: "var(--border)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                <Info className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
-                <div className="space-y-1">
-                  <p className="font-medium" style={{ color: "var(--text)" }}>
-                    {isEn ? "Google OAuth setup required" : "Google ile girişi etkinleştirmek için"}
-                  </p>
-                  <p>
-                    {isEn ? (
-                      <>
-                        Add <code className="font-mono-num">GOOGLE_CLIENT_ID</code> and{" "}
-                        <code className="font-mono-num">GOOGLE_CLIENT_SECRET</code> to{" "}
-                        <code className="font-mono-num">frontend/.env.local</code> and restart.
-                      </>
-                    ) : (
-                      <>
-                        <code className="font-mono-num">frontend/.env.local</code> dosyasına{" "}
-                        <code className="font-mono-num">GOOGLE_CLIENT_ID</code> ve{" "}
-                        <code className="font-mono-num">GOOGLE_CLIENT_SECRET</code> ekleyip yeniden başlatın.
-                      </>
-                    )}
-                  </p>
-                  <p className="font-mono-num text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    Redirect URI: http://localhost:3000/api/auth/callback/google
-                  </p>
+              <div className="space-y-0.5">
+                <div className="font-medium" style={{ color: "var(--text)" }}>
+                  {isEn ? "Independent symbolic verification on every quantitative step" : "Sayısal sorularda bağımsız sembolik doğrulama"}
+                </div>
+                <div style={{ color: "var(--text-muted)" }}>
+                  SymPy · pint · OpenCV · RDKit
                 </div>
               </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="h-px flex-1" style={{ backgroundColor: "var(--border)" }} />
-            <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-              {isEn ? "or with email" : "veya e-posta ile"}
-            </span>
-            <span className="h-px flex-1" style={{ backgroundColor: "var(--border)" }} />
-          </div>
-
-          <form onSubmit={submit} className="space-y-3.5 text-sm">
-            {mode === "signup" && (
-              <div className="space-y-1">
-                <label htmlFor="auth-name" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
-                  {isEn ? "Full name" : "Ad Soyad"}
-                </label>
-                <input
-                  id="auth-name"
-                  type="text"
-                  autoComplete="name"
-                  placeholder={isEn ? "Your name" : "Örn: Ayşe Yılmaz"}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="input-field w-full px-3.5 py-2.5 text-sm"
-                />
+              <div
+                className="rounded-lg border px-3 py-1.5"
+                style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+              >
+                <MathBlock latex={"\\int_0^2 (3x^2 - 1)\\,dx = 6"} display={false} />
               </div>
-            )}
-
-            <div className="space-y-1">
-              <label htmlFor="auth-email" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
-                {isEn ? "Email address" : "E-posta"}
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="ornek@okul.edu.tr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="input-field w-full px-3.5 py-2.5 text-sm"
-              />
             </div>
+          </section>
 
-            <div className="space-y-1">
-              <label htmlFor="auth-password" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
-                {isEn ? "Password" : "Şifre"}
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={8}
-                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                  placeholder={isEn ? "At least 8 characters" : "En az 8 karakter"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="input-field w-full px-3.5 py-2.5 pr-10 text-sm"
-                />
+          <section className="lg:col-span-5 order-1 lg:order-2">
+            <div className="card p-6 sm:p-7 space-y-5" style={{ boxShadow: "var(--shadow-md)" }}>
+              <div
+                className="grid grid-cols-2 rounded-lg p-1 border"
+                role="tablist"
+                aria-label={isEn ? "Authentication mode" : "Giriş veya kayıt seçimi"}
+                style={{ backgroundColor: "var(--surface-muted)", borderColor: "var(--border)" }}
+              >
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? (isEn ? "Hide password" : "Şifreyi gizle") : isEn ? "Show password" : "Şifreyi göster"}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg"
-                  style={{ color: "var(--text-muted)" }}
+                  role="tab"
+                  aria-selected={mode === "signin"}
+                  onClick={() => {
+                    setError(null);
+                    setMode("signin");
+                  }}
+                  className="rounded-md py-1.5 text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: mode === "signin" ? "var(--surface)" : "transparent",
+                    color: mode === "signin" ? "var(--text)" : "var(--text-secondary)",
+                  }}
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.6} /> : <Eye className="h-4 w-4" strokeWidth={1.6} />}
+                  {isEn ? "Sign in" : "Giriş Yap"}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === "signup"}
+                  onClick={() => {
+                    setError(null);
+                    setMode("signup");
+                  }}
+                  className="rounded-md py-1.5 text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: mode === "signup" ? "var(--surface)" : "transparent",
+                    color: mode === "signup" ? "var(--text)" : "var(--text-secondary)",
+                  }}
+                >
+                  {isEn ? "Create account" : "Hesap Oluştur"}
                 </button>
               </div>
-            </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs"
-                style={{ backgroundColor: "var(--bad-soft)", borderColor: "var(--bad)", color: "var(--bad)" }}
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} />
-                <span>{error}</span>
+              <div className="space-y-1">
+                <h2 className="font-display text-2xl font-medium tracking-tight">
+                  {mode === "signin"
+                    ? isEn
+                      ? "Sign in to your account"
+                      : "Hesabına giriş yap"
+                    : isEn
+                    ? "Open a free study account"
+                    : "Ücretsiz çalışma hesabı aç"}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  {mode === "signin"
+                    ? isEn
+                      ? "Continue with Google or your registered email address."
+                      : "Google hesabınla veya kayıtlı e-posta adresinle devam edebilirsin."
+                    : isEn
+                    ? "Use Google in one click or register with an email and password."
+                    : "Tek tıkla Google ile bağlanabilir veya e-posta ve şifre belirleyebilirsin."}
+                </p>
               </div>
-            )}
 
-            <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>
-                {mode === "signin" ? (isEn ? "Sign in" : "Giriş Yap") : isEn ? "Create account" : "Kayıt Ol"}
-              </span>
-            </button>
-          </form>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  data-testid="google-signin-btn"
+                  disabled={googleLoading || googleEnabled === false}
+                  onClick={signInGoogle}
+                  className="btn-secondary w-full py-2.5 text-sm font-medium"
+                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--border-strong)" }}
+                >
+                  {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleGlyph />}
+                  <span>{isEn ? "Continue with Google" : "Google ile devam et"}</span>
+                </button>
 
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t text-xs"
-            style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
-          >
-            <button
-              type="button"
-              className="underline underline-offset-2 hover:text-[var(--text)]"
-              onClick={() => {
-                setError(null);
-                setMode(mode === "signin" ? "signup" : "signin");
-              }}
-            >
-              {mode === "signin"
-                ? isEn
-                  ? "No account? Sign up"
-                  : "Hesabın yok mu? Kayıt ol"
-                : isEn
-                ? "Have an account? Sign in"
-                : "Zaten hesabın var mı? Giriş yap"}
-            </button>
-            <Link href={prefix || "/"} className="underline underline-offset-2 hover:text-[var(--text)]">
-              {isEn ? "Continue as guest" : "Misafir devam et"}
-            </Link>
-          </div>
+                {googleEnabled === false && (
+                  <div
+                    className="flex items-start gap-2 rounded-lg border p-3 text-xs leading-relaxed"
+                    style={{
+                      backgroundColor: "var(--surface-muted)",
+                      borderColor: "var(--border)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <Info className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.6} style={{ color: "var(--accent)" }} />
+                    <div className="space-y-1">
+                      <p className="font-medium" style={{ color: "var(--text)" }}>
+                        {isEn ? "Google OAuth setup required" : "Google ile giriş yerel ortamda yapılandırılmamış"}
+                      </p>
+                      <p>
+                        {isEn ? (
+                          <>
+                            Add <code className="font-mono-num">GOOGLE_CLIENT_ID</code> and{" "}
+                            <code className="font-mono-num">GOOGLE_CLIENT_SECRET</code> to{" "}
+                            <code className="font-mono-num">frontend/.env.local</code>.
+                          </>
+                        ) : (
+                          <>
+                            <code className="font-mono-num">frontend/.env.local</code> içine{" "}
+                            <code className="font-mono-num">GOOGLE_CLIENT_ID</code> ve{" "}
+                            <code className="font-mono-num">GOOGLE_CLIENT_SECRET</code> ekleyin.
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1" style={{ backgroundColor: "var(--border)" }} />
+                <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  {isEn ? "or with email" : "veya e-posta ile"}
+                </span>
+                <span className="h-px flex-1" style={{ backgroundColor: "var(--border)" }} />
+              </div>
+
+              <form onSubmit={submit} className="space-y-3.5 text-sm">
+                {mode === "signup" && (
+                  <div className="space-y-1">
+                    <label htmlFor="auth-name" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
+                      {isEn ? "Full name" : "Ad Soyad"}
+                    </label>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder={isEn ? "Your name" : "Örn: Ayşe Yılmaz"}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="input-field w-full px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label htmlFor="auth-email" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
+                    {isEn ? "Email address" : "E-posta"}
+                  </label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="ornek@okul.edu.tr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input-field w-full px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="auth-password" className="text-xs font-medium block" style={{ color: "var(--text-secondary)" }}>
+                    {isEn ? "Password" : "Şifre"}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                      placeholder={isEn ? "At least 8 characters" : "En az 8 karakter"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="input-field w-full px-3.5 py-2.5 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? (isEn ? "Hide password" : "Şifreyi gizle") : isEn ? "Show password" : "Şifreyi göster"}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.6} /> : <Eye className="h-4 w-4" strokeWidth={1.6} />}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs"
+                    style={{ backgroundColor: "var(--bad-soft)", borderColor: "var(--bad)", color: "var(--bad)" }}
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>
+                    {mode === "signin" ? (isEn ? "Sign in" : "Giriş Yap") : isEn ? "Create account" : "Kayıt Ol"}
+                  </span>
+                </button>
+              </form>
+
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t text-xs"
+                style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+              >
+                <Link href={`${prefix}/privacy`} className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-[var(--text)]">
+                  <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                  <span>{isEn ? "Privacy & KVKK" : "KVKK Aydınlatma"}</span>
+                </Link>
+                <Link href={prefix || "/"} className="underline underline-offset-2 hover:text-[var(--text)]">
+                  {isEn ? "Continue as guest (5/day)" : "Misafir devam et (günlük 5 soru)"}
+                </Link>
+              </div>
+            </div>
+          </section>
         </div>
       </main>
     </div>

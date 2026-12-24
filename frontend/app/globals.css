@@ -8,8 +8,8 @@
   --surface: #fffefb;
   --surface-muted: #f0ece3;
   --text: #1c1915;
-  --text-secondary: #534c43;
-  --text-muted: #6f675c;
+  --text-secondary: #4e473e;
+  --text-muted: #61594f;
   --border: rgba(28, 25, 21, 0.10);
   --border-strong: rgba(28, 25, 21, 0.20);
   --accent: #1e4b8c;
@@ -60,10 +60,20 @@ body {
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 20px 20px;
   color: var(--text);
+  caret-color: var(--accent);
   font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text);
+}
+
+.font-display {
+  text-wrap: balance;
 }
 
 button,

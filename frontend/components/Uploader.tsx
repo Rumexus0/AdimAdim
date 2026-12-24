@@ -54,12 +54,12 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
   const shownErr = localError || error;
 
   return (
-    <div className="space-y-6 enter-rise">
-      <div className="space-y-2.5 max-w-2xl">
-        <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-tight leading-[1.08]">
+    <div className="space-y-5 enter-rise">
+      <div className="space-y-2.5">
+        <h1 className="font-display text-3xl sm:text-[2.65rem] font-medium tracking-tight leading-[1.12]">
           {t("title")}
         </h1>
-        <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        <p className="text-sm sm:text-[15px] leading-relaxed max-w-[62ch]" style={{ color: "var(--text-secondary)" }}>
           {t("subtitle")}
         </p>
       </div>
@@ -75,7 +75,7 @@ export function Uploader({ onFileSelected, onTextSubmit, uploading, error, isGue
           setDragging(false);
           handleFile(e.dataTransfer.files?.[0]);
         }}
-        className="card border border-dashed p-8 sm:p-12 text-center space-y-5 transition-colors"
+        className="card border border-dashed p-6 sm:p-9 text-center space-y-4 transition-colors"
         style={{
           borderColor: dragging ? "var(--accent)" : "var(--border-strong)",
           backgroundColor: dragging ? "var(--accent-soft)" : "var(--surface)",

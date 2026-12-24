@@ -42,7 +42,7 @@ export function VerificationBadge({
       </span>
       {verification.detail && (
         <p className="text-xs max-w-sm sm:text-right leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          {localEngine ? "⚡ 0-token · " : ""}
+          {localEngine ? "0-token · " : ""}
           {verification.method && verification.method !== "none" ? `${verification.method} · ` : ""}
           {verification.detail}
         </p>

@@ -12,6 +12,7 @@ import { consumeSSE } from "@/lib/sse";
 import type { ExtractedQuestion, ExtractionResult, FinalPayload, Mode, Step, Verification } from "@/lib/schemas";
 import { ConsentDialog } from "./ConsentDialog";
 import { ExampleGallery } from "./ExampleGallery";
+import { HeroSpecimen, LandingGuide } from "./LandingSections";
 import { PageHeader } from "./PageHeader";
 import { RichMathText } from "./RichMathText";
 import { StepSkeleton } from "./Skeletons";
@@ -262,14 +263,22 @@ export function SolverApp() {
 
         {(state.phase === "idle" || state.phase === "uploading") && (
           <>
-            <Uploader
-              onFileSelected={handleFile}
-              onTextSubmit={handleTextQuestion}
-              uploading={state.phase === "uploading"}
-              error={state.error?.message ?? null}
-              isGuest={!session?.user}
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+              <div className="lg:col-span-7">
+                <Uploader
+                  onFileSelected={handleFile}
+                  onTextSubmit={handleTextQuestion}
+                  uploading={state.phase === "uploading"}
+                  error={state.error?.message ?? null}
+                  isGuest={!session?.user}
+                />
+              </div>
+              <div className="lg:col-span-5">
+                <HeroSpecimen onPick={(q) => dispatch({ type: "ENTER_TEXT_QUESTION", question: q })} />
+              </div>
+            </div>
             <ExampleGallery onPick={(q) => dispatch({ type: "ENTER_TEXT_QUESTION", question: q })} />
+            <LandingGuide isSignedIn={Boolean(session?.user)} />
           </>
         )}
 

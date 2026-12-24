@@ -11,8 +11,8 @@
     "settings": "Settings"
   },
   "upload": {
-    "title": "Upload a photo of your question",
-    "subtitle": "Math, Physics, Chemistry, Biology, Turkish, History, Geography, Philosophy & English — including graphs, diagrams, and passages",
+    "title": "Upload a photo of your question and see the reasoning behind every step",
+    "subtitle": "Reads text, graphs, and diagrams across Mathematics, Physics, Chemistry, Biology, Turkish, Humanities, and English — explaining each move and verifying results independently.",
     "drop": "Drag and drop a photo here, or choose a file",
     "choose": "Choose File",
     "camera": "Take Photo",

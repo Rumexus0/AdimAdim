@@ -11,8 +11,8 @@
     "settings": "Ayarlar"
   },
   "upload": {
-    "title": "Sorunun fotoğrafını yükle",
-    "subtitle": "Matematik, Fizik, Kimya, Biyoloji, Türkçe, Tarih, Coğrafya, Felsefe ve İngilizce — grafik, şekil ve paragraf soruları dahil",
+    "title": "Sorunun fotoğrafını yükle, yalnızca cevabı değil mantığını gör",
+    "subtitle": "Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe, Tarih, Coğrafya, Felsefe ve İngilizce sorularını şekil ve grafikleriyle okur; her adımın nedenini açıklayıp sonucu bağımsız doğrular.",
     "drop": "Fotoğrafı buraya sürükle ya da dosya seç",
     "choose": "Dosya Seç",
     "camera": "Kamerayla Çek",
