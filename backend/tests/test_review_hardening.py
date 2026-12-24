@@ -312,3 +312,48 @@ def test_stream_parser_ignores_nested_or_string_steps():
     assert len(step_events) == 1 and step_events[0]["index"] == 1
 
 
+def test_deskew_shadow_tiling_and_pedagogical_local_solver():
+    import cv2
+    import numpy as np
+    from app.pipeline.local_solver import try_solve_locally
+    from app.pipeline.preprocess import bgr_to_png_bytes, deskew_bgr, preprocess_with_metrics
+    from app.pipeline.tiling import make_tiles
+    from app.schemas.extraction import ExtractedQuestion
+    from app.schemas.solution import SolveRequest
+
+    # 1. Coherent tilted text lines (4 lines tilted by +4 deg) get deskewed
+    page = np.full((500, 700, 3), 245, dtype=np.uint8)
+    for idx, y0 in enumerate((110, 180, 250, 320)):
+        cv2.putText(page, f"Soru {idx+1}: 2x + 5 = 17 ise x degeri kactir?", (60, y0), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (25, 25, 25), 2)
+    mat = cv2.getRotationMatrix2D((350.0, 250.0), -4.0, 1.0)
+    tilted = cv2.warpAffine(page, mat, (700, 500), borderValue=(245, 245, 245))
+    _straight, detected_skew = deskew_bgr(tilted)
+    assert 2.5 <= abs(detected_skew) <= 5.5
+
+    # Single geometric triangle must NOT trigger false text deskewing
+    tri = np.full((400, 400, 3), 255, dtype=np.uint8)
+    pts = np.array([[80, 320], [320, 320], [200, 110]], dtype=np.int32)
+    cv2.polylines(tri, [pts], isClosed=True, color=(20, 20, 20), thickness=3)
+    _tri_out, tri_skew = deskew_bgr(tri)
+    assert tri_skew == 0.0
+
+    # 2. Shadowed image preprocesses cleanly and 2048px normalized photo now triggers 4 zoomed tiles
+    hi = np.full((1500, 2048, 3), 240, dtype=np.uint8)
+    # Simulate phone shadow on right half
+    hi[:, 1024:] = (hi[:, 1024:] * 0.65).astype(np.uint8)
+    cv2.putText(hi, "f(x) = 3x^3 - 4x + 7", (200, 400), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (20, 20, 20), 3)
+    prep = preprocess_with_metrics(bgr_to_png_bytes(hi))
+    tiles = make_tiles(prep.enhanced_png, original_longest_side=2048)
+    assert len(tiles) == 4
+
+    # 3. Pedagogical local solver produces `why`, term-by-term derivative steps, and `key_takeaway`
+    q_deriv = ExtractedQuestion(id="qd", latex="3x^3 - 4x + 7 türevini al", plain_text="3x^3 - 4x + 7 türevini bulunuz", subject="math", confidence=0.99)
+    hit = try_solve_locally(SolveRequest(question=q_deriv))
+    assert hit is not None
+    sol, _eng = hit
+    assert len(sol.steps) == 2
+    assert all(st.why for st in sol.steps)
+    assert sol.key_takeaway
+
+
+

@@ -14,6 +14,7 @@ Mode = Literal["short", "detailed", "tutor"]
 class Step(BaseModel):
     index: int
     title: str
+    why: str = ""  # Plain-language intuition: why we take this step right now
     explanation: str
     latex: str = ""
     rule_used: str = ""
@@ -92,6 +93,7 @@ class Solution(BaseModel):
     steps: list[Step]
     final_answer: FinalAnswer
     verification: Verification = Verification()
+    key_takeaway: str = ""
     common_mistakes: list[str] = []
     similar_problem: str = ""
     alternative: AlternativeSolution | None = None

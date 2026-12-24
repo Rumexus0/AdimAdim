@@ -211,25 +211,35 @@ def _try_percentage(raw: str, lang: str, choices: list[Choice]) -> tuple[Solutio
             Step(
                 index=1,
                 title="Write the percentage ratio" if is_en else "Yüzde oranını kesir olarak yazma",
-                explanation=(
-                    f"Convert {pct_s}% to a fraction: {pct_s}/100."
+                why=(
+                    "Writing a percentage over 100 turns it into a direct multiplier."
                     if is_en
-                    else f"%{pct_s} ifadesini kesir olarak {pct_s}/100 biçiminde yazarız."
+                    else "Yüzde sembolünü paydası 100 olan bir kesre çevirirsek doğrudan çarpma işlemi yapabiliriz."
+                ),
+                explanation=(
+                    f"'{pct_s}%' means {pct_s} parts out of 100, so we write it as the fraction ${pct_s}/100$."
+                    if is_en
+                    else rf"$\%{pct_s}$ ifadesi '100 parçada {pct_s} parça' anlamına gelir; bu yüzden kesir olarak $\frac{{{pct_s}}}{{100}}$ biçiminde yazarız."
                 ),
                 latex=rf"\frac{{{pct_s}}}{{100}}",
-                rule_used="Percentage definition" if is_en else "Yüzde tanımı",
+                rule_used="Percentage definition" if is_en else "Yüzde tanımı (%p = p/100)",
                 hint="How is a percentage written as a fraction?" if is_en else "Bir yüzde ifadesi paydası 100 olan kesir olarak nasıl yazılır?",
             ),
             Step(
                 index=2,
-                title="Multiply by the number" if is_en else "Sayı ile çarpma",
-                explanation=(
-                    f"Multiply {base_s} by {pct_s}/100 to obtain {res_s}."
+                title="Multiply by the number" if is_en else "Ana sayı ile çarpıp sadeleştirme",
+                why=(
+                    "Multiplying the whole by the fraction gives the exact portion."
                     if is_en
-                    else f"{base_s} sayısını {pct_s}/100 ile çarptığımızda {res_s} bulunur."
+                    else "Bütünün istenen kesir kadarını bulmak için sayıyı bu oranla çarparız."
                 ),
-                latex=rf"{base_s} \times \frac{{{pct_s}}}{{100}} = {res_s}",
-                rule_used="Direct multiplication" if is_en else "Aritmetik çarpma ve bölme",
+                explanation=(
+                    f"First multiply ${base_s} \\times {pct_s} = {_fmt_num(base * pct)}$, then divide by $100$ to obtain ${res_s}$."
+                    if is_en
+                    else f"Önce ${base_s} \\times {pct_s} = {_fmt_num(base * pct)}$ çarpımını bulur, ardından $100$'e bölerek ${res_s}$ sonucuna ulaşırız."
+                ),
+                latex=rf"{base_s} \times \frac{{{pct_s}}}{{100}} = \frac{{{_fmt_num(base * pct)}}}{{100}} = {res_s}",
+                rule_used="Direct multiplication" if is_en else "Kesirle çarpma ve sadeleştirme",
                 hint="Divide the product by 100." if is_en else "Önce sayıları çarpıp sonra 100'e bölebilirsin.",
             ),
         ],
@@ -239,6 +249,11 @@ def _try_percentage(raw: str, lang: str, choices: list[Choice]) -> tuple[Solutio
             status="verified",
             detail=f"Yerel hesaplama doğruladı: {base_s} * {pct_s} / 100 = {res_s}",
             checks=[CheckResult(name="local:percentage", kind="authoritative", passed=True, detail=f"{res_s}")],
+        ),
+        key_takeaway=(
+            "To find p% of A quickly, multiply A by p and shift the decimal point two places left."
+            if is_en
+            else "Bir A sayısının %p'sini hızlı bulmak için A ile p'yi çarpıp virgülü iki basamak sola kaydırman yeterlidir."
         ),
         common_mistakes=(
             ["Forgetting to divide by 100."]
@@ -289,14 +304,19 @@ def _try_unit_conversion(raw: str, lang: str, choices: list[Choice]) -> tuple[So
         steps=[
             Step(
                 index=1,
-                title="Convert units" if is_en else "Birim dönüşümünü uygulama",
-                explanation=(
-                    f"Using the exact conversion factor ({_fmt_num(factor)} {u_to}/{u_from}), {val_s} {u_from} equals {out_s} {u_to}."
+                title="Identify the unit conversion factor" if is_en else "Birimler arası dönüşüm oranını kurma",
+                why=(
+                    "Matching numerator and denominator units lets the old unit cancel cleanly."
                     if is_en
-                    else f"1 {u_from} = {_fmt_num(factor)} {u_to} katsayısıyla {val_s} {u_from} değeri {out_s} {u_to} eder."
+                    else "Eski birimin sadeleşip yeni birimin kalması için iki birim arasındaki sabit katsayıyı yazarız."
                 ),
-                latex=rf"{val_s}\,\text{{{u_from}}} = {out_s}\,\text{{{u_to}}}",
-                rule_used="SI unit conversion" if is_en else "Birim dönüşüm katsayısı",
+                explanation=(
+                    f"1 {u_from} corresponds to {_fmt_num(factor)} {u_to}, so multiplying {val_s} by {_fmt_num(factor)} cancels {u_from} and gives {out_s} {u_to}."
+                    if is_en
+                    else f"$1\\text{{ {u_from}}} = {_fmt_num(factor)}\\text{{ {u_to}}}$ olduğundan, ${val_s}$ değerini ${_fmt_num(factor)}$ katsayısıyla çarptığımızda $\\text{{{u_from}}}$ birimleri sadeleşir ve ${out_s}\\text{{ {u_to}}}$ elde edilir."
+                ),
+                latex=rf"{val_s}\,\text{{{u_from}}} \times \frac{{{_fmt_num(factor)}\,\text{{{u_to}}}}}{{1\,\text{{{u_from}}}}} = {out_s}\,\text{{{u_to}}}",
+                rule_used="Dimensional unit cancellation" if is_en else "Boyut analizi ve birim sadeleştirme",
                 hint="Find how many target units correspond to 1 source unit." if is_en else f"1 {u_from} kaç {u_to} eder?",
                 is_unit_conversion=True,
             ),
@@ -307,6 +327,11 @@ def _try_unit_conversion(raw: str, lang: str, choices: list[Choice]) -> tuple[So
             status="verified",
             detail=f"pint ile bağımsız doğrulandı: {val_s} {u_from} = {out_s} {u_to}",
             checks=[CheckResult(name="local:unit_conversion", kind="authoritative", passed=True, detail=f"{out_s} {u_to}")],
+        ),
+        key_takeaway=(
+            "Write conversion factors as fractions so unwanted units cancel diagonally—you will never confuse multiplying vs. dividing."
+            if is_en
+            else "Dönüşüm katsayısını kesir şeklinde yazıp eski birimi paydada bırakırsan çarpmak mı bölmek mi gerektiğini asla karıştırmazsın."
         ),
         common_mistakes=(
             ["Multiplying instead of dividing by the conversion factor."]
@@ -380,22 +405,36 @@ def _try_chem_balance(raw: str, lang: str, choices: list[Choice]) -> tuple[Solut
         steps=[
             Step(
                 index=1,
-                title="Write atom conservation equations" if is_en else "Giren ve çıkan atomları listeleme",
-                explanation="Count each element on both sides of the reaction arrow." if is_en else "Okun sol ve sağ tarafındaki her elementin atom sayılarını belirleriz.",
+                title="Write atom conservation equations" if is_en else "Giren ve çıkan atom sayılarını karşılaştırma",
+                why=(
+                    "Atoms are neither created nor destroyed in a chemical reaction."
+                    if is_en
+                    else "Kimyasal tepkimelerde atom türü ve sayısı korunduğu için her elementin sol ve sağ toplamı eşit olmak zorundadır."
+                ),
+                explanation=(
+                    f"Separate reactants ({', '.join(lhs_species)}) and products ({', '.join(rhs_species)}) and set each element's total reactant atoms equal to its product atoms."
+                    if is_en
+                    else f"Girenlerdeki ({', '.join(lhs_species)}) ve ürünlerdeki ({', '.join(rhs_species)}) her element için giren atom sayısı = çıkan atom sayısı eşitliğini kurarız."
+                ),
                 latex=eq_raw.replace("->", r"\rightarrow"),
-                rule_used="Law of conservation of mass" if is_en else "Kütlenin korunumu kanunu",
+                rule_used="Law of conservation of mass" if is_en else "Kütlenin ve atom sayısının korunumu",
                 hint="List every element appearing in the reactants and products." if is_en else "Girenler ve ürünlerdeki tüm elementlerin sayılarını karşılaştır.",
             ),
             Step(
                 index=2,
                 title="Balanced integer coefficients" if is_en else "En küçük tam sayı katsayılarıyla denkleştirme",
-                explanation=(
-                    f"The smallest positive integer coefficients are {coeffs}."
+                why=(
+                    "Chemical equations are written with the smallest whole-number mole ratios."
                     if is_en
-                    else f"Denklem en küçük tam sayı katsayıları {coeffs} ile dengelenir."
+                    else "Stokiyometrik katsayılar kesirsiz ve aralarında asal en küçük tam sayılar olacak şekilde genişletilir."
+                ),
+                explanation=(
+                    f"Solving the atom-balance ratios gives the smallest positive integer coefficients {coeffs} (left to right)."
+                    if is_en
+                    else f" önce en çok atom içeren bileşikten başlayarak katsayıları eşitlediğimizde soldan sağa en küçük tam sayı katsayıları {coeffs} bulunur."
                 ),
                 latex=bal_latex,
-                rule_used="Stoichiometric balancing" if is_en else "Stokiyometrik denkleştirme",
+                rule_used="Stoichiometric balancing" if is_en else "Stokiyometrik katsayı eşitleme",
                 hint="Verify each element has equal counts on both sides." if is_en else "Her elementin iki tarafta eşit sayıda olduğunu kontrol et.",
             ),
         ],
@@ -405,6 +444,11 @@ def _try_chem_balance(raw: str, lang: str, choices: list[Choice]) -> tuple[Solut
             status="verified",
             detail=f"Atom korunumu doğrulandı: {bal_plain}",
             checks=[CheckResult(name="chem:atom_conservation", kind="authoritative", passed=True, detail=bal_plain)],
+        ),
+        key_takeaway=(
+            "Balance the element appearing in only one reactant and one product first, and leave pure elements (like O2 or H2) for last."
+            if is_en
+            else "Denkleştirmeye her zaman en kalabalık bileşikteki elementten başla; O₂ veya H₂ gibi tek başına duran elementleri en sona bırak."
         ),
         common_mistakes=(
             ["Changing subscripts instead of stoichiometric coefficients."]
@@ -465,14 +509,19 @@ def _try_arithmetic(raw: str, lang: str, choices: list[Choice]) -> tuple[Solutio
         steps=[
             Step(
                 index=1,
-                title="Evaluate the expression" if is_en else "İfadeyi hesaplama",
-                explanation=(
-                    f"Applying the order of operations yields {res_s}."
+                title="Evaluate the expression" if is_en else "İşlem önceliğine göre adım adım hesaplama",
+                why=(
+                    "Following standard operator precedence ensures a unique, unambiguous result."
                     if is_en
-                    else f"İşlem önceliği sırasıyla (parantez, üs, çarpma/bölme, toplama/çıkarma) uygulandığında sonuç {res_s} bulunur."
+                    else "İşlem sırasına uymak toplama ve çarpmanın birbirine karışmasını önler."
                 ),
-                latex=rf"{stripped.replace('*', r' \cdot ')} = {exact_latex}",
-                rule_used="Order of operations" if is_en else "İşlem önceliği",
+                explanation=(
+                    f"Evaluating parentheses/functions first, then powers, multiplication/division, and finally addition/subtraction gives ${res_s}$."
+                    if is_en
+                    else f"Önce parantez içi ve özel fonksiyonlar, ardından üs/faktöriyel, çarpma-bölme ve en son toplama-çıkarma yapıldığında sonuç ${res_s}$ olarak bulunur."
+                ),
+                latex=rf"{sp.latex(expr)} = {exact_latex}",
+                rule_used="Order of operations" if is_en else "İşlem önceliği (Parantez → Üs → Çarpma/Bölme → Toplama/Çıkarma)",
                 hint="Compute parentheses and exponents first." if is_en else "Önce parantez içi ve üslü ifadeleri hesapla.",
             ),
         ],
@@ -482,6 +531,11 @@ def _try_arithmetic(raw: str, lang: str, choices: list[Choice]) -> tuple[Solutio
             status="verified",
             detail=f"SymPy yerel hesaplama doğruladı: {res_s}",
             checks=[CheckResult(name="sympy:evaluate", kind="authoritative", passed=True, detail=f"SymPy değeri: {res_s}")],
+        ),
+        key_takeaway=(
+            "Always resolve inner parentheses and exponents before multiplying or adding."
+            if is_en
+            else "Çarpma ve bölme, toplama ve çıkarmadan her zaman önce gelir; kararsız kaldığında önce parantez içini sadeleştir."
         ),
         common_mistakes=(
             ["Ignoring operator precedence (doing addition before multiplication)."]
@@ -543,14 +597,19 @@ def _try_equation(raw: str, lang: str, choices: list[Choice]) -> tuple[Solution,
     steps = [
         Step(
             index=1,
-            title="Move all terms to one side" if is_en else "Denklemi düzenleme",
-            explanation=(
-                f"Collect all terms on the left-hand side to get {sp.latex(poly_eq)} = 0."
+            title="Move all terms to one side" if is_en else "Denklemi standart (= 0) biçimine getirme",
+            why=(
+                "Setting one side to zero lets us isolate the unknown or apply the zero-product property."
                 if is_en
-                else "Tüm terimleri sol tarafa alıp sadeleştiririz."
+                else "Sağ tarafı sıfır yapmak, benzer terimleri birleştirip çarpanlara ayırma veya bilinmeyeni yalnız bırakma kuralını uygulamamızı sağlar."
+            ),
+            explanation=(
+                f"Subtract the right-hand side from the left-hand side and combine like terms to obtain ${sp.latex(poly_eq)} = 0$."
+                if is_en
+                else f"Eşitliğin sağındaki terimleri işaret değiştirerek sol tarafa geçirip benzer terimleri topladığımızda ${sp.latex(poly_eq)} = 0$ elde edilir."
             ),
             latex=rf"{sp.latex(poly_eq)} = 0",
-            rule_used="Algebraic rearrangement" if is_en else "Cebirsel düzenleme",
+            rule_used="Algebraic rearrangement" if is_en else "Eşitliğin korunumu ve benzer terimleri toplama",
             hint="Bring all terms to one side so the RHS is 0." if is_en else "Tüm terimleri aynı tarafa toplayıp sağ tarafı 0 yap.",
         ),
     ]
@@ -558,24 +617,38 @@ def _try_equation(raw: str, lang: str, choices: list[Choice]) -> tuple[Solution,
         steps.append(
             Step(
                 index=2,
-                title="Factor the equation" if is_en else "Çarpanlara ayırma",
-                explanation="Factor the left-hand side to isolate the roots." if is_en else "İfadeyi çarpanlarına ayırarak kökleri kolayca görebiliriz.",
+                title="Factor the equation" if is_en else "İfadeyi çarpanlarına ayırma",
+                why=(
+                    "A product equals zero if and only if at least one of its factors is zero."
+                    if is_en
+                    else "Bir çarpımın sonucu sıfırsa çarpanlardan en az biri sıfır olmak zorundadır ($A \\cdot B = 0 \\Rightarrow A=0$ veya $B=0$)."
+                ),
+                explanation=(
+                    f"Rewrite ${sp.latex(poly_eq)}$ as a product of simpler factors: ${sp.latex(factored)} = 0$."
+                    if is_en
+                    else f"Sol taraftaki ifadeyi çarpanların çarpımı biçiminde yazdığımızda ${sp.latex(factored)} = 0$ olur."
+                ),
                 latex=rf"{sp.latex(factored)} = 0",
-                rule_used="Factoring" if is_en else "Çarpanlara ayırma",
+                rule_used="Factoring" if is_en else "Çarpanlara ayırma ve sıfır çarpım özelliği",
                 hint="Find factors whose product equals the expression." if is_en else "Her çarpanı ayrı ayrı sıfıra eşitleyebilirsin.",
             )
         )
     steps.append(
         Step(
             index=len(steps) + 1,
-            title="Solve and verify by substitution" if is_en else "Kökleri bulma ve yerine koyma kontrolü",
-            explanation=(
-                f"Solving yields {ans_latex}. Substituting back satisfies the original equation."
+            title="Solve and verify by substitution" if is_en else "Kökleri bulma ve yerine koyarak sağlama",
+            why=(
+                "Checking each root in the original equation guarantees no sign error slipped in."
                 if is_en
-                else f"Denklemin çözümü {ans_latex} olarak bulunur ve orijinal denklemde yerine konduğunda eşitliği sağlar."
+                else "Bulduğumuz değerleri ilk denklemde yerine koymak işlem veya işaret hatası yapmadığımızı kesinleştirir."
+            ),
+            explanation=(
+                f"Setting each linear factor to zero yields ${ans_latex}$, which satisfies the original equation ${sp.latex(eq)}$."
+                if is_en
+                else f"Her bir çarpanı sıfıra eşitleyip ${sym}$'i yalnız bıraktığımızda ${ans_latex}$ bulunur; baştaki ${sp.latex(eq)}$ denkleminde yerine konduğunda eşitlik sağlanır."
             ),
             latex=ans_latex,
-            rule_used="Zero-product / linear isolation" if is_en else "Denklem çözümü ve sağlama",
+            rule_used="Zero-product / linear isolation" if is_en else "Bilinmeyeni yalnız bırakma ve kök sağlaması",
             hint="Substitute the root(s) back into the original equation to check." if is_en else "Bulduğun değeri baştaki denklemde yerine koyup kontrol et.",
         )
     )
@@ -586,12 +659,12 @@ def _try_equation(raw: str, lang: str, choices: list[Choice]) -> tuple[Solution,
             question_intent=(
                 f"Find the real solution(s) of {stripped} for {sym}."
                 if is_en
-                else f"${sp.latex(eq)}$ denkleminin {sym} için gerçel çözümünü bulmak."
+                else f"${sp.latex(eq)}$ denklemini sağlayan gerçel ${sym}$ değer(ler)ini bulmak."
             ),
             is_negative_stem=False,
             given_facts=[stripped],
             core_concepts=["Linear / polynomial equations"] if is_en else ["Birinci/ikinci dereceden denklemler"],
-            strategy="Rearrange to standard form, solve with SymPy, and verify by substitution." if is_en else "Standart forma getirip çarpanlara ayırma / yalnız bırakma ile çözmek.",
+            strategy="Rearrange to standard form, solve with SymPy, and verify by substitution." if is_en else "Tüm terimleri bir tarafta toplayıp sadeleştirmek, çarpanlarına ayırmak ve kökleri yerine koyarak doğrulamak.",
             option_analyses=oa,
         ),
         steps=steps,
@@ -601,6 +674,11 @@ def _try_equation(raw: str, lang: str, choices: list[Choice]) -> tuple[Solution,
             status="verified",
             detail=f"SymPy kökleri doğruladı: {[_fmt_num(v) for v in real_vals]}",
             checks=[CheckResult(name="sympy:solve_equation", kind="authoritative", passed=True, detail=f"SymPy kökleri: {real_vals}")],
+        ),
+        key_takeaway=(
+            "Notice that factor (x - r) = 0 gives root x = +r (opposite sign!), and always plug roots back in to double-check."
+            if is_en
+            else "(x - r) = 0 çarpanından gelen kökün zıt işaretli x = +r olduğuna dikkat et; sınavda 5 saniyelik yerine koyma kontrolü işlem hatasını sıfırlar."
         ),
         common_mistakes=(
             ["Sign errors when moving terms across the equals sign."]
@@ -634,32 +712,77 @@ def _try_derivative(raw: str, lang: str, choices: list[Choice]) -> tuple[Solutio
         return None
     diff_ltx = sp.latex(diff)
     is_en = lang == "en"
+    x_sym = sp.Symbol("x")
+    terms = list(sp.Add.make_args(sp.expand(expr)))
+    term_notes = [f"$\\frac{{d}}{{dx}}({sp.latex(t)}) = {sp.latex(sp.diff(t, x_sym))}$" for t in terms[:6]]
+    term_summary = ", ".join(term_notes)
+
+    d_steps: list[Step] = []
+    if len(terms) > 1:
+        d_steps.append(
+            Step(
+                index=1,
+                title="Differentiate each term separately" if is_en else "Toplam/fark kuralıyla her terimin türevini ayrı alma",
+                why=(
+                    "The derivative of a sum equals the sum of the derivatives of each term."
+                    if is_en
+                    else "Toplama ve çıkarma durumundaki terimlerin türevi ayrı ayrı alınıp toplanabilir."
+                ),
+                explanation=(
+                    f"Apply the power rule $\\frac{{d}}{{dx}}(a x^n) = a \\cdot n x^{{n-1}}$ (and constant derivative $= 0$) to each term: {term_summary}."
+                    if is_en
+                    else f"Her terime kuvvet kuralını ($\\frac{{d}}{{dx}}(a x^n) = a \\cdot n x^{{n-1}}$, sabit sayının türevi $= 0$) uygularız: {term_summary}."
+                ),
+                latex=" + ".join(rf"\frac{{d}}{{dx}}\left({sp.latex(t)}\right)" for t in terms[:6]),
+                rule_used="Sum & Power Rule" if is_en else "Toplam/fark ve kuvvet türev kuralı",
+                hint="Differentiate each term one by one." if is_en else "Her terimin üssünü başa çarpım olarak indirip üssü 1 azalt.",
+            )
+        )
+    d_steps.append(
+        Step(
+            index=len(d_steps) + 1,
+            title="Combine and simplify the derivative" if is_en else "Türev terimlerini birleştirip sadeleştirme",
+            why=(
+                "Combining the differentiated terms yields the final derivative function."
+                if is_en
+                else "Elde ettiğimiz terim türevlerini bir araya getirerek nihai türev ifadesine ulaşırız."
+            ),
+            explanation=(
+                f"Summing the term derivatives gives ${diff_ltx}$."
+                if is_en
+                else (
+                    f"Bulduğumuz türev terimlerini topladığımızda sonuç ${diff_ltx}$ olur."
+                    if len(terms) > 1
+                    else f"Kuvvet/temel türev kuralını doğrudan uyguladığımızda (${term_summary}$) türev ${diff_ltx}$ bulunur."
+                )
+            ),
+            latex=rf"\frac{{d}}{{dx}}\left({sp.latex(expr)}\right) = {diff_ltx}",
+            rule_used="Power rule" if is_en else "Türev alma kuralları (d/dx x^n = n·x^{n-1})",
+            hint="Bring each exponent down and subtract 1 from it." if is_en else "Üssü başa indirip 1 azaltmayı ve sabit terimin türevinin 0 olduğunu unutma.",
+        )
+    )
     sol = Solution(
         topic="Derivative" if is_en else "Türev",
         difficulty="easy",
         analysis=QuestionAnalysis(
-            question_intent="Differentiate the function with respect to x." if is_en else f"${sp.latex(expr)}$ ifadesinin $x$'e göre türevini almak.",
+            question_intent="Differentiate the function with respect to x." if is_en else f"${sp.latex(expr)}$ ifadesinin $x$ değişkenine göre türevini bulmak.",
             is_negative_stem=False,
             given_facts=[expr_s],
             core_concepts=["Power rule / derivative rules"] if is_en else ["Türev alma kuralları"],
-            strategy="Apply term-by-term differentiation with respect to x." if is_en else "Her terimin $x$'e göre türevini kurallara göre ayrı ayrı almak.",
+            strategy="Apply term-by-term differentiation with respect to x." if is_en else "İfadeyi terimlerine ayırıp her terime kuvvet ve sabit türev kurallarını uygulamak.",
         ),
-        steps=[
-            Step(
-                index=1,
-                title="Differentiate term by term" if is_en else "Terim terim türev alma",
-                explanation="Apply the power/sum rules to each term." if is_en else "Kuvvet ve toplam/fark türev kurallarını her terime uyguladığımızda türev elde edilir.",
-                latex=rf"\frac{{d}}{{dx}}\left({sp.latex(expr)}\right) = {diff_ltx}",
-                rule_used="Power rule" if is_en else "Türev alma kuralları (d/dx x^n = n·x^{n-1})",
-                hint="Bring each exponent down and subtract 1 from it." if is_en else "Üssü başa indirip 1 azaltmayı unutma.",
-            ),
-        ],
+        steps=d_steps,
         final_answer=FinalAnswer(latex=diff_ltx, value=None, unit="", sig_figs=3),
         verification=Verification(
             method="local:sympy_derivative",
             status="verified",
             detail=f"SymPy türevi doğruladı: {diff}",
             checks=[CheckResult(name="sympy:derivative", kind="authoritative", passed=True, detail=f"SymPy türev: {diff}")],
+        ),
+        key_takeaway=(
+            "In polynomials, bring each power down as a multiplier, decrease the power by 1, and drop standalone constants."
+            if is_en
+            else "Polinom türevinde her terimin üssünü katsayıyla çarp, üssü 1 azalt; yanında x bulunmayan sabit sayıların türevinin 0 olduğunu unutma."
         ),
         common_mistakes=(
             ["Forgetting that the derivative of a constant is 0."]

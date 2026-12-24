@@ -12,6 +12,7 @@ import {
   FileDown,
   GitFork,
   HelpCircle,
+  Lightbulb,
   RotateCcw,
   ScanSearch,
   Share2,
@@ -449,6 +450,26 @@ export function ResultView({
             </button>
           </div>
         </section>
+      )}
+
+      {finalPayload?.key_takeaway && (
+        <div
+          className="card p-4 sm:p-5 flex items-start gap-3 text-sm border"
+          style={{
+            backgroundColor: "var(--accent-soft)",
+            borderColor: "color-mix(in srgb, var(--accent) 28%, transparent)",
+          }}
+        >
+          <Lightbulb className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} style={{ color: "var(--accent)" }} />
+          <div className="space-y-1 min-w-0">
+            <div className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+              {locale === "en" ? "Key Takeaway" : "Bu Sorudan Aklında Kalsın"}
+            </div>
+            <p className="leading-relaxed" style={{ color: "var(--text)" }}>
+              <RichMathText text={finalPayload.key_takeaway} />
+            </p>
+          </div>
+        </div>
       )}
 
       {finalPayload && (finalPayload.common_mistakes.length > 0 || finalPayload.similar_problem || finalPayload.alternative) && (

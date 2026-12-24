@@ -1,8 +1,9 @@
-"""High-resolution image tiling for small text/details (spec 1B)."""
+"""High-resolution & fine-detail image tiling for small math exponents, subscripts, and dense exam options (spec 1B)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
 
 from app.pipeline.preprocess import bgr_to_png_bytes, bytes_to_bgr
@@ -15,24 +16,34 @@ class Tile:
     png_bytes: bytes
 
 
+def _has_dense_fine_detail(img: np.ndarray) -> bool:
+    """Detect dense small text/symbols (high edge density) on medium-resolution crops (1100..1400 px)."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 60, 160)
+    edge_ratio = float((edges > 0).mean())
+    return edge_ratio >= 0.035
+
+
 def make_tiles(
     png_bytes: bytes,
     *,
     original_longest_side: int | None = None,
-    trigger_side: int = 2500,
-    max_side: int = 1024,
-    overlap: float = 0.10,
+    trigger_side: int = 1400,
+    max_side: int = 1280,
+    overlap: float = 0.14,
 ) -> list[Tile]:
-    """Split a high-resolution image into up to 4 overlapping tiles (2x2 or 2x1/1x2).
-    Only triggered when original_longest_side (or current longest side) > trigger_side."""
+    """Split a high-resolution or dense-detail question image into up to 4 overlapping zoomed tiles.
+    Triggered when longest side > 1400 px (recall normalized uploads cap at 2048 px) OR when a
+    >= 1100 px crop has high fine-stroke edge density."""
     img = bytes_to_bgr(png_bytes)
     h, w = img.shape[:2]
-    longest = original_longest_side if original_longest_side is not None else max(w, h)
+    longest = max(w, h, original_longest_side or 0)
     if longest <= trigger_side:
-        return []
+        if max(w, h) < 1100 or not _has_dense_fine_detail(img):
+            return []
 
-    cols = 2 if w >= h * 0.7 else 1
-    rows = 2 if h >= w * 0.7 else 1
+    cols = 2 if w >= h * 0.68 else 1
+    rows = 2 if h >= w * 0.68 else 1
     if cols == 1 and rows == 1:
         cols = 2
 
@@ -47,9 +58,12 @@ def make_tiles(
             crop = img[y0:y1, x0:x1]
             ch, cw = crop.shape[:2]
             if max(ch, cw) > max_side:
-                import cv2
                 s = max_side / max(ch, cw)
-                crop = cv2.resize(crop, (max(1, round(cw * s)), max(1, round(ch * s))), interpolation=cv2.INTER_AREA)
+                crop = cv2.resize(
+                    crop,
+                    (max(1, round(cw * s)), max(1, round(ch * s))),
+                    interpolation=cv2.INTER_AREA,
+                )
             tiles.append(
                 Tile(
                     index=idx,

@@ -32,6 +32,7 @@ interface SolutionDoc {
     steps: Step[];
     final_answer: FinalPayload["final_answer"];
     verification: Verification;
+    key_takeaway?: string;
     common_mistakes: string[];
     similar_problem: string;
     alternative?: FinalPayload["alternative"];
@@ -91,6 +92,7 @@ export default function SolutionDetailPage() {
         share_token: doc.share_token ?? null,
         analysis: doc.solution.analysis ?? null,
         final_answer: doc.solution.final_answer,
+        key_takeaway: doc.solution.key_takeaway || "",
         common_mistakes: doc.solution.common_mistakes || [],
         similar_problem: doc.solution.similar_problem || "",
         alternative: doc.solution.alternative ?? null,

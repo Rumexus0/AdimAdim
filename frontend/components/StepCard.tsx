@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { ArrowRightLeft, ChevronDown, Lightbulb } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowRightLeft, ChevronDown, Compass, Lightbulb } from "lucide-react";
 import type { Mode, Step } from "@/lib/schemas";
 import { MathBlock } from "./MathBlock";
 import { RichMathText } from "./RichMathText";
@@ -16,8 +16,15 @@ interface StepCardProps {
 
 export function StepCard({ step, mode, isLast = false, defaultOpen = true }: StepCardProps) {
   const t = useTranslations("solution");
+  const isEn = useLocale() === "en";
   const [hintOpen, setHintOpen] = useState(mode === "tutor");
   const [revealed, setRevealed] = useState(mode !== "tutor");
+
+  const stepLatex = (step.latex || "").trim();
+  const isProseStepLatex =
+    stepLatex.includes("$") ||
+    (/[çğıİöşüÇĞÖŞÜ]/.test(stepLatex) && !stepLatex.includes("\\")) ||
+    (stepLatex.includes(" ") && !/[\\^_{}=+\-*/<>]/.test(stepLatex));
 
   return (
     <div className="relative pl-10 sm:pl-12 scroll-mt-24">
@@ -107,15 +114,33 @@ export function StepCard({ step, mode, isLast = false, defaultOpen = true }: Ste
 
           {revealed ? (
             <>
+              {mode !== "short" && step.why && (
+                <div
+                  className="flex items-start gap-2 rounded-lg px-3 py-2 text-xs leading-relaxed border"
+                  style={{
+                    backgroundColor: "var(--accent-soft)",
+                    borderColor: "color-mix(in srgb, var(--accent) 22%, transparent)",
+                    color: "var(--text)",
+                  }}
+                >
+                  <Compass className="h-3.5 w-3.5 shrink-0 mt-0.5" strokeWidth={1.7} style={{ color: "var(--accent)" }} />
+                  <div>
+                    <strong className="font-semibold mr-1" style={{ color: "var(--accent)" }}>
+                      {isEn ? "Why this step?" : "Neden bu adım?"}
+                    </strong>
+                    <RichMathText text={step.why} />
+                  </div>
+                </div>
+              )}
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 <RichMathText text={step.explanation} />
               </p>
-              {step.latex && (
+              {stepLatex && (
                 <div
                   className="rounded-lg px-4 py-3 overflow-x-auto border"
                   style={{ backgroundColor: "var(--surface-muted)", borderColor: "var(--border)" }}
                 >
-                  <MathBlock latex={step.latex} />
+                  {isProseStepLatex ? <RichMathText text={stepLatex} /> : <MathBlock latex={stepLatex} />}
                 </div>
               )}
               {mode !== "short" && step.rule_used && (

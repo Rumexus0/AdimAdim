@@ -116,8 +116,11 @@ def looks_english_solution(solution: Solution) -> bool:
         chunks.extend(oa.reason for oa in solution.analysis.option_analyses)
     for st in solution.steps:
         chunks.append(st.title)
+        chunks.append(st.why)
         chunks.append(st.explanation)
         chunks.append(st.rule_used)
+    if solution.key_takeaway:
+        chunks.append(solution.key_takeaway)
     chunks.extend(solution.common_mistakes)
     prose = " ".join(c for c in chunks if c)
     # Strip inline $...$ LaTeX segments so math identifiers do not skew prose detection
@@ -283,6 +286,7 @@ def _build_final_payload(
         "share_token": compute_share_token(solution_id, s),
         "analysis": sol.analysis.model_dump(mode="json") if sol.analysis else None,
         "final_answer": sol.final_answer.model_dump(mode="json"),
+        "key_takeaway": sol.key_takeaway,
         "common_mistakes": sol.common_mistakes,
         "similar_problem": sol.similar_problem,
         "alternative": sol.alternative.model_dump(mode="json") if sol.alternative else None,

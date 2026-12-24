@@ -235,6 +235,7 @@ export type ExtractionResult = z.infer<typeof ExtractionResultSchema>;
 export const StepSchema = z.object({
   index: z.number(),
   title: z.string(),
+  why: z.string().optional(),
   explanation: z.string(),
   latex: z.string().default(""),
   rule_used: z.string().default(""),
@@ -317,6 +318,7 @@ export const FinalPayloadSchema = z.object({
   local_engine: z.string().nullable().optional(),
   analysis: QuestionAnalysisSchema.nullable().optional(),
   final_answer: FinalAnswerSchema,
+  key_takeaway: z.string().nullable().optional(),
   common_mistakes: z.array(z.string()).default([]),
   similar_problem: z.string().default(""),
   alternative: AlternativeSolutionSchema.nullable().optional(),

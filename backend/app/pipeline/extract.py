@@ -17,7 +17,7 @@ from app.llm.router import pick_model, should_escalate_extraction
 from app.llm.structured import call_validated
 from app.logging import get_logger
 from app.pipeline.cache import cache_get, cache_set, make_cache_key
-from app.pipeline.preprocess import apply_crop_rotate, bytes_to_bgr, preprocess_for_llm
+from app.pipeline.preprocess import apply_crop_rotate, preprocess_with_metrics
 from app.pipeline.safety import audit_extraction_safety
 from app.pipeline.tiling import make_tiles
 from app.schemas.extraction import CropBox, ExtractionResult
@@ -65,20 +65,28 @@ async def run_extraction(
         if png_bytes is None:
             raise FileNotFoundError("Uploaded image bytes not found on disk or database")
         cropped = apply_crop_rotate(png_bytes, crop, rotation)  # type: ignore[arg-type]
-        enhanced_png, _gray = preprocess_for_llm(cropped)
-        bgr_arr = bytes_to_bgr(cropped)
+        prep = preprocess_with_metrics(cropped)
         detected_faces = detect_faces(cropped)
-        tile_list = make_tiles(enhanced_png, original_longest_side=max(upload.width, upload.height))
-        return enhanced_png, bgr_arr, detected_faces, tile_list
+        ch, cw = prep.bgr.shape[:2]
+        eff_longest = max(cw, ch) if crop is not None else max(upload.width, upload.height, cw, ch)
+        tile_list = make_tiles(prep.enhanced_png, original_longest_side=eff_longest)
+        return prep, detected_faces, tile_list
 
-    enhanced_png, bgr, faces, tiles = await asyncio.to_thread(_prepare_images_sync)
+    prep_res, faces, tiles = await asyncio.to_thread(_prepare_images_sync)
+    enhanced_png = prep_res.enhanced_png
+    bgr = prep_res.bgr
 
+    quality_note = (
+        f"Vision pre-check: deskew_applied={prep_res.skew_deg}deg, sharpness={prep_res.laplacian_var}, "
+        f"blur_warning={prep_res.is_severely_blurry}, zoomed_tiles={len(tiles)}. "
+        "Cross-check tiny exponents, subscripts, minus signs, and A-E options using the zoomed tiles when provided."
+    )
     parts: list[Part] = [
         Part(
             kind="text",
             text=(
-                f"Extract the STEM question(s) and structured visual data from this image. "
-                f"Preferred explanation language: {lang}. {mock_hint}".strip()
+                f"Extract the school/exam question(s) and structured visual data from this image. "
+                f"Preferred explanation language: {lang}. {quality_note} {mock_hint}".strip()
             ),
         ),
         Part(kind="image", image_bytes=enhanced_png, mime_type="image/png"),
@@ -137,7 +145,7 @@ async def run_extraction(
 
     await asyncio.to_thread(_enrich_visuals_sync)
 
-    if ext.image_quality == "poor":
+    if ext.image_quality == "poor" or prep_res.is_severely_blurry:
         ext.retake_suggested = True
 
     ext = audit_extraction_safety(ext, faces=faces, lang=lang)
