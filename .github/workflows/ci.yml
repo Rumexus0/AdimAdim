@@ -30,7 +30,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
       - name: Run pytest (SQLite)
-        run: uv run pytest -q
+        run: uv run python -m pytest -q
       - name: Verify PostgreSQL model compatibility
         env:
           DATABASE_URL: postgresql+psycopg://adimadim:adimadim_test_password@localhost:5432/adimadim
