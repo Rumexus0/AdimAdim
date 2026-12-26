@@ -18,9 +18,20 @@ frontend/test-results/
 
 # Env & secrets
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
 frontend/.env
-frontend/.env.local
+frontend/.env.*
+!frontend/.env.example
+*.pem
+*.key
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-*
 
 # Eval reports (keep baselines)
 backend/evals/reports/

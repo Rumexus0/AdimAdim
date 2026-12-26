@@ -1,6 +1,6 @@
 # AdimAdim AI
 
-Fotoğraftan adım adım **Matematik, Fizik ve Kimya** çözücü — öğretme odaklı, çok modlu (metin + grafik + geometri + devre + kimya yapısı + tablo), bağımsız Python doğrulama katmanlı ve KVKK/GDPR duyarlı web uygulaması.
+Fotoğraftan, **PDF'ten** ve metinden adım adım **tüm okul ve sınav dersleri** (Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe, Edebiyat, Tarih, Coğrafya, Felsefe, Din Kültürü, İngilizce vb.) için öğretici çözücü — bağımsız Python doğrulama katmanlı, çok modlu ve KVKK/GDPR duyarlı web uygulaması.
 
 ## Mimari
 
@@ -8,19 +8,24 @@ Fotoğraftan adım adım **Matematik, Fizik ve Kimya** çözücü — öğretme 
 Tarayıcı (Next.js 16 App Router, TR/EN, açık/koyu tema, KaTeX, react-easy-crop)
    │  same-origin /api/*  (CORS yok, API anahtarları istemciye hiç gitmez)
    ▼
-Next.js BFF (Better Auth + Turnstile + X-Internal-Token / X-User-Id / X-Client-Key proxy)
+Next.js BFF (Better Auth + Turnstile + CSRF + hibrit hız sınırı + X-Internal-Token proxy)
    │
    ▼
 Python FastAPI (backend/)
-   ├─ Yükleme güvenliği: magic bytes, ≤10 MB, 40 MP limiti, EXIF/GPS silme, PNG re-encode, 2048 px, yüz tespiti
-   ├─ Ön işleme & tiling: LLM'e renkli CLAHE, OpenCV'ye gri tonlama; >2500 px'te 4 örtüşen tile
-   ├─ LLM Adapter (google-genai / mock) + model yönlendirme (light/strong) + sürüm takipli prompts/
+   ├─ Yükleme & PDF güvenliği: magic bytes, ≤10 MB, 40 MP limiti, EXIF/GPS silme, PNG re-encode,
+   │   2048 px, yüz tespiti, çok sayfalı güvenli PDF rasterizasyonu (pypdfium2, maks. 50 sayfa)
+   ├─ Ön işleme & tiling (v2): tutarlı satır eğrilik düzeltme (deskew), gölge dengeleme,
+   │   renkli CLAHE + keskinleştirme, bulanıklık tespiti, ≥1400 px'te (yoğun kenarda ≥1100 px) 4 örtüşen tile
+   ├─ Yerel çözücü + LLM yönlendirme: basit sorular LLM'siz çözülür; geri kalanı sürüm takipli prompts/ v2
    ├─ Sayısal görsel araçlar: OpenCV eksen kalibrasyonu, RDKit SMILES/formül/MW, NumPy DC MNA/Kirchhoff
-   ├─ Paralel bağımsız formalize çağrısı (yalnızca soru metni) → SymPy / pint / kimya / MNA / kuvvet doğrulama
+   ├─ Paralel bağımsız formalize çağrısı → AST beyaz listeli SymPy / pint / kimya / MNA / kuvvet doğrulama
+   ├─ Pedagojik çıktı: her adımda hint + why ("Neden bu adım?") ve key_takeaway ("Bu Sorudan Aklında Kalsın")
    ├─ Doğrulayıcı (durumu tek atayan yer): verified | partial | unverified | failed
    ├─ SSE Streaming: meta → assumptions → step* → verification → final → done
-   ├─ Güvenlik: prompt injection savunması, TCKN/e-posta/yüz PII tespiti, zararlı kimya reddi, SVG sanitize
-   ├─ Gizlilik: SHA-256 içerik önbelleği (kullanıcısız), misafir görselleri 1 saatte otomatik silinir, PII'sız JSON log
+   ├─ Güvenlik (DDoS kalkanı): pure-ASGI limitleri (414/431/413/429/503), hibrit user_id + IP hız sınırı,
+   │   eşzamanlı görüntü işleme limiti, prompt injection savunması, TCKN/e-posta/yüz tespiti, SVG sanitize
+   ├─ Gizlilik (KVKK/GDPR v2): günlük tuzlu HMAC IP özeti (ham IP tutulmaz), misafir verileri 1 saatte,
+   │   ücretsiz hesap arşivi 24 saatte otomatik silinir, tek tıkla JSON veri dışa aktarımı (/v1/privacy/export)
    └─ Veritabanı: SQLAlchemy 2 (yerelde SQLite, Docker/prod'da PostgreSQL)
 ```
 
@@ -51,12 +56,12 @@ npm run dev                  # http://localhost:3000
 cp .env.example .env
 docker compose up --build
 ```
-> **Not:** Bu depo geliştirilirken makinede Docker ve yerel PostgreSQL kurulu değildi. `docker-compose.yml` ve `Dockerfile`'lar hazırdır; Postgres model uyumluluğu `.github/workflows/ci.yml` içinde test edilir.
+> **Not:** `docker-compose.yml` ve `Dockerfile`'lar hazırdır; PostgreSQL model uyumluluğu `.github/workflows/ci.yml` içinde otomatik test edilir.
 
 ## Test ve Kalite Güvencesi
 
 ```powershell
-# Backend birim ve entegrasyon testleri (34 test)
+# Backend birim ve entegrasyon testleri (68 test)
 cd backend; .\.venv\Scripts\python -m pytest -q
 
 # Altın test setleri (100 metin + 10 negatif + 60 görsel)
@@ -66,50 +71,36 @@ cd backend
 .\.venv\Scripts\python -m evals.run_eval --set all --provider mock --out evals/reports/mock_baseline.json
 .\.venv\Scripts\python -m evals.run_eval --set all --provider gemini --out evals/reports/gemini.json  # GEMINI_API_KEY gerekir
 
-# Frontend birim testleri ve build
-cd frontend; npm run test; npm run build
+# Frontend tip kontrolü, birim testleri (11 test) ve build
+cd frontend; npx tsc --noEmit; npm run test; npm run build
 
-# Uçtan uca testler (Playwright + axe WCAG AA)
+# Uçtan uca testler (Playwright + axe WCAG AA, 7 test)
 cd frontend; npx playwright test
 
 # Yük testi (50 eşzamanlı kullanıcı)
 cd backend; .\.venv\Scripts\locust -f loadtest/locustfile.py --host http://127.0.0.1:8000 --headless -u 50 -r 10 -t 30s
 ```
 
-## Kabul Hedefleri (Gerçek Gemini ile Ölçülür)
-
-| Metrik | Hedef |
-|---|---|
-| Nihai cevap doğruluğu — metin, basılı | ≥ %90 |
-| Nihai cevap doğruluğu — metin, sentetik el yazısı | ≥ %80 |
-| Okuma doğruluğu (LaTeX eşdeğerliği) | ≥ %90 |
-| Nihai cevap doğruluğu — görsel set | ≥ %80 |
-| Görsel öğe tespiti F1 | ≥ 0.85 |
-| Eksen kalibrasyonu hatası | ≤ eksen aralığının %2'si |
-| "Okunamadı" precision / recall | ≥ 0.80 / ≥ 0.80 |
-| Yanlış cevabın "Doğrulandı" işaretlenme oranı | ≤ %1 (hedef 0) |
-| p95 uçtan uca yanıt süresi | < 30 s |
-| Çözüm başına ortalama maliyet | ≤ $0.02 |
-
-> `GEMINI_API_KEY` tanımlı olmadığı için yukarıdaki gerçek LLM doğruluk ve maliyet metrikleri **henüz ölçülmemiştir**; uydurma sayı yazılmamıştır. Offline OpenCV eksen kalibrasyonu ve güvenlik testleri gerçek veride doğrulanmıştır.
-
 ## Varsayımlar ve Tasarım Kararları
 
-1. **Kimlik doğrulama:** Auth.js bakım moduna geçtiği için güncel standart olan **Better Auth** (e-posta+şifre ve Google OAuth) seçildi.
-2. **BFF proxy mimarisi:** Tarayıcı yalnızca Next.js `/api/*` ile konuşur; `INTERNAL_TOKEN`, `GEMINI_API_KEY` ve Turnstile secret yalnızca sunucudadır.
-3. **Bağımsız doğrulama:** Çözümle paralel ayrı bir `formalize` çağrısı yalnızca soru metnini görür. `solution.verification` alanı LLM'den gelen değeri yok sayar ve yalnızca Python doğrulayıcısı tarafından atanır. `final` olayı `verification` olayından önce gönderilmez.
-4. **PDF indirme:** Sunucu tarafında ağır GTK/WeasyPrint bağımlılığı yerine yazdırmaya özel `/solution/[id]/print` sayfası + `window.print()` kullanılır (KaTeX vektörel ve seçilebilir kalır).
-5. **Öğretici mod:** Çözüm tam üretilir, her adımda `hint` bulunur ve arayüzde kademeli açılır.
-6. **Görüntü ön işleme:** LLM'e renkli (CLAHE kontrast artırılmış) görüntü gider; gri tonlama yalnızca OpenCV sayısal araçlarında kullanılır.
-7. **Hız sınırı & KVKK:** Misafir limiti IP'nin günlük tuzlu HMAC özetine bağlıdır (ham IP tutulmaz). Sunucu hatalarında kota iade edilir.
-8. **Önbellek:** İlk sürümde içerik önbelleği veritabanında (`cache_entries`) tutulur; Redis kuyruğu opsiyoneldir.
-9. **Devre doğrulama:** Ngspice yerine NumPy tabanlı kendi DC MNA çözücümüz + KCL/KVL artık kontrolü kullanılır.
-10. **Altın set el yazısı:** El yazısı fotoğraflar OFL `Caveat` fontu + `augment()` ile sentetik üretilmiştir; gerçek el yazısı fotoğraflarla değiştirilmeleri açık iyileştirmedir.
-11. **Modeller:** Koda sabitlenmez; `.env` içindeki `GEMINI_MODEL_LIGHT` / `GEMINI_MODEL_STRONG` ile değiştirilir.
+1. **Kimlik doğrulama:** **Better Auth** (e-posta+şifre ve Google OAuth).
+2. **BFF proxy mimarisi:** Tarayıcı yalnızca Next.js `/api/*` ile konuşur; `INTERNAL_TOKEN`, `GEMINI_API_KEY`, `IP_HMAC_SECRET` ve Turnstile secret yalnızca sunucudadır.
+3. **Bağımsız doğrulama:** `solution.verification` alanı LLM'den gelen değeri yok sayar ve yalnızca AST beyaz listeli Python doğrulayıcısı tarafından atanır.
+4. **PDF yükleme & indirme:** Yüklemede `pypdfium2` ile güvenli sayfa rasterizasyonu (`≤10 MB`, maks. 50 sayfa). Çözüm indirme tarafında `/solution/[id]/print` + `window.print()` kullanılır.
+5. **Hibrit hız sınırı:** Giriş yapmış kullanıcılar `user_id` bazlı limitlenir; aynı IP arkasında ortak cihaz/ağ koruması için üst güvenlik tavanı uygulanır.
+6. **Saklama süreleri & KVKK:** Misafir yükleme ve çözümleri **1 saat** (`UPLOAD_TTL_SECONDS=3600`), ücretsiz hesap arşiv kayıtları **24 saat** (`SAVED_TTL_SECONDS=86400`) sonunda silinir.
+7. **Devre doğrulama:** NumPy tabanlı DC MNA çözücüsü + KCL/KVL artık kontrolü kullanılır.
+8. **Modeller:** Koda sabitlenmez; ortam değişkenleri (`GEMINI_MODEL_LIGHT`, `GEMINI_MODEL_STRONG`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING_LEVEL`) ile yönetilir.
 
 ## Prompt Sürüm Notları
 Bakınız: [prompts/CHANGELOG.md](prompts/CHANGELOG.md) ve aktif sürümler [prompts/manifest.yaml](prompts/manifest.yaml).
 
-## Dağıtım Önerisi
-- **Frontend:** Vercel (`frontend/` kök dizini; `BACKEND_URL`, `INTERNAL_TOKEN`, `IP_HMAC_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, Google OAuth ve Turnstile anahtarlarını tanımlayın).
-- **Backend + PostgreSQL:** **Render** ([render.yaml](render.yaml) Blueprint). Alternatif olarak Railway veya Fly.io üzerinde `backend/Dockerfile` ile aynı şekilde çalışır.
+## Dağıtım
+- **Frontend:** Vercel (`frontend/` kök dizini).
+- **Backend:** Render ([render.yaml](render.yaml) Blueprint) veya `backend/Dockerfile` destekleyen herhangi bir platform.
+- **Veritabanı:** Neon PostgreSQL (ücretsiz kalıcı katman).
+- Adım adım kurulum: [DEPLOY.md](DEPLOY.md).
+
+## Güvenlik ve Lisans
+- Güvenlik bildirimi ve mimari özet: [SECURITY.md](SECURITY.md)
+- Lisans: [MIT](LICENSE)

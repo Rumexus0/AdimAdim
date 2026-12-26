@@ -13,6 +13,8 @@
 3. Şu ortam değişkenlerini doldur:
    - `GEMINI_API_KEY`: Google AI Studio'dan **yenilenmiş** anahtar.
    - `DATABASE_URL`: Neon bağlantı adresi (`postgres://` / `postgresql://` otomatik `postgresql+psycopg://` biçimine çevrilir).
+   - `SAVED_TTL_SECONDS`: Ücretsiz hesap arşivi saklama süresi (varsayılan `86400` = 24 saat; misafir yüklemeleri `UPLOAD_TTL_SECONDS=3600`).
+   - `MAX_CONCURRENT_VISION`: Eşzamanlı görsel/PDF işleme sınırı (Free plan için `2`, ücretli planda artırılabilir).
    - `ADMIN_EMAILS`: Kendi yönetici e-posta adresin.
 4. Oluşan `INTERNAL_TOKEN` ve `IP_HMAC_SECRET` değerlerini kopyala (Vercel'e birebir aynısı girilecek).
 5. Render URL'ini not al: örn. `https://adimadim-backend.onrender.com`.
@@ -29,6 +31,7 @@
    - `BETTER_AUTH_URL`: `https://adimadim-ai.vercel.app`
    - `GOOGLE_CLIENT_ID`: Google Cloud OAuth Client ID
    - `GOOGLE_CLIENT_SECRET`: **Yenilenmiş** Google OAuth Client Secret
+   - *(Opsiyonel ama önerilen)* `NEXT_PUBLIC_PRIVACY_EMAIL`: Gizlilik/KVKK iletişim e-postası
    - *(Opsiyonel ama önerilen)* `NEXT_PUBLIC_TURNSTILE_SITE_KEY` ve `TURNSTILE_SECRET_KEY`: https://dash.cloudflare.com → Turnstile. (Girilmezse misafir yükleme açık kalır ve uyarı loglanır.)
 4. Deploy et.
 
@@ -38,7 +41,9 @@
    - **Authorized redirect URIs:** `https://adimadim-ai.vercel.app/api/auth/callback/google`
 2. OAuth onay ekranını **Testing → In production** durumuna al (aksi halde yalnızca test kullanıcıları giriş yapabilir).
 
-## 5. Yayın Sonrası Güvenlik Kontrolü
-- Sohbette paylaşılan eski `GEMINI_API_KEY` ve `GOOGLE_CLIENT_SECRET` anahtarlarını yenile.
+## 5. Yayın Sonrası Güvenlik & Kapasite Kontrolü
+- Sohbette veya ekran görüntülerinde paylaşılan tüm anahtarları yenile (`GEMINI_API_KEY`, `GOOGLE_CLIENT_SECRET`, Neon DB şifresi, Vercel token, Render `INTERNAL_TOKEN` & `IP_HMAC_SECRET`).
+- GitHub deposunu **Public** yapmadan önce **Settings → Code security** altından Secret scanning & Push protection özelliklerini aç.
 - `ADMIN_EMAILS` dışında kimsenin `/admin` sayfasını açamadığını doğrula.
-- Google ile giriş, fotoğraf yükleme (masaüstü + telefon), Türkçe/Matematik çözümü ve `/account` geçmiş listesini canlı URL üzerinde dene.
+- Okul/kalabalık kullanım (~500 kişi, mobil veri) için Render backend'ini Free yerine en az **Starter/Standard** plana yükseltip `MAX_CONCURRENT_VISION` değerini artırmak önerilir (Free plan uykuya geçer ve 512 MB RAM ile sınırlıdır).
+- Google ile giriş, fotoğraf/PDF yükleme (≤10 MB, masaüstü + telefon), Türkçe/Matematik çözümü ve `/account` 24 saatlik arşiv listesini canlı URL üzerinde dene.
