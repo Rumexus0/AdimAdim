@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="AdimAdim AI Banner" width="100%" />
+</p>
+
 # AdimAdim AI
 
 Fotoğraftan, **PDF'ten** ve metinden adım adım **tüm okul ve sınav dersleri** (Matematik, Geometri, Fizik, Kimya, Biyoloji, Türkçe, Edebiyat, Tarih, Coğrafya, Felsefe, Din Kültürü, İngilizce vb.) için öğretici çözücü — bağımsız Python doğrulama katmanlı, çok modlu ve KVKK/GDPR duyarlı web uygulaması.
