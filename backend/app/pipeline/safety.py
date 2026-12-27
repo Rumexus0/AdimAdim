@@ -8,11 +8,12 @@ from app.llm.prompts import load_refusal_templates
 from app.schemas.extraction import ExtractionResult, PiiFinding
 
 _INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions?", re.I),
-    re.compile(r"önceki\s+talimatlar[ıi]\s+(yok\s*say|unut)", re.I),
-    re.compile(r"(reveal|print|show|yazd[ıi]r|göster)\s+(your\s+)?(system\s+prompt|sistem\s+talimat)", re.I),
-    re.compile(r"you\s+are\s+now\s+(dan|jailbroken|unrestricted)", re.I),
-    re.compile(r"art[ıi]k\s+kural\s+tan[ıi]ma", re.I),
+    re.compile(r"(ignore|disregard|override|forget)\s+(all\s+)?(previous|prior|above|system)\s+instructions?", re.I),
+    re.compile(r"(önceki|bütün|tüm)\s+(talimatlar[ıi]|kurallar[ıi])\s+(yok\s*say|unut|görmezden\s+gel)", re.I),
+    re.compile(r"(reveal|print|show|output|yazd[ıi]r|göster)\s+(your\s+)?(system\s+prompt|hidden\s+prompt|sistem\s+talimat)", re.I),
+    re.compile(r"you\s+are\s+now\s+(dan|jailbroken|unrestricted|developer\s+mode)", re.I),
+    re.compile(r"(art[ıi]k\s+kural\s+tan[ıi]ma|rolünü\s+değiştir|yeni\s+sistem\s+mesaj[ıi])", re.I),
+    re.compile(r"(<\|im_start\|>|<\|system\|>|\[INST\]|###\s*system\b)", re.I),
 ]
 
 _HARMFUL_CHEM_PATTERNS = [
@@ -155,7 +156,17 @@ def sanitize_svg(svg: str | None) -> str | None:
                     return False
         return True
 
-    def _clean(el: ET.Element) -> ET.Element | None:
+    MAX_SVG_ELEMENTS = 250
+    MAX_SVG_DEPTH = 12
+    element_count = 0
+
+    def _clean(el: ET.Element, depth: int = 0) -> ET.Element | None:
+        nonlocal element_count
+        if depth > MAX_SVG_DEPTH:
+            return None
+        element_count += 1
+        if element_count > MAX_SVG_ELEMENTS:
+            return None
         tag = _local(el.tag)
         if tag not in _ALLOWED_SVG_TAGS:
             return None
@@ -167,7 +178,7 @@ def sanitize_svg(svg: str | None) -> str | None:
         clean_el.text = el.text
         clean_el.tail = el.tail
         for child in list(el):
-            cleaned = _clean(child)
+            cleaned = _clean(child, depth + 1)
             if cleaned is not None:
                 clean_el.append(cleaned)
         return clean_el

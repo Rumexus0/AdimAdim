@@ -20,13 +20,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     body: body.text,
   });
   if (!upstream.ok || !upstream.body) {
-    return new NextResponse(await upstream.text(), { status: upstream.status });
+    return new NextResponse(await upstream.text(), {
+      status: upstream.status,
+      headers: { "Content-Type": upstream.headers.get("content-type") || "application/json" },
+    });
   }
   return new NextResponse(upstream.body, {
     status: 200,
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
     },
   });
 }

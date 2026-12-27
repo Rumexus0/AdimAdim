@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   const body = await readBoundedBody(req, 64 * 1024);
   if (!body.ok) return body.res;
 
-  const mockHint = req.headers.get("x-mock-hint");
+  const mockHint = process.env.NODE_ENV !== "production" ? req.headers.get("x-mock-hint") : null;
   const upstream = await fetch(`${BACKEND_URL}/v1/extract`, {
     method: "POST",
     headers: {

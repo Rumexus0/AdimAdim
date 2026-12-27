@@ -147,6 +147,7 @@ def get_preview(
     rotation: int = 0,
     caller: Caller = Depends(get_caller),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> FileResponse | Response:
     rec = db.get(Upload, upload_id)
     if rec is None:
@@ -157,18 +158,28 @@ def get_preview(
     if crop:
         try:
             cx, cy, cw, ch = [int(v) for v in crop.split(",")]
-            crop_box = CropBox(x=cx, y=cy, width=cw, height=ch)
+            if cx >= 0 and cy >= 0 and cw > 0 and ch > 0:
+                crop_box = CropBox(x=cx, y=cy, width=cw, height=ch)
         except Exception:
             crop_box = None
     rot = rotation if rotation in (0, 90, 180, 270) else 0
+    sec_headers = {
+        "Cache-Control": "private, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'",
+    }
 
     if crop_box is None and rot == 0:
         p = Path(rec.file_path)
-        if p.is_file():
-            return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
-    raw = read_upload_bytes(rec)
+        try:
+            within_root = settings.data_dir.resolve() in p.resolve().parents
+        except OSError:
+            within_root = False
+        if within_root and p.is_file():
+            return FileResponse(p, media_type="image/png", headers=sec_headers)
+    raw = read_upload_bytes(rec, data_dir=settings.data_dir)
     if raw is None:
         raise HTTPException(status_code=404, detail="Görsel dosyası silinmiş.")
     if crop_box is not None or rot != 0:
         raw = apply_crop_rotate(raw, crop_box, rot)  # type: ignore[arg-type]
-    return Response(content=raw, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+    return Response(content=raw, media_type="image/png", headers=sec_headers)
