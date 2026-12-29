@@ -39,9 +39,46 @@ export const viewport: Viewport = {
   ],
 };
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://adim-adim-tau.vercel.app";
+
 export const metadata: Metadata = {
-  title: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
-  description: "Fotoğraftan matematik, fizik, kimya, biyoloji, Türkçe ve diğer ders sorularını okuyup analiz ederek adım adım çözen öğretici uygulama.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
+    template: "%s | AdimAdim AI",
+  },
+  description:
+    "Fotoğraftan matematik, fizik, kimya, biyoloji, Türkçe ve diğer ders sorularını okuyup analiz ederek adım adım çözen öğretici uygulama.",
+  keywords: [
+    "AdimAdim AI",
+    "Adım Adım",
+    "soru çözücü",
+    "yapay zeka ödev yardımcısı",
+    "matematik soru çözücü",
+    "step by step solver",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "AdimAdim AI",
+    title: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
+    description:
+      "Fotoğraftan matematik, fizik, kimya, biyoloji, Türkçe ve diğer ders sorularını okuyup analiz ederek adım adım çözen öğretici uygulama.",
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary",
+    title: "AdimAdim AI — Tüm Dersler İçin Adım Adım Soru Çözücü",
+    description:
+      "Fotoğraftan soruları okuyup analiz ederek adım adım çözen öğretici uygulama.",
+  },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
   appleWebApp: {
