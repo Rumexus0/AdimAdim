@@ -98,7 +98,7 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
               </Link>
               <button
                 type="button"
-                className="btn-secondary text-xs py-2 px-2.5 sm:px-3 whitespace-nowrap"
+                className="btn-secondary hidden min-[400px]:inline-flex text-xs py-2 px-2.5 sm:px-3 whitespace-nowrap"
                 onClick={() => authClient.signOut()}
               >
                 {t("nav.logout")}

@@ -111,7 +111,7 @@ export function CropStep({ upload, onConfirm, onBack, onSelectPage, switchingPag
               disabled={switchingPage || (upload.current_page ?? 1) <= 1}
               onClick={() => onSelectPage((upload.current_page ?? 1) - 1)}
               aria-label={isEn ? "Previous PDF page" : "Önceki PDF sayfası"}
-              className="btn-ghost p-1 min-h-0"
+              className="btn-ghost p-0 min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
             >
               <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
             </button>
@@ -134,7 +134,7 @@ export function CropStep({ upload, onConfirm, onBack, onSelectPage, switchingPag
               disabled={switchingPage || (upload.current_page ?? 1) >= (upload.page_count ?? 1)}
               onClick={() => onSelectPage((upload.current_page ?? 1) + 1)}
               aria-label={isEn ? "Next PDF page" : "Sonraki PDF sayfası"}
-              className="btn-ghost p-1 min-h-0"
+              className="btn-ghost p-0 min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
             >
               {switchingPage ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

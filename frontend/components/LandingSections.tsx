@@ -190,7 +190,7 @@ export function HeroSpecimen({ onPick }: { onPick: (q: ExtractedQuestion) => voi
         <h2 className="text-sm font-medium" style={{ color: "var(--text)" }}>
           {isEn ? "Inside a solved worksheet" : "Çözüm yaprağı önizlemesi"}
         </h2>
-        <div className="inline-flex rounded-lg p-0.5 border" style={{ backgroundColor: "var(--surface-muted)", borderColor: "var(--border)" }}>
+        <div className="flex flex-wrap max-w-full rounded-lg p-0.5 border gap-0.5" style={{ backgroundColor: "var(--surface-muted)", borderColor: "var(--border)" }}>
           {tabs.map((t) => {
             const selected = tab === t.id;
             return (

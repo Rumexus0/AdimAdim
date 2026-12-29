@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { Bookmark, Monitor, Moon, Settings2, ShieldCheck, ShieldEllipsis, Sun, User } from "lucide-react";
+import { Bookmark, LogOut, Monitor, Moon, Settings2, ShieldCheck, ShieldEllipsis, Sun, User } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 interface SettingsMenuProps {
   decimals?: number | null;
@@ -17,6 +18,7 @@ const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor } as const;
 export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) {
   const t = useTranslations("settings");
   const { theme, setTheme } = useTheme();
+  const { data: session } = authClient.useSession();
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -91,6 +93,20 @@ export function SettingsMenu({ decimals, onDecimalsChange }: SettingsMenuProps) 
               <ShieldEllipsis className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>{tn("admin")}</span>
             </Link>
+            {session?.user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  authClient.signOut();
+                }}
+                className="btn-ghost min-[400px]:hidden w-full justify-start text-xs py-2"
+                style={{ color: "var(--bad)" }}
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>{tn("logout")}</span>
+              </button>
+            )}
           </div>
           <div>
             <div className="text-xs font-medium mb-2" style={{ color: "var(--text-muted)" }}>
