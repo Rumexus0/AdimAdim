@@ -16,15 +16,27 @@ from app.logging import get_logger
 
 log = get_logger(__name__)
 
-# Cooldown after transient failures: short for 503/504 spikes, longer for 429 quota exhaustion.
+# Cooldown after transient failures: short for 503/504 spikes, longer for 429 quota or 404 missing models.
 _MODEL_COOLDOWN_SECONDS = 60.0
 _QUOTA_COOLDOWN_SECONDS = 300.0
+_MISSING_MODEL_COOLDOWN_SECONDS = 600.0
 _model_cooldown_until: dict[str, float] = {}
 
 
-def _mark_overloaded(model: str, *, quota: bool = False, now_ts: float | None = None) -> None:
+def _mark_overloaded(
+    model: str,
+    *,
+    quota: bool = False,
+    missing: bool = False,
+    now_ts: float | None = None,
+) -> None:
     t = time.monotonic() if now_ts is None else now_ts
-    dur = _QUOTA_COOLDOWN_SECONDS if quota else _MODEL_COOLDOWN_SECONDS
+    if missing:
+        dur = _MISSING_MODEL_COOLDOWN_SECONDS
+    elif quota:
+        dur = _QUOTA_COOLDOWN_SECONDS
+    else:
+        dur = _MODEL_COOLDOWN_SECONDS
     _model_cooldown_until[model] = t + dur
 
 
@@ -42,10 +54,39 @@ def order_candidates(primary: str, fallback_csv: str, now_ts: float | None = Non
 
 
 def _is_transient_error(exc: Exception) -> bool:
-    if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError, ConnectionResetError, BrokenPipeError)):
         return True
     msg = str(exc)
-    return any(tok in msg for tok in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "429", "RESOURCE_EXHAUSTED"))
+    return any(
+        tok in msg
+        for tok in (
+            "503",
+            "UNAVAILABLE",
+            "504",
+            "DEADLINE_EXCEEDED",
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "500",
+            "INTERNAL",
+            "RemoteProtocolError",
+            "ReadTimeout",
+            "ConnectTimeout",
+        )
+    )
+
+
+def _is_model_unavailable_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(
+        tok in msg
+        for tok in (
+            "404",
+            "not_found",
+            "not found",
+            "is not supported for generatecontent",
+            "model_not_found",
+        )
+    )
 
 
 async def _iter_stream_with_timeout(
@@ -180,7 +221,7 @@ class GeminiProvider:
         thinking_level = self._thinking_level_for(schema)
         cfg = self._config(system=system, schema=schema, temperature=0.0, thinking_level=thinking_level)
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
-        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 25.0)
+        per_attempt_timeout = min(self.settings.llm_timeout_seconds, 30.0)
         last_exc: Exception | None = None
 
         for m_idx, target in enumerate(models):
@@ -221,6 +262,13 @@ class GeminiProvider:
                         except Exception as exc2:
                             exc = exc2
                     last_exc = exc
+                    if _is_model_unavailable_error(exc):
+                        _mark_overloaded(target, missing=True)
+                        log.warning(
+                            "Gemini model unavailable (404/not found), failing over",
+                            extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                        )
+                        break
                     if not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini generate_json failed ({target}): {exc}") from exc
                     if _is_quota_error(exc):
@@ -273,8 +321,8 @@ class GeminiProvider:
         cfg_no_think = self._config(system=system, schema=schema, temperature=0.0, thinking_level=None)
         last_exc: Exception | None = None
 
-        open_timeout = min(self.settings.llm_timeout_seconds, 18.0)
-        chunk_timeout = min(self.settings.llm_timeout_seconds, 22.0)
+        open_timeout = min(self.settings.llm_timeout_seconds, 28.0)
+        chunk_timeout = min(self.settings.llm_timeout_seconds, 28.0)
 
         for m_idx, target in enumerate(models):
             emitted = False
@@ -306,6 +354,13 @@ class GeminiProvider:
                         active_cfg = cfg_no_think
                         continue
                     last_exc = exc
+                    if not emitted and _is_model_unavailable_error(exc):
+                        _mark_overloaded(target, missing=True)
+                        log.warning(
+                            "Gemini stream_json model unavailable (404/not found), failing over",
+                            extra={"data": {"failed_model": target, "has_next": m_idx + 1 < len(models)}},
+                        )
+                        break
                     if emitted or not _is_transient_error(exc):
                         raise LLMUnavailableError(f"Gemini stream_json failed ({target}): {exc}") from exc
                     _mark_overloaded(target, quota=_is_quota_error(exc))
@@ -337,8 +392,8 @@ class GeminiProvider:
         cfg = self._config(system=system, schema=None, temperature=0.3)
         last_exc: Exception | None = None
 
-        open_timeout = min(self.settings.llm_timeout_seconds, 15.0)
-        chunk_timeout = min(self.settings.llm_timeout_seconds, 20.0)
+        open_timeout = min(self.settings.llm_timeout_seconds, 22.0)
+        chunk_timeout = min(self.settings.llm_timeout_seconds, 25.0)
 
         for target in models:
             emitted = False
@@ -365,6 +420,9 @@ class GeminiProvider:
                 return
             except Exception as exc:
                 last_exc = exc
+                if not emitted and _is_model_unavailable_error(exc):
+                    _mark_overloaded(target, missing=True)
+                    continue
                 if emitted or not _is_transient_error(exc):
                     raise LLMUnavailableError(f"Gemini stream_text failed ({target}): {exc}") from exc
                 _mark_overloaded(target)

@@ -518,11 +518,11 @@ async def solve_stream(
             total_usage.cost_usd = round(total_usage.cost_usd + stream_usage.cost_usd, 6)
             solution = parse_and_validate(parser.full_text, Solution)
         except LLMUnavailableError as exc:
-            # In mock tests simulating mid-stream failure, propagate directly without masking
-            if provider.name == "mock" or "Simulated" in str(exc):
+            # In mock tests simulating mid-stream failure, propagate directly without masking.
+            # If Gemini already exhausted streaming + non-streaming fallbacks with no emitted steps, fail fast.
+            if provider.name == "mock" or "Simulated" in str(exc) or not emitted_any_step:
                 raise
-            if emitted_any_step:
-                yield sse("reset", {"reason": "stream_fallback"})
+            yield sse("reset", {"reason": "stream_fallback"})
             solution, retry_usage = await call_validated(
                 provider,
                 model=model,
