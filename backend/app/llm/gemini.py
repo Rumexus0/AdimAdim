@@ -115,6 +115,13 @@ def _is_thinking_unsupported(exc: Exception) -> bool:
     return ("thinking" in msg) and any(tok in msg for tok in ("400", "invalid_argument", "not supported", "unsupported", "unknown"))
 
 
+def _is_schema_rejected_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(tok in msg for tok in ("400", "invalid_argument")) and any(
+        tok in msg for tok in ("schema", "constraint", "too many states", "response_schema", "additionalproperties")
+    )
+
+
 def candidate_models(primary: str, fallback_csv: str) -> list[str]:
     seen: list[str] = []
     for raw in [primary, *fallback_csv.split(",")]:
@@ -164,6 +171,7 @@ class GeminiProvider:
         schema: type[BaseModel] | None,
         temperature: float,
         thinking_level: str | None = None,
+        force_prompt_schema: bool = False,
     ):
         from google.genai import types
         afc = types.AutomaticFunctionCallingConfig(disable=True)
@@ -172,9 +180,17 @@ class GeminiProvider:
         if lvl in ("LOW", "MEDIUM", "HIGH", "MINIMAL"):
             extra_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=lvl)
         if schema is not None:
-            raw_schema = json.dumps(schema.model_json_schema(), ensure_ascii=False)
-            # Gemini Developer API rejects `additionalProperties` (produced by dict[K, V] fields like FormalProblem.quantities).
-            if '"additionalProperties"' in raw_schema:
+            schema_dict = schema.model_json_schema()
+            raw_schema = json.dumps(schema_dict, ensure_ascii=False)
+            # Gemini Developer API rejects `additionalProperties` and large/deep response_schema graphs
+            # (e.g. ExtractionResult with 19 $defs / >15KB triggers 400 "too many states for serving").
+            use_prompt_schema = (
+                force_prompt_schema
+                or '"additionalProperties"' in raw_schema
+                or len(raw_schema) > 8000
+                or len(schema_dict.get("$defs", {})) > 12
+            )
+            if use_prompt_schema:
                 return types.GenerateContentConfig(
                     system_instruction=(
                         f"{system}\n\nReturn ONLY a valid JSON object matching this JSON Schema:\n{raw_schema}"
@@ -248,6 +264,27 @@ class GeminiProvider:
                 except Exception as exc:
                     if active_cfg is cfg and thinking_level and _is_thinking_unsupported(exc):
                         active_cfg = cfg_no_think
+                        try:
+                            resp = await asyncio.wait_for(
+                                self._client.aio.models.generate_content(
+                                    model=target,
+                                    contents=contents,
+                                    config=active_cfg,
+                                ),
+                                timeout=per_attempt_timeout,
+                            )
+                            _mark_healthy(target)
+                            return LLMResult(raw_text=resp.text or "", usage=self._usage_from_resp(resp, target))
+                        except Exception as exc2:
+                            exc = exc2
+                    if _is_schema_rejected_error(exc):
+                        active_cfg = self._config(
+                            system=system,
+                            schema=schema,
+                            temperature=0.0,
+                            thinking_level=None if active_cfg is cfg_no_think else thinking_level,
+                            force_prompt_schema=True,
+                        )
                         try:
                             resp = await asyncio.wait_for(
                                 self._client.aio.models.generate_content(
