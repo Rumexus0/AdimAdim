@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { MathBlock } from "./MathBlock";
 
 interface Segment {
@@ -112,7 +112,7 @@ interface RichMathTextProps {
   className?: string;
 }
 
-export function RichMathText({ text, className = "" }: RichMathTextProps) {
+export const RichMathText = memo(function RichMathText({ text, className = "" }: RichMathTextProps) {
   const segments = useMemo(() => parseRichMath(text), [text]);
   if (segments.length === 0) return null;
 
@@ -133,4 +133,4 @@ export function RichMathText({ text, className = "" }: RichMathTextProps) {
       })}
     </span>
   );
-}
+});

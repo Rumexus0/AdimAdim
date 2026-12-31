@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useTranslations } from "next-intl";
 import type { ExtractedQuestion } from "@/lib/schemas";
 
@@ -79,7 +80,7 @@ const EXAMPLES: Array<{
   },
 ];
 
-export function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => void }) {
+export const ExampleGallery = memo(function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => void }) {
   const t = useTranslations("examples");
   return (
     <section className="space-y-3" aria-label={t("title")}>
@@ -128,4 +129,4 @@ export function ExampleGallery({ onPick }: { onPick: (q: ExtractedQuestion) => v
       </div>
     </section>
   );
-}
+});

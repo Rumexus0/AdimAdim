@@ -203,6 +203,18 @@ textarea {
   animation: enter-rise 320ms var(--ease) both;
 }
 
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-rise,
+  .animate-pulse {
+    animation: none !important;
+  }
+}
+
 @keyframes enter-rise {
   from {
     opacity: 0;

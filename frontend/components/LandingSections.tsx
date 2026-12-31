@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { ArrowRight, CheckCircle2, Compass, ShieldCheck } from "lucide-react";
@@ -60,7 +60,7 @@ function VelocityGraphDiagram() {
   );
 }
 
-export function HeroSpecimen({ onPick }: { onPick: (q: ExtractedQuestion) => void }) {
+export const HeroSpecimen = memo(function HeroSpecimen({ onPick }: { onPick: (q: ExtractedQuestion) => void }) {
   const isEn = useLocale() === "en";
   const [tab, setTab] = useState<SpecimenKey>("geometry");
 
@@ -301,9 +301,9 @@ export function HeroSpecimen({ onPick }: { onPick: (q: ExtractedQuestion) => voi
       </div>
     </aside>
   );
-}
+});
 
-export function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
+export const LandingGuide = memo(function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
   const locale = useLocale() === "en" ? "en" : "tr";
   const prefix = locale === "en" ? "/en" : "";
   const isEn = locale === "en";
@@ -396,7 +396,7 @@ export function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
     <div className="space-y-10 pt-4">
       <section
         aria-labelledby="how-it-works-heading"
-        className="card p-6 sm:p-8 space-y-6"
+        className="card below-fold-section p-6 sm:p-8 space-y-6"
       >
         <div className="max-w-2xl space-y-1.5">
           <h2 id="how-it-works-heading" className="font-display text-2xl sm:text-[1.65rem] font-medium tracking-tight">
@@ -432,7 +432,7 @@ export function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
 
       <section
         aria-labelledby="coverage-and-access-heading"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+        className="below-fold-section grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
       >
         <div className="lg:col-span-7 card p-6 sm:p-7 space-y-5">
           <div className="space-y-1">
@@ -540,4 +540,4 @@ export function LandingGuide({ isSignedIn }: { isSignedIn: boolean }) {
       </section>
     </div>
   );
-}
+});

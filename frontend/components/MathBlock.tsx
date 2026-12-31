@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import katex from "katex";
 
 interface MathBlockProps {
@@ -10,7 +10,7 @@ interface MathBlockProps {
 }
 
 /** Accessible KaTeX renderer with screen-reader plain-text label. */
-export function MathBlock({ latex, display = true, className = "" }: MathBlockProps) {
+export const MathBlock = memo(function MathBlock({ latex, display = true, className = "" }: MathBlockProps) {
   const html = useMemo(() => {
     try {
       return katex.renderToString(latex || "", {
@@ -36,4 +36,4 @@ export function MathBlock({ latex, display = true, className = "" }: MathBlockPr
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});

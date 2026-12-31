@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -65,6 +65,10 @@ export function SolverApp() {
   const [switchingPage, setSwitchingPage] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [slowHint, setSlowHint] = useState(false);
+  const handlePickQuestion = useCallback(
+    (question: ExtractedQuestion) => dispatch({ type: "ENTER_TEXT_QUESTION", question }),
+    []
+  );
 
   const isWaitingBackend =
     state.phase === "uploading" ||
@@ -328,10 +332,10 @@ export function SolverApp() {
                 />
               </div>
               <div className="lg:col-span-5">
-                <HeroSpecimen onPick={(q) => dispatch({ type: "ENTER_TEXT_QUESTION", question: q })} />
+                <HeroSpecimen onPick={handlePickQuestion} />
               </div>
             </div>
-            <ExampleGallery onPick={(q) => dispatch({ type: "ENTER_TEXT_QUESTION", question: q })} />
+            <ExampleGallery onPick={handlePickQuestion} />
             <LandingGuide isSignedIn={Boolean(session?.user)} />
           </>
         )}

@@ -30,11 +30,10 @@ export function PageHeader({ onBrandClick, decimals, onDecimalsChange, active }:
 
   return (
     <header
-      className="sticky top-0 z-30 border-b no-print"
+      className="sticky top-0 z-30 border-b no-print md:backdrop-blur-[6px]"
       style={{
         borderColor: "var(--border)",
-        backgroundColor: "color-mix(in srgb, var(--bg) 92%, transparent)",
-        backdropFilter: "blur(10px)",
+        backgroundColor: "color-mix(in srgb, var(--bg) 96%, transparent)",
         paddingTop: "env(safe-area-inset-top)",
         paddingLeft: "env(safe-area-inset-left)",
         paddingRight: "env(safe-area-inset-right)",
