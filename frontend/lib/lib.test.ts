@@ -152,6 +152,25 @@ describe("parseRichMath and labels", () => {
     expect(parseRichMath("\\text{12 cm}")).toEqual([{ kind: "text", value: "12 cm" }]);
   });
 
+  it("parses bare LaTeX formulas embedded in Turkish prose without $ delimiters", () => {
+    const segs = parseRichMath(
+      "y = x\\sqrt{x} ve y = 4\\sqrt{x} denklemlerini birbirine eşitleriz: x\\sqrt{x} = 4\\sqrt{x} \\implies x\\sqrt{x} - 4\\sqrt{x} = 0."
+    );
+    const inlines = segs.filter((s) => s.kind === "inline").map((s) => s.value);
+    expect(inlines.some((v) => v.includes("\\sqrt{x}"))).toBe(true);
+    expect(inlines.some((v) => v.includes("\\implies"))).toBe(true);
+    const textAll = segs.filter((s) => s.kind === "text").map((s) => s.value).join("");
+    expect(textAll).toContain("denklemlerini birbirine eşitleriz");
+    expect(textAll).not.toContain("\\sqrt");
+    expect(textAll).not.toContain("\\implies");
+
+    const segs2 = parseRichMath(
+      "M = \\left[ \\frac{8}{3}x^{3/2} - \\frac{2}{5}x^{5/2} \\right]_0^4 = \\frac{64}{3} - \\frac{64}{5} = \\frac{128}{15} \\approx 8.53."
+    );
+    expect(segs2.filter((s) => s.kind === "inline").length).toBeGreaterThanOrEqual(1);
+    expect(segs2.filter((s) => s.kind === "text").map((s) => s.value).join("")).not.toContain("\\frac");
+  });
+
   it("localizes subject, difficulty, and visual enums in Turkish", () => {
     expect(subjectLabel("physics", "tr")).toBe("Fizik");
     expect(difficultyLabel("easy", "tr")).toBe("Kolay");
