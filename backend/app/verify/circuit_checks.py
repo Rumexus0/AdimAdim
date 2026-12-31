@@ -54,7 +54,12 @@ def check_circuit(
 
     if final_answer.value is None or not formal.circuit_target:
         return checks
-    claimed = float(final_answer.value[0] if isinstance(final_answer.value, list) else final_answer.value)
+    if isinstance(final_answer.value, list):
+        if not final_answer.value:
+            return checks
+        claimed = float(final_answer.value[0])
+    else:
+        claimed = float(final_answer.value)
     target = formal.circuit_target.strip()
     computed: float | None = None
 

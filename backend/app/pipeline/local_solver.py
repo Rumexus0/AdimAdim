@@ -115,8 +115,19 @@ def _clean_input(text: str) -> str:
 
 
 def _tr_decimal(s: str) -> str:
-    """Convert Turkish decimal commas (e.g. 3,14 -> 3.14) without touching function argument commas."""
-    return re.sub(r"(\d),(\d)", r"\1.\2", s)
+    """Convert Turkish decimal commas (e.g. 3,14 -> 3.14) without breaking log(a,b) argument commas."""
+    # Protect commas inside log(a,b) / two-arg calls before turning numeric commas into decimal points
+    protected: list[str] = []
+
+    def _mask_log(m: re.Match[str]) -> str:
+        protected.append(m.group(0))
+        return f"__LOGARG_{len(protected) - 1}__"
+
+    masked = re.sub(r"\blog\s*\([^(),]+,[^()]+\)", _mask_log, s, flags=re.I)
+    converted = re.sub(r"(\d),(\d)", r"\1.\2", masked)
+    for i, orig in enumerate(protected):
+        converted = converted.replace(f"__LOGARG_{i}__", orig)
+    return converted
 
 
 def _fmt_num(val: float) -> str:
@@ -276,6 +287,10 @@ def _try_unit_conversion(raw: str, lang: str, choices: list[Choice]) -> tuple[So
     val = float(m.group(1).replace(",", "."))
     u_from = m.group(2)
     u_to = m.group(3)
+    # Affine temperature conversions (C <-> K) are additive, not multiplicative; let the LLM explain them cleanly.
+    temp_units = {"degc", "°c", "k"}
+    if u_from.lower() in temp_units or u_to.lower() in temp_units:
+        return None
     try:
         out_val = convert_value(val, u_from, u_to)
     except Exception:
@@ -431,7 +446,7 @@ def _try_chem_balance(raw: str, lang: str, choices: list[Choice]) -> tuple[Solut
                 explanation=(
                     f"Solving the atom-balance ratios gives the smallest positive integer coefficients {coeffs} (left to right)."
                     if is_en
-                    else f" önce en çok atom içeren bileşikten başlayarak katsayıları eşitlediğimizde soldan sağa en küçük tam sayı katsayıları {coeffs} bulunur."
+                    else f"Önce en çok atom içeren bileşikten başlayarak katsayıları eşitlediğimizde soldan sağa en küçük tam sayı katsayıları {coeffs} bulunur."
                 ),
                 latex=bal_latex,
                 rule_used="Stoichiometric balancing" if is_en else "Stokiyometrik katsayı eşitleme",

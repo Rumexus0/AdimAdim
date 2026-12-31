@@ -718,10 +718,11 @@ async def solve_stream(
         db.commit()
         yield sse("error", ERRORS["llm_unavailable"])
     except Exception:
-        if formal_task is not None:
-            formal_task.cancel()
         refund_quota(db, subject_key=lim.subject_key)
         log.exception("Unexpected error in solve_stream")
         db.add(RequestLog(endpoint="/v1/solve", status_code=500, ok=False, error_code="internal", latency_ms=int((time.perf_counter() - t0) * 1000), model=model))
         db.commit()
         yield sse("error", ERRORS["internal"])
+    finally:
+        if formal_task is not None and not formal_task.done():
+            formal_task.cancel()
